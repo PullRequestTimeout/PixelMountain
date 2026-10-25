@@ -40,8 +40,8 @@
 <Navbar />
 
 {@render children?.()}
-<!-- Home is a full-screen mosaic with no footer -->
-{#if page.url.pathname !== "/"}
+<!-- Home and error pages are full screen, with no CTA or footer -->
+{#if page.url.pathname !== "/" && !page.error}
 	<CallToAction />
 	<Footer />
 {/if}
