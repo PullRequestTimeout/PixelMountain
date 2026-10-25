@@ -18,9 +18,20 @@
 	let isOpen = $state(false);
 	// The links fade out quickly before the drawer slides away
 	let closing = $state(false);
+	let hamburger: HTMLButtonElement;
+
+	// The drawer is modal: the page behind it can't be scrolled or tabbed into.
+	// Released as soon as closing starts, so the contact panel can set its own inert state.
+	function lockPage(locked: boolean) {
+		document
+			.querySelectorAll<HTMLElement>("main, .site-cta, .site-footer")
+			.forEach((el) => (el.inert = locked));
+		document.documentElement.style.overflow = locked ? "hidden" : "";
+	}
 
 	function closeMenu() {
 		if (!isOpen || closing) return;
+		lockPage(false);
 		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
 			isOpen = false;
 			return;
@@ -34,8 +45,17 @@
 
 	const handleMenu = () => {
 		if (isOpen) closeMenu();
-		else isOpen = true;
+		else {
+			isOpen = true;
+			lockPage(true);
+		}
 	};
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key !== "Escape" || !isOpen) return;
+		closeMenu();
+		hamburger.focus();
+	}
 
 	function handleContact() {
 		closeMenu();
@@ -43,7 +63,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && closeMenu()} />
+<svelte:window onkeydown={handleKeydown} />
 
 {#snippet navLinks()}
 	{#each links as link, i}
@@ -81,6 +101,7 @@
 			aria-expanded={isOpen}
 			aria-controls="mobile-menu"
 			onclick={handleMenu}
+			bind:this={hamburger}
 			class="hamburger"
 		>
 			<div class:active={isOpen}></div>
