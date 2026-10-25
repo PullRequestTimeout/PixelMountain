@@ -69,7 +69,7 @@
 	let stage: HTMLElement;
 	let laneEls: HTMLElement[] = [];
 	let hovered: Tile | null = $state(null);
-	let clock = $state({ hh: "--", mm: "--" });
+	let clock = $state({ hh: "--", mm: "--", period: "" });
 	let showIntro = $state(true);
 	let introPlaying = $state(false);
 
@@ -188,17 +188,19 @@
 		// Wheel needs a non-passive listener to stop the page bouncing
 		stage.addEventListener("wheel", onWheel, { passive: false });
 
-		const formatter = new Intl.DateTimeFormat("en-CA", {
+		// en-US for "PM" (en-CA gives "p.m.")
+		const formatter = new Intl.DateTimeFormat("en-US", {
 			timeZone: "America/Vancouver",
-			hour: "2-digit",
+			hour: "numeric",
 			minute: "2-digit",
-			hourCycle: "h23"
+			hourCycle: "h12"
 		});
 		const updateClock = () => {
 			const parts = formatter.formatToParts(new Date());
 			clock = {
 				hh: parts.find((p) => p.type === "hour")?.value ?? "--",
-				mm: parts.find((p) => p.type === "minute")?.value ?? "--"
+				mm: parts.find((p) => p.type === "minute")?.value ?? "--",
+				period: parts.find((p) => p.type === "dayPeriod")?.value ?? ""
 			};
 		};
 		updateClock();
@@ -309,8 +311,7 @@
 	</div>
 
 	<div class="corner corner--br label">
-		<div class="hint"><i></i>Scroll, drag or swipe</div>
-		<div>Rossland {clock.hh}<span class="blink">:</span>{clock.mm} PT</div>
+		<div>Rossland {clock.hh}<span class="blink">:</span>{clock.mm}{clock.period} PT</div>
 		<div class="corner__dim">49.08°N 117.80°W · 1,023 m</div>
 	</div>
 </main>
@@ -474,35 +475,8 @@
 		text-align: right;
 	}
 
-	.hint {
-		display: flex;
-		justify-content: flex-end;
-		align-items: center;
-		gap: 8px;
-		margin-bottom: 10px;
-	}
-
-	.hint i {
-		display: block;
-		width: 6px;
-		height: 6px;
-		border-radius: 1px;
-		background: currentColor;
-		animation: hop 1.6s var(--ease-io) infinite;
-	}
-
 	.blink {
 		animation: blink 1.2s steps(1) infinite;
-	}
-
-	@keyframes hop {
-		0%,
-		100% {
-			transform: translateY(-4px);
-		}
-		50% {
-			transform: translateY(4px);
-		}
 	}
 
 	@keyframes blink {
@@ -658,7 +632,6 @@
 		.lane__in,
 		.corner,
 		.center__cap,
-		.hint i,
 		.blink {
 			animation: none;
 		}
