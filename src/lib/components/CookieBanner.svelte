@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from "$lib/components/Icon.svelte";
 	import { cookieBanner } from "$lib/stores/uiStore";
 	import { onMount } from "svelte";
 
@@ -19,33 +18,35 @@
 </script>
 
 {#if $cookieBanner}
-	<div class="cookie-banner">
+	<div class="cookie-banner" role="region" aria-label="Cookie notice">
 		<p>This website uses cookies to ensure you get the best experience on our website</p>
-		<button class="button button-primary" onclick={hideCookieBanner}
-			>Got it!<Icon name="cookie" color="var(--color-white)" size="24" /></button
-		>
+		<button class="btn" onclick={hideCookieBanner}>Got it</button>
 	</div>
 {/if}
 
 <style>
 	.cookie-banner {
 		position: fixed;
-		z-index: 1000;
-		bottom: 0;
-		left: 0;
-		width: 100%;
-		padding: 1rem var(--padding-inline);
-		background-color: #00000080;
-		backdrop-filter: blur(2px);
-		color: var(--color-white);
-		font-size: var(--font-body-s);
+		z-index: 200;
+		right: var(--gutter);
+		bottom: 16px;
+		left: var(--gutter);
 		display: flex;
-		gap: 1rem;
-		justify-content: center;
+		justify-content: space-between;
 		align-items: center;
+		gap: 16px;
+		max-width: 640px;
+		margin-left: auto;
+		padding: 14px 14px 14px 20px;
+		font-size: 15px;
+		color: var(--ink);
+		background: color-mix(in srgb, var(--bg-2) 85%, transparent);
+		backdrop-filter: blur(6px);
+		border: 1px solid var(--line);
+		border-radius: 4px;
 	}
 
-	button {
-		min-width: fit-content;
+	.btn {
+		flex: none;
 	}
 </style>

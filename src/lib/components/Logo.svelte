@@ -1,101 +1,140 @@
-<div class="logo">
+<script lang="ts">
+	interface Props {
+		// Multiplies the whole logo; 1 is a 48px wordmark
+		scale?: number;
+		// Adds a class to each pixel so a parent can animate them one by one
+		pixelClass?: string;
+		// Hides "PixelMountain." to show just the mark
+		wordmark?: boolean;
+	}
+
+	let { scale = 1, pixelClass = "", wordmark = true }: Props = $props();
+</script>
+
+<div class="logo" style:zoom={scale}>
 	<div class="pixel-container">
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
-		<div class="logo-pixel"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
+		<div class="logo-pixel {pixelClass}"></div>
 	</div>
-	<h2>PixelMountain<span>.</span></h2>
+	{#if wordmark}
+		<span class="wordmark">PixelMountain<span>.</span></span>
+	{/if}
 </div>
 
 <style>
+	/* Geometry is in em of the wordmark size, measured from the master logo artwork:
+	   pixels sit on a grid of columns (--col) and rows (--row) */
 	.logo {
+		--col: 0.1198em;
+		--row: 0.1681em;
+		--pixel: 0.1443em;
 		position: relative;
 		display: flex;
-		align-items: center;
-		color: #fff;
+		align-items: flex-start;
+		font-size: 48px;
+		color: currentColor;
 	}
 
-	div.pixel-container {
+	.pixel-container {
 		position: relative;
-		scale: 0.75;
+		flex: none;
+		width: calc(9 * var(--col) + var(--pixel));
+		height: calc(5 * var(--row) + var(--pixel));
+		/* Lines the mark's top up just above the wordmark's cap height */
+		margin-top: 0.0369em;
 	}
 
 	.logo-pixel {
-		width: 13px;
-		height: 13px;
-		background-color: #fff;
-		border-radius: 2px;
 		position: absolute;
-		left: 1.25rem;
-		scale: 0.75;
+		left: calc(var(--c) * var(--col));
+		top: calc(var(--r) * var(--row));
+		width: var(--pixel);
+		height: var(--pixel);
+		border-radius: 0.02em;
+		background-color: currentColor;
 	}
 
 	.logo-pixel:nth-child(1) {
-		translate: -1rem 0;
+		--c: 0;
+		--r: 3;
 	}
 
 	.logo-pixel:nth-child(2) {
-		translate: -8px -11px;
+		--c: 1;
+		--r: 2;
 	}
 
 	.logo-pixel:nth-child(3) {
-		translate: 0px -22px;
+		--c: 2;
+		--r: 1;
 	}
 
 	.logo-pixel:nth-child(4) {
-		translate: 7px -33px;
+		--c: 3;
+		--r: 0;
 	}
 
 	.logo-pixel:nth-child(5) {
-		translate: 14px -22px;
+		--c: 4;
+		--r: 1;
 	}
 
 	.logo-pixel:nth-child(6) {
-		translate: 21px -11px;
+		--c: 5;
+		--r: 2;
 	}
 
 	.logo-pixel:nth-child(7) {
-		translate: 14px 22px;
+		--c: 4;
+		--r: 5;
 	}
 
 	.logo-pixel:nth-child(8) {
-		translate: 21px 11px;
+		--c: 5;
+		--r: 4;
 	}
 
 	.logo-pixel:nth-child(9) {
-		translate: 28px 0;
+		--c: 6;
+		--r: 3;
 	}
 
 	.logo-pixel:nth-child(10) {
-		translate: 35px -11px;
+		--c: 7;
+		--r: 2;
 	}
 
 	.logo-pixel:nth-child(11) {
-		translate: 43px 0;
+		--c: 8;
+		--r: 3;
 	}
 
 	.logo-pixel:nth-child(12) {
-		translate: 50px 11px;
+		--c: 9;
+		--r: 4;
 	}
 
-	h2 {
+	.wordmark {
 		font-family: "Josefin Sans";
 		font-weight: bold;
-		letter-spacing: -5px;
-		font-size: 3rem;
-		margin-left: 3.7rem;
+		letter-spacing: -0.0935em;
+		font-size: 1em;
+		line-height: 1.2;
+		margin-left: -0.027em;
+		white-space: nowrap;
 	}
 
-	span {
-		margin-left: 2px;
+	.wordmark span {
+		margin-left: 0.042em;
 	}
 </style>
