@@ -163,13 +163,14 @@
 		padding-top: 0.12em;
 	}
 
+	/* A single pixel separates the titles, in the text colour */
 	.marquee i {
 		flex: none;
 		width: max(16px, 0.12em);
 		height: max(16px, 0.12em);
 		margin: 0 0.15em;
 		border-radius: 3px;
-		background: var(--accent);
+		background: var(--ink);
 	}
 
 	@keyframes marquee {
