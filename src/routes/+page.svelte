@@ -1,483 +1,670 @@
 <script lang="ts">
-	import Icon from "$lib/components/Icon.svelte";
-	import StickyScrollContainer from "$lib/components/StickyScrollContainer.svelte";
-	import ParallaxHero from "$lib/components/ParallaxHero.svelte";
-	import Carousel from "$lib/components/Carousel.svelte";
-	import RecentWork from "$lib/components/RecentWork.svelte";
-	import GetInTouch from "$lib/components/GetInTouch.svelte";
-	import ScrollProps from "$lib/components/ScrollProps.svelte";
+	import Logo from "$lib/components/Logo.svelte";
+	import { websites } from "$lib/content/websites";
+	import { photos } from "$lib/content/photos";
+	import type { Img } from "$lib/content/types";
+	import { onMount } from "svelte";
+
+	type Tile = Img & { href: string; title: string; category: string; meta: string; num: string };
+
+	// Featured websites and photos, interleaved so neither clusters
+	const featuredSites = websites.filter((w) => w.featuredOnHome);
+	const featuredPhotos = photos.filter((p) => p.featuredOnHome);
+	const featured: Omit<Tile, "num">[] = [];
+	for (let i = 0; i < Math.max(featuredSites.length * 3, featuredPhotos.length); i++) {
+		if (i % 3 === 0 && featuredSites[i / 3]) {
+			const site = featuredSites[i / 3];
+			featured.push({
+				...site.cover,
+				href: `/websites/${site.slug}`,
+				title: site.title,
+				category: "Websites",
+				meta: `${site.services.join(" · ")} · ${site.year}`
+			});
+		}
+		const photo = featuredPhotos[i];
+		if (photo) {
+			featured.push({
+				...photo,
+				href: photo.offer === "events-weddings" ? "/photography#weddings" : "/photography#websites",
+				category: "Photography",
+				meta: [
+					photo.offer === "events-weddings" ? "Weddings & events" : "Website photography",
+					photo.year
+				]
+					.filter(Boolean)
+					.join(" · ")
+			});
+		}
+	}
+	const tiles: Tile[] = featured.map((t, i) => ({ ...t, num: String(i + 1).padStart(2, "0") }));
+
+	// Lane layout: left offset and width (%), and how fast each lane moves relative to the others
+	const LANES = [
+		{ left: 2, width: 12, speed: 0.55 },
+		{ left: 18, width: 16, speed: 0.85 },
+		{ left: 40.5, width: 10.5, speed: 0.38 },
+		{ left: 56, width: 15, speed: 1 },
+		{ left: 75, width: 11.5, speed: 0.62 },
+		{ left: 89.5, width: 9, speed: 0.78 }
+	];
+	// Every lane gets at least this many tiles so one set is taller than the screen
+	const PER_LANE = 5;
+
+	// Tiles go round-robin across lanes, reusing tiles when there aren't enough.
+	// Gaps (vh) and nudges (px) vary deterministically so server and client render the same.
+	const lanes = LANES.map((lane, l) => {
+		const count = Math.max(PER_LANE, Math.ceil(tiles.length / LANES.length));
+		const laneTiles = Array.from({ length: count }, (_, i) => {
+			const tile = tiles[(i * LANES.length + l) % tiles.length];
+			return {
+				tile,
+				gap: 14 + ((i * 37 + l * 11) % 25),
+				nudge: -24 + ((i * 53 + l * 17) % 53)
+			};
+		});
+		return { ...lane, tiles: laneTiles };
+	});
+
+	let stage: HTMLElement;
+	let laneEls: HTMLElement[] = [];
+	let hovered: Tile | null = $state(null);
+	let clock = $state({ hh: "--", mm: "--" });
+	let showIntro = $state(true);
+	let introPlaying = $state(false);
+
+	// Movement state lives outside runes: it changes every frame and only touches styles
+	let y = 0;
+	let v = 0;
+	let halves: number[] = [];
+	let dragging = false;
+	let lastY = 0;
+	let startY = 0;
+	let moved = false;
+
+	const clamp = (n: number) => Math.max(-45, Math.min(45, n));
+
+	function measure() {
+		halves = laneEls.map((el) => el.scrollHeight / 2);
+	}
+
+	function onWheel(event: WheelEvent) {
+		event.preventDefault();
+		v = clamp(v + event.deltaY * 0.06);
+	}
+
+	function onPointerDown(event: PointerEvent) {
+		dragging = true;
+		moved = false;
+		lastY = startY = event.clientY;
+	}
+
+	function onPointerMove(event: PointerEvent) {
+		if (!dragging) return;
+		v = clamp(v + (lastY - event.clientY) * 0.22);
+		lastY = event.clientY;
+		if (Math.abs(event.clientY - startY) > 6) moved = true;
+	}
+
+	function onPointerUp() {
+		dragging = false;
+	}
+
+	// A drag that ends over a tile shouldn't open it
+	function onClickCapture(event: MouseEvent) {
+		if (!moved) return;
+		event.preventDefault();
+		event.stopPropagation();
+		moved = false;
+	}
+
+	function onKeydown(event: KeyboardEvent) {
+		const nudges: Record<string, number> = {
+			ArrowDown: 12,
+			ArrowUp: -12,
+			PageDown: 40,
+			PageUp: -40
+		};
+		if (!(event.key in nudges)) return;
+		event.preventDefault();
+		v = clamp(v + nudges[event.key]);
+	}
+
+	onMount(() => {
+		laneEls = Array.from(stage.querySelectorAll<HTMLElement>(".lane"));
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const drift = reduce ? 0 : 0.45;
+		const decay = reduce ? 0 : 0.92;
+
+		// Intro plays once per session (the head script hides it on repeat visits).
+		// ?intro forces it to play, for reviewing it.
+		const forceIntro = new URLSearchParams(location.search).has("intro");
+		let introSeen = reduce;
+		try {
+			introSeen ||= !forceIntro && sessionStorage.getItem("pm-intro") === "1";
+			sessionStorage.setItem("pm-intro", "1");
+		} catch {
+			introSeen = true;
+		}
+		const endIntro = () => {
+			showIntro = false;
+			// Keeps it hidden on later client-side visits to this page
+			document.documentElement.classList.add("intro-seen");
+		};
+		let introTimer: ReturnType<typeof setTimeout> | undefined;
+		if (introSeen) {
+			endIntro();
+		} else {
+			introPlaying = true;
+			introTimer = setTimeout(endIntro, 3200);
+		}
+
+		let raf = 0;
+		const tick = () => {
+			y += drift + v;
+			v *= decay;
+			laneEls.forEach((el, i) => {
+				const half = halves[i];
+				if (!half) return;
+				let offset = (y * LANES[i].speed) % half;
+				if (offset < 0) offset += half;
+				el.style.transform = `translate3d(0, ${-offset}px, 0)`;
+			});
+			raf = requestAnimationFrame(tick);
+		};
+
+		// Re-measure when images load or the window resizes
+		const resizeObserver = new ResizeObserver(measure);
+		laneEls.forEach((el) => resizeObserver.observe(el));
+		measure();
+		raf = requestAnimationFrame(tick);
+
+		const onVisibility = () => {
+			cancelAnimationFrame(raf);
+			if (!document.hidden) raf = requestAnimationFrame(tick);
+		};
+		document.addEventListener("visibilitychange", onVisibility);
+
+		// Wheel needs a non-passive listener to stop the page bouncing
+		stage.addEventListener("wheel", onWheel, { passive: false });
+
+		const formatter = new Intl.DateTimeFormat("en-CA", {
+			timeZone: "America/Vancouver",
+			hour: "2-digit",
+			minute: "2-digit",
+			hourCycle: "h23"
+		});
+		const updateClock = () => {
+			const parts = formatter.formatToParts(new Date());
+			clock = {
+				hh: parts.find((p) => p.type === "hour")?.value ?? "--",
+				mm: parts.find((p) => p.type === "minute")?.value ?? "--"
+			};
+		};
+		updateClock();
+		const clockTimer = setInterval(updateClock, 10000);
+
+		return () => {
+			cancelAnimationFrame(raf);
+			resizeObserver.disconnect();
+			document.removeEventListener("visibilitychange", onVisibility);
+			stage.removeEventListener("wheel", onWheel);
+			clearInterval(clockTimer);
+			clearTimeout(introTimer);
+		};
+	});
 </script>
 
 <svelte:head>
-	<title
-		>Pixel Mountain Creative - Boutique digital agency nestled in the mountains of Beautiful British
-		Columbia</title
-	>
+	<title>Pixel Mountain Creative | Websites & photography in British Columbia</title>
+	<meta
+		name="description"
+		content="Pixel Mountain Creative is a boutique digital agency in Rossland, British Columbia, making custom websites, eCommerce and photography for small businesses in the Kootenays."
+	/>
+	<!-- Hide the intro before first paint if it already played this session -->
+	{@html `<script>try{if((sessionStorage.getItem("pm-intro")==="1"&&!new URLSearchParams(location.search).has("intro"))||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-seen")}catch(e){}</script>`}
 </svelte:head>
 
-<main>
-	<section>
-		<div class="hero__text">
-			<h2>
-				A creative web agency dedicated to <span class="highlight">saving you time</span>
-			</h2>
-			<p>We look after <em>every pixel</em> of your digital presence, so you don't have to</p>
-			<div class="hero__links">
-				<a href="/services" class="button button-secondary">Learn More</a>
-				<a href="/contact" class="button button-primary"
-					><span>Work With Us</span><Icon color="#fff" name="arrow-right" /></a
-				>
-			</div>
-		</div>
-		<img class="hero__wireframe" src="/assets/vectors/wireframe-1.svg" alt="wireframe vector" />
-	</section>
-	<div class="video-hero">
-		<StickyScrollContainer>
-			<video
-				src="https://tactusmarketing.com/wp-content/uploads/tactus-waves-hero.mp4"
-				loop
-				muted
-				autoplay
-				playsinline
-			></video>
-		</StickyScrollContainer>
-	</div>
-	<div class="parallax-hero">
-		<ParallaxHero />
-	</div>
-	<section class="services">
-		<ScrollProps className="show" threshold={1} once={true}>
-			{#snippet children(props)}
-				<div class="accent-title {props.class}">
-					<img src="/assets/vectors/arrow-1.svg" width="40px" alt="arrow right" />
-					<h2>What We Do</h2>
-				</div>
-			{/snippet}
-		</ScrollProps>
-		<div class="services__item">
-			<div class="services__item-heading">
-				<h3>End to End Website Creation</h3>
-				<p class="services__item-heading-number">01.</p>
-			</div>
-			<p class="services__item-text">
-				We design and build websites that are tailored to your business, ensuring a professional
-				online presence from day one. Our process takes you from concept to launch, without
-				requiring any technical input from you. We handle all the complexities of web development,
-				leaving you with a site that works perfectly and aligns with your business goals.
-			</p>
-		</div>
-		<ScrollProps className="show" threshold={1} once={false}>
-			{#snippet children(props)}
-				<div class="services__divider {props.class}"></div>
-			{/snippet}
-		</ScrollProps>
-		<div class="services__item">
-			<div class="services__item-heading">
-				<h3>Ongoing Management</h3>
-				<p class="services__item-heading-number">02.</p>
-			</div>
-			<p class="services__item-text">
-				Once your website is live, we take care of everything from updates to security, ensuring
-				your site stays fast, secure, and up-to-date. Our focus is to save you the time and stress
-				of managing your website, allowing you to concentrate on running your business. With us
-				handling the tech, you’ll never have to worry about maintaining your site again.
-			</p>
-		</div>
-		<ScrollProps className="show" threshold={1} once={false}>
-			{#snippet children(props)}
-				<div class="services__divider {props.class}"></div>
-			{/snippet}
-		</ScrollProps>
-		<div class="services__item">
-			<div class="services__item-heading">
-				<h3>Multimedia Services</h3>
-				<p class="services__item-heading-number">03.</p>
-			</div>
-			<p class="services__item-text">
-				From high-quality photography and video production to custom graphics, we provide the
-				professional media your business needs to stand out. Whether for your website, social media,
-				or promotional materials, we manage the entire process, so you don’t have to worry about
-				creating or maintaining the visuals that keep your brand fresh and engaging.
-			</p>
-		</div>
-		<ScrollProps className="show" threshold={1} once={false}>
-			{#snippet children(props)}
-				<div class="services__divider {props.class}"></div>
-			{/snippet}
-		</ScrollProps>
-		<a href="/services" class="services__link button button-secondary"
-			>Learn More <Icon name="arrow-right" color="#fff"></Icon></a
-		>
-	</section>
-	<section class="about">
-		<div class="about__images">
-			<img src="/assets/images/rossland.jpg" width="100%" alt="rossland from above" />
-			<img src="/assets/images/DSC09910.jpg" alt="jacob snowboarding" />
-			<img src="/assets/images/DSC02102.jpg" alt="old glory mountain" />
-		</div>
-		<div class="about__text">
-			<h3 class="about__text-heading">Explorers, Creators, Innovators</h3>
-			<p class="about__text-body">
-				Pixel Mountain are a boutique creative agency nestled in the mountains of British Columbia.
-				We come from a background of small business and love helping the local community achieve
-				their digital dreams.
-			</p>
-			<a href="/about-us" class="button button-secondary"
-				>About Us<Icon name="arrow-right" color="#000"></Icon></a
-			>
-		</div>
+<svelte:window
+	onpointermove={onPointerMove}
+	onpointerup={onPointerUp}
+	onpointercancel={onPointerUp}
+/>
 
-		<h3 class="about__accent-text">Every creation purpose-built to <span>suit your needs</span></h3>
-		<img class="about__wireframe" src="/assets/vectors/wireframe-2.svg" alt="wireframe vector" />
-	</section>
-	<section class="carousel">
-		<Carousel />
-	</section>
-	<RecentWork />
-	<GetInTouch />
+<!-- The stage is focusable like a native scroll area, so keyboard users can move the mosaic -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<main
+	class="stage"
+	class:intro-playing={introPlaying}
+	bind:this={stage}
+	tabindex="0"
+	aria-label="Endless mosaic of selected work. Use the arrow keys to scroll."
+	onpointerdown={onPointerDown}
+	onclickcapture={onClickCapture}
+	onkeydown={onKeydown}
+>
+	<h1 class="visually-hidden">Pixel Mountain — websites & photography from British Columbia</h1>
+
+	{#each lanes as lane, l}
+		<div
+			class="lane"
+			class:lane--wide-only={l === 2 || l === 4 || l === 5}
+			style:--left="{lane.left}%"
+			style:--width="{lane.width}%"
+			style:--delay="{l * 110}ms"
+		>
+			<div class="lane__in">
+				<!-- Two identical sets so the lane can loop seamlessly. Repeats are hidden from assistive tech -->
+				{#each [0, 1] as copy}
+					{#each lane.tiles as { tile, gap, nudge }, i}
+						{@const repeat = copy === 1 || i * LANES.length + l >= tiles.length}
+						<a
+							class="tile"
+							href={tile.href}
+							style:margin-top="{gap}vh"
+							style:translate="{nudge}px 0"
+							draggable="false"
+							aria-hidden={repeat ? "true" : undefined}
+							tabindex={repeat ? -1 : undefined}
+							onmouseenter={() => (hovered = tile)}
+							onmouseleave={() => (hovered = null)}
+							onfocus={() => (hovered = tile)}
+							onblur={() => (hovered = null)}
+						>
+							<img
+								src={tile.src}
+								srcset={tile.srcset}
+								sizes="(max-width: 720px) 38vw, 16vw"
+								alt={repeat ? "" : `${tile.title}: ${tile.alt}`}
+								width={tile.width}
+								height={tile.height}
+								loading={i < 2 && copy === 0 ? "eager" : "lazy"}
+								decoding="async"
+								draggable="false"
+							/>
+							<span class="tile__cap label">{tile.num} · {tile.category}</span>
+						</a>
+					{/each}
+				{/each}
+			</div>
+		</div>
+	{/each}
+
+	<div class="center" aria-live="polite">
+		{#if hovered}
+			{#key hovered}
+				<div class="center__cap">
+					<span class="label">{hovered.num} — {hovered.category}</span>
+					<span class="center__title">{hovered.title}</span>
+					<span class="label center__meta">{hovered.meta}</span>
+				</div>
+			{/key}
+		{/if}
+	</div>
+
+	<div class="corner corner--bl label">
+		<div>Creative digital agency</div>
+		<div>nestled in the mountains of</div>
+		<div>Beautiful British Columbia</div>
+	</div>
+
+	<div class="corner corner--br label">
+		<div class="hint"><i></i>Scroll, drag or swipe</div>
+		<div>Rossland {clock.hh}<span class="blink">:</span>{clock.mm} PT</div>
+		<div class="corner__dim">49.08°N 117.80°W · 1,023 m</div>
+	</div>
 </main>
 
+{#if showIntro}
+	<div class="intro" aria-hidden="true">
+		<div class="intro__mark">
+			<Logo wordmark={false} pixelClass="intro-pixel" />
+		</div>
+		<div class="intro__count label">LOADING <b class="intro__n"></b></div>
+	</div>
+{/if}
+
 <style>
-	main {
-		color: var(--color-white);
+	.stage {
+		position: relative;
+		height: 100svh;
+		min-height: 620px;
+		overflow: clip;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
 	}
 
-	/* Hero ------------------------------------------------- */
-	div.hero__text {
+	.stage:active {
+		cursor: grabbing;
+	}
+
+	.stage:focus-visible {
+		outline-offset: -6px;
+	}
+
+	.lane {
+		position: absolute;
+		top: 0;
+		left: var(--left);
+		width: var(--width);
+		will-change: transform;
+	}
+
+	.lane__in {
+		animation: lane-in 1.8s var(--ease-out) both;
+		animation-delay: calc(0.1s + var(--delay));
+	}
+
+	.intro-playing .lane__in {
+		animation-delay: calc(2.3s + var(--delay));
+	}
+
+	@keyframes lane-in {
+		from {
+			opacity: 0;
+			transform: translateY(22vh);
+		}
+	}
+
+	.tile {
+		position: relative;
+		display: block;
+		transition: opacity 0.55s var(--ease-out);
+	}
+
+	.tile img {
+		width: 100%;
+		height: auto;
+		border-radius: 2px;
+		background: var(--surface);
+		transition: transform 1s var(--ease-out);
+	}
+
+	.tile__cap {
+		position: absolute;
+		left: 0;
+		top: calc(100% + 8px);
+		white-space: nowrap;
+		opacity: 0;
+		transform: translateY(-6px);
+		transition:
+			opacity 0.4s var(--ease-out),
+			transform 0.4s var(--ease-out);
+	}
+
+	.tile:hover img,
+	.tile:focus-visible img {
+		transform: scale(1.04);
+	}
+
+	.tile:hover .tile__cap,
+	.tile:focus-visible .tile__cap {
+		opacity: 1;
+		transform: none;
+	}
+
+	.stage:has(.tile:hover) .tile:not(:hover),
+	.stage:has(.tile:focus-visible) .tile:not(:focus-visible) {
+		opacity: 0.22;
+	}
+
+	.center {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		padding: 0 24px;
+		text-align: center;
+		color: #fff;
+		mix-blend-mode: difference;
+		pointer-events: none;
+	}
+
+	.center__cap {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
 		align-items: center;
-		text-align: center;
-		gap: 1rem;
-		height: calc(var(--vh, 100svh) * 0.7);
+		gap: 14px;
+		animation: cap-in 0.55s var(--ease-out) both;
 	}
 
-	div.hero__links {
-		display: flex;
-		justify-content: center;
-		flex-wrap: wrap;
-		gap: 1rem;
-		margin-top: 1rem;
+	.center__title {
+		font-size: clamp(34px, 5vw, 68px);
+		font-weight: 500;
+		letter-spacing: -0.035em;
+		line-height: 1;
 	}
 
-	.hero__text h2 {
-		font-size: var(--font-heading-l);
-		max-width: 60rem;
+	.center__meta,
+	.corner__dim {
+		opacity: 0.7;
 	}
 
-	.hero__text p {
-		font-size: var(--font-body-m);
+	@keyframes cap-in {
+		from {
+			opacity: 0;
+			transform: translateY(14px);
+			filter: blur(6px);
+		}
 	}
 
-	.hero__wireframe {
+	.corner {
 		position: absolute;
-		z-index: -1;
-		top: 0;
-		right: 0;
-		width: 60rem;
-		user-select: none;
+		z-index: 4;
+		bottom: 24px;
+		color: #fff;
+		mix-blend-mode: difference;
+		pointer-events: none;
+		animation: fade-in 1s var(--ease-out) 0.4s both;
 	}
 
-	@media screen and (min-width: 768px) {
-		.hero__wireframe {
-			width: 80rem;
+	.intro-playing .corner {
+		animation-delay: 2.4s;
+	}
+
+	.corner--bl {
+		left: var(--gutter);
+	}
+
+	.corner--br {
+		right: var(--gutter);
+		text-align: right;
+	}
+
+	.hint {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 10px;
+	}
+
+	.hint i {
+		display: block;
+		width: 6px;
+		height: 6px;
+		border-radius: 1px;
+		background: currentColor;
+		animation: hop 1.6s var(--ease-io) infinite;
+	}
+
+	.blink {
+		animation: blink 1.2s steps(1) infinite;
+	}
+
+	@keyframes hop {
+		0%,
+		100% {
+			transform: translateY(-4px);
+		}
+		50% {
+			transform: translateY(4px);
 		}
 	}
 
-	@media screen and (min-width: 1024px) {
-		.hero__wireframe {
-			width: 100rem;
+	@keyframes blink {
+		50% {
+			opacity: 0.2;
 		}
 	}
 
-	@media screen and (min-width: 1440px) {
-		.hero__wireframe {
-			width: 120rem;
+	@keyframes fade-in {
+		from {
+			opacity: 0;
 		}
 	}
 
-	@media screen and (min-width: 1536px) {
-		.hero__wireframe {
-			width: 140rem;
-		}
+	/* Intro ---------------------------------------------------------------- */
+
+	.intro {
+		position: fixed;
+		inset: 0;
+		z-index: 150;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		background: var(--bg);
+		color: var(--ink);
+		clip-path: inset(0 0 0 0);
+		animation: intro-out 1.05s var(--ease-io) 2.05s forwards;
 	}
 
-	/* Scroll Hero ---------------------------------------------------------- */
-
-	.video-hero {
+	:global(html.intro-seen) .intro {
 		display: none;
 	}
 
-	@media screen and (min-width: 1024px) {
-		.video-hero {
-			display: block;
+	@keyframes intro-out {
+		to {
+			clip-path: inset(0 0 100% 0);
+		}
+	}
+
+	.intro__mark {
+		zoom: 2;
+	}
+
+	.intro__mark :global(.intro-pixel) {
+		animation: pixel-in 0.6s var(--ease-io) both;
+	}
+
+	.intro__mark :global(.intro-pixel:nth-child(1)) {
+		animation-delay: 0.08s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(2)) {
+		animation-delay: 0.16s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(3)) {
+		animation-delay: 0.24s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(4)) {
+		animation-delay: 0.32s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(5)) {
+		animation-delay: 0.4s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(6)) {
+		animation-delay: 0.48s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(7)) {
+		animation-delay: 0.56s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(8)) {
+		animation-delay: 0.64s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(9)) {
+		animation-delay: 0.72s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(10)) {
+		animation-delay: 0.8s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(11)) {
+		animation-delay: 0.88s;
+	}
+	.intro__mark :global(.intro-pixel:nth-child(12)) {
+		animation-delay: 0.96s;
+	}
+
+	@keyframes pixel-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	.intro__count {
+		position: absolute;
+		right: var(--gutter);
+		bottom: 24px;
+		display: flex;
+		gap: 10px;
+		color: var(--mute);
+	}
+
+	/* 00 to 100 counter driven by an animated custom property */
+	@property --n {
+		syntax: "<integer>";
+		inherits: false;
+		initial-value: 0;
+	}
+
+	.intro__n {
+		color: var(--ink);
+		font-weight: 500;
+		animation: count 1.75s var(--ease-io) 0.15s both;
+		counter-reset: n var(--n);
+	}
+
+	.intro__n::after {
+		content: counter(n, decimal-leading-zero);
+	}
+
+	@keyframes count {
+		from {
+			--n: 0;
+		}
+		to {
+			--n: 100;
+		}
+	}
+
+	@media (max-width: 720px) {
+		.lane:nth-child(2) {
+			--left: -6% !important;
+			--width: 34% !important;
 		}
 
-		.parallax-hero {
+		.lane:nth-child(3) {
+			--left: 33% !important;
+			--width: 30% !important;
+		}
+
+		.lane:nth-child(5) {
+			--left: 68% !important;
+			--width: 38% !important;
+		}
+
+		.lane--wide-only {
+			display: none;
+		}
+
+		.corner--bl {
 			display: none;
 		}
 	}
 
-	/* Services-------------------------------------------------------------- */
-
-	.services {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		background-color: var(--color-background);
-	}
-
-	.services__divider {
-		width: 0;
-		border-bottom: 2px solid var(--color-white);
-		transition: 1s ease-in-out;
-	}
-
-	.services__divider.show {
-		width: 100%;
-	}
-
-	.services__item {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.services__item-heading {
-		display: flex;
-		flex-direction: row-reverse;
-		justify-content: start;
-		gap: 0.25rem;
-	}
-
-	.services__item-heading h3 {
-		font-size: var(--font-heading-m);
-	}
-
-	.services__item-heading-number {
-		font-family: var(--heading-font);
-		opacity: 0.25;
-		align-self: flex-end;
-		font-size: var(--font-heading-s);
-	}
-
-	.services__item-text {
-		font-size: var(--font-body-m);
-	}
-
-	.services__link {
-		align-self: flex-end;
-	}
-
-	@media screen and (min-width: 640px) {
-		.services__divider {
-			margin-top: 0.5rem;
-		}
-	}
-
-	@media screen and (min-width: 768px) {
-		.services {
-			gap: 2rem;
-		}
-	}
-
-	@media screen and (min-width: 1024px) {
-		.services__item {
-			display: grid;
-			grid-template-columns: 1fr 2fr;
+	@media (prefers-reduced-motion: reduce) {
+		.lane__in,
+		.corner,
+		.center__cap,
+		.hint i,
+		.blink {
+			animation: none;
 		}
 
-		.services__item-heading {
-			flex-direction: column;
+		.intro {
+			display: none;
 		}
-
-		.services__item-heading-number {
-			align-self: flex-start;
-		}
-	}
-
-	/* About ------------------------------------------------- */
-
-	.about {
-		background-color: var(--color-white);
-		color: var(--color-black);
-		padding: 0;
-		position: relative;
-		overflow: hidden;
-	}
-
-	.about__images {
-		padding: 0;
-		position: relative;
-		z-index: 1;
-	}
-
-	.about__images img:nth-child(2),
-	.about__images img:nth-child(3) {
-		display: none;
-	}
-
-	.about__text {
-		position: relative;
-		z-index: 10;
-		padding: 2rem var(--padding-inline);
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.about__text a {
-		margin-top: 1rem;
-	}
-
-	@media (hover: hover) {
-		.about__text a:hover {
-			outline: 1px solid var(--color-black);
-		}
-	}
-
-	.about__text-heading,
-	.about__accent-text {
-		font-size: var(--font-heading-l);
-	}
-
-	.about__accent-text {
-		position: relative;
-		z-index: 10;
-		text-align: center;
-		padding: 0 var(--padding-inline);
-		margin-bottom: 4rem;
-	}
-
-	.about__accent-text span {
-		background-color: var(--color-primary-transparent);
-	}
-
-	.about__wireframe {
-		position: absolute;
-		width: 70rem;
-		top: -10rem;
-		left: -15rem;
-		user-select: none;
-		opacity: 0.5;
-		z-index: 0;
-	}
-
-	@media screen and (min-width: 640px) {
-		.about {
-			padding: 4rem var(--padding-inline);
-		}
-
-		.about__images {
-			display: flex;
-			justify-content: center;
-		}
-
-		.about__images img {
-			height: 17rem;
-			width: 13rem;
-			border-radius: 1rem;
-			object-fit: cover;
-			box-shadow: 0 2px 5px 2px rgba(0, 0, 0, 0.5);
-		}
-
-		.about__images img:nth-child(1) {
-			translate: 1rem -1rem;
-		}
-
-		.about__images img:nth-child(2),
-		.about__images img:nth-child(3) {
-			display: block;
-		}
-
-		.about__images img:nth-child(2) {
-			translate: 0 0rem;
-		}
-
-		.about__images img:nth-child(3) {
-			translate: -1rem -2rem;
-		}
-
-		.about__text {
-			max-width: 90%;
-			padding: 0;
-			margin: 4rem 0;
-		}
-
-		.about__text p {
-			font-size: var(--font-body-m);
-		}
-
-		.about__accent-text {
-			padding: 0;
-			margin-bottom: 0;
-			padding: 0 10%;
-		}
-
-		.about__wireframe {
-			width: 90rem;
-			top: -20rem;
-			left: -20rem;
-		}
-	}
-
-	@media screen and (min-width: 768px) {
-		.about__images img {
-			height: 20rem;
-			width: 15rem;
-		}
-
-		.about__wireframe {
-			width: 110rem;
-			top: -30rem;
-			left: -30rem;
-		}
-	}
-
-	@media screen and (min-width: 1024px) {
-		.about {
-			padding: 6rem var(--padding-inline);
-		}
-
-		.about__wireframe {
-			width: 120rem;
-			top: -30rem;
-			left: -30rem;
-		}
-
-		.about__text {
-			max-width: 60%;
-		}
-	}
-
-	@media screen and (min-width: 1440px) {
-		.about {
-			padding: 8rem var(--padding-inline);
-		}
-
-		.about__images img {
-			height: 25rem;
-			width: 20rem;
-		}
-
-		.about__wireframe {
-			width: 150rem;
-			top: -40rem;
-			left: -40rem;
-		}
-	}
-
-	@media screen and (min-width: 1536px) {
-		.about {
-			padding: 10rem var(--padding-inline);
-		}
-	}
-
-	/* Carousel ------------------------------------ */
-	.carousel {
-		padding: 0;
-		background-color: var(--color-white);
-		color: var(--color-black);
 	}
 </style>
