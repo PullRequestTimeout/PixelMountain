@@ -28,19 +28,29 @@
 
 	let videoEl: HTMLVideoElement | undefined = $state();
 	let controls = $state(false);
+	let playing = $state(false);
+	// Once someone pauses, scrolling back into view doesn't restart it
+	let userPaused = false;
 
 	// Muted autoplay only while the video is on screen, unless reduced motion is on
 	onMount(() => {
 		if (!videoEl || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 		const video = videoEl;
 		const io = new IntersectionObserver(([entry]) => {
-			if (controls) return;
+			if (controls || userPaused) return;
 			if (entry.isIntersecting) video.play().catch(() => {});
 			else video.pause();
 		});
 		io.observe(video);
 		return () => io.disconnect();
 	});
+
+	function togglePlay() {
+		if (!videoEl) return;
+		userPaused = !videoEl.paused;
+		if (videoEl.paused) videoEl.play().catch(() => {});
+		else videoEl.pause();
+	}
 
 	function playWithControls() {
 		if (!videoEl) return;
@@ -80,13 +90,33 @@
 				preload="none"
 				{controls}
 				aria-label={media.label}
+				onplay={() => (playing = true)}
+				onpause={() => (playing = false)}
 			></video>
+			<!-- The muted loop can be paused; "Play with sound" hands over to the native controls -->
 			{#if !controls}
-				<button class="media__play" aria-label="Play video with sound" onclick={playWithControls}>
-					<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-						<path d="M7 4l11 7-11 7z" fill="currentColor" />
-					</svg>
-				</button>
+				<div class="media__controls">
+					<button
+						class="media__btn"
+						aria-label={playing ? "Pause video" : "Play video"}
+						onclick={togglePlay}
+					>
+						<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+							{#if playing}
+								<path d="M3 2h3v10H3zM8 2h3v10H8z" fill="currentColor" />
+							{:else}
+								<path d="M3 1.5l9 5.5-9 5.5z" fill="currentColor" />
+							{/if}
+						</svg>
+					</button>
+					<button class="media__btn media__sound" onclick={playWithControls}>
+						<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+							<path d="M1.5 5h2.5l3.5-3v10L4 9H1.5z" fill="currentColor" />
+							<path d="M10 4.5a3.5 3.5 0 0 1 0 5M11.8 2.7a6 6 0 0 1 0 8.6" stroke="currentColor" stroke-width="1.3" />
+						</svg>
+						Play with sound
+					</button>
+				</div>
 			{/if}
 		</div>
 	{:else if onopen}
@@ -145,23 +175,45 @@
 			scale: 1.04;
 		}
 
-		.media__play:hover {
+		.media__btn:hover {
+			background: rgba(0, 0, 0, 0.75);
+		}
+
+		.media__sound:hover {
 			background: var(--accent-deep);
 		}
 	}
 
-	.media__play {
+	.media__controls {
 		position: absolute;
-		top: 50%;
-		left: 50%;
-		display: grid;
-		place-items: center;
-		width: 76px;
-		height: 76px;
-		border-radius: 50%;
-		background: var(--accent);
+		right: 12px;
+		bottom: 12px;
+		left: 12px;
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		pointer-events: none;
+	}
+
+	.media__btn {
+		display: inline-flex;
+		justify-content: center;
+		align-items: center;
+		gap: 8px;
+		min-width: 44px;
+		height: 44px;
+		padding: 0 14px;
+		font-size: 14px;
+		font-weight: 500;
 		color: #fff;
-		translate: -50% -50%;
+		background: rgba(0, 0, 0, 0.55);
+		backdrop-filter: blur(6px);
+		border-radius: 22px;
+		pointer-events: auto;
 		transition: background-color 0.3s;
+	}
+
+	.media__sound {
+		background: var(--accent);
 	}
 </style>

@@ -8,6 +8,8 @@
 
 	const pad = (n: number) => String(n).padStart(2, "0");
 	const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+	let marqueePaused = $state(false);
 </script>
 
 <svelte:head>
@@ -21,21 +23,27 @@
 			<a href="/websites">← All websites</a>
 			<span class="mute">Case study {pad(data.index + 1)} / {pad(data.total)}</span>
 			{#if project.liveUrl}
-				<a href={project.liveUrl}>Visit site ↗</a>
+				<a href={project.liveUrl} target="_blank" rel="noopener"
+					>Visit site ↗<span class="visually-hidden"> (opens in a new tab)</span></a
+				>
 			{/if}
-			<a href="/websites" aria-label="Close case study">Close</a>
 		</nav>
 	</div>
 
 	<h1 class="visually-hidden">{project.title}</h1>
 	<div data-rise style="--i: 1">
 		<div class="marquee" aria-hidden="true">
-			<div class="marquee__track">
+			<div class="marquee__track" class:paused={marqueePaused}>
 				{#each Array(4) as _}
 					<span class="marquee__title">{project.title}</span>
 					<i></i>
 				{/each}
 			</div>
+		</div>
+		<div class="wrap narrow marquee__controls">
+			<button class="label mute marquee__toggle" onclick={() => (marqueePaused = !marqueePaused)}>
+				{marqueePaused ? "Play" : "Pause"} title
+			</button>
 		</div>
 	</div>
 
@@ -54,7 +62,11 @@
 				<dd>{project.services.join(", ")}</dd>
 				{#if project.liveUrl}
 					<dt class="label mute">Live</dt>
-					<dd><a class="intro__live" href={project.liveUrl}>{host(project.liveUrl)}</a></dd>
+					<dd>
+						<a class="intro__live" href={project.liveUrl} target="_blank" rel="noopener"
+							>{host(project.liveUrl)}<span class="visually-hidden"> (opens in a new tab)</span></a
+						>
+					</dd>
 				{/if}
 			</dl>
 			<p class="lede">{project.intro}</p>
@@ -115,7 +127,22 @@
 
 	.marquee {
 		overflow: hidden;
-		padding: 24px 0 40px;
+		padding: 24px 0 0;
+	}
+
+	.marquee__track.paused {
+		animation-play-state: paused;
+	}
+
+	.marquee__controls {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: 24px;
+	}
+
+	.marquee__toggle {
+		min-height: 44px;
+		transition: color 0.3s;
 	}
 
 	.marquee__track {
@@ -188,8 +215,9 @@
 	}
 
 	.intro__live {
-		border-bottom: 1px solid var(--line);
-		transition: border-color 0.3s;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		transition: color 0.3s;
 	}
 
 	/* Quote and next project ------------------------------------------------------ */
@@ -254,8 +282,9 @@
 			color: var(--link);
 		}
 
+		.marquee__toggle:hover,
 		.intro__live:hover {
-			border-color: var(--ink);
+			color: var(--link);
 		}
 
 		.next:hover .next__media {
@@ -286,6 +315,10 @@
 		.marquee,
 		.marquee__track {
 			animation: none;
+		}
+
+		.marquee__controls {
+			visibility: hidden;
 		}
 	}
 </style>
