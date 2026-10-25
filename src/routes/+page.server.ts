@@ -15,7 +15,7 @@ export const actions = {
 		const enhanced = event.request.headers.get("x-sveltekit-action") === "true";
 
 		// Honeypot filled in, so likely a bot: pretend it worked without sending
-		if (data.get("website")) {
+		if (data.get("contact_url_2")) {
 			if (!enhanced) throw redirect(303, "/?contact=sent");
 			return { contact: { sent: true } };
 		}

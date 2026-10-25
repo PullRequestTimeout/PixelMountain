@@ -65,7 +65,11 @@
 			() => {
 				visible = false;
 				closing = false;
-				trigger?.focus();
+				// A trigger inside the mobile drawer is gone once the drawer closes
+				const target = trigger?.isConnected
+					? trigger
+					: document.querySelector<HTMLElement>(".navbar .hamburger");
+				target?.focus();
 			},
 			reduceMotion() ? 150 : 450
 		);
@@ -92,10 +96,47 @@
 		}
 	}
 
-	function sendAnother() {
+	async function sendAnother() {
 		sent = false;
 		values = emptyValues();
+		await tick();
+		panel?.querySelector<HTMLElement>("#contact-name")?.focus();
 	}
+
+	// Same rules and messages as the contact action, so errors show without a round trip
+	const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+	const rules: Record<string, (v: Values) => string> = {
+		name: (v) => (v.name.trim() ? "" : "Please add your name."),
+		email: (v) => (EMAIL_PATTERN.test(v.email.trim()) ? "" : "Please add a valid email address."),
+		message: (v) => (v.message.trim() ? "" : "Please add a message.")
+	};
+
+	function validate() {
+		const found: Record<string, string> = {};
+		for (const [field, rule] of Object.entries(rules)) {
+			const error = rule(values);
+			if (error) found[field] = error;
+		}
+		return found;
+	}
+
+	// Once a field has an error, it clears as soon as the field is fixed
+	function recheck(field: string) {
+		if (!errors[field]) return;
+		const error = rules[field](values);
+		errors = error ? { ...errors, [field]: error } : Object.fromEntries(
+			Object.entries(errors).filter(([key]) => key !== field)
+		);
+	}
+
+	const errorCount = $derived(Object.keys(errors).length);
+
+	async function focusFirstError() {
+		await tick();
+		panel?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+	}
+
+	let sentTitle: HTMLElement | undefined = $state();
 
 	// Old /contact links redirect to ?contact, which opens the panel on any page.
 	// A no-JavaScript submit comes back as ?contact=sent, and a failed one renders "/" with form data.
@@ -158,9 +199,14 @@
 				</a>
 			</div>
 
+			<!-- Always in the page, so screen readers announce the change when it fills -->
+			<p class="visually-hidden" role="status">{sent ? "Thanks, message received." : ""}</p>
+
 			{#if sent}
-				<div class="contact__sent" aria-live="polite">
-					<p class="contact__sent-title">Thanks — message received.</p>
+				<div class="contact__sent">
+					<p class="contact__sent-title" tabindex="-1" bind:this={sentTitle}>
+						Thanks — message received.
+					</p>
 					<p class="mute">[EXPECTED REPLY TIME]</p>
 					<button class="lnk" onclick={sendAnother}>Send another</button>
 				</div>
@@ -171,7 +217,13 @@
 					method="post"
 					action="/?/contact"
 					novalidate
-					use:enhance={({ formData }) => {
+					use:enhance={({ formData, cancel }) => {
+						errors = validate();
+						if (errorCount) {
+							cancel();
+							focusFirstError();
+							return;
+						}
 						formData.set("page", page.url.pathname);
 						sending = true;
 						failed = false;
@@ -180,6 +232,9 @@
 							if (result.type === "success") {
 								sent = true;
 								errors = {};
+								// The form (and the focused button) is gone, so move focus to the thanks
+								await tick();
+								sentTitle?.focus();
 							} else if (result.type === "failure") {
 								const data = result.data?.contact as {
 									errors?: Record<string, string>;
@@ -187,22 +242,21 @@
 								};
 								errors = data?.errors ?? {};
 								failed = !!data?.failed;
-								// Move focus to the first field with an error
-								await tick();
-								panel?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+								focusFirstError();
 							} else {
 								failed = true;
 							}
 						};
 					}}
 				>
-					<!-- Honeypot: hidden from people, bots tend to fill it in -->
+					<!-- Honeypot: hidden from people, bots tend to fill it in. The name and label are
+						 deliberately unusual so browser autofill doesn't fill it and drop a real message -->
 					<div class="contact__hp" aria-hidden="true">
-						<label for="contact-website">Website</label>
+						<label for="contact-hp">Leave this empty</label>
 						<input
-							id="contact-website"
+							id="contact-hp"
 							type="text"
-							name="website"
+							name="contact_url_2"
 							tabindex="-1"
 							autocomplete="off"
 						/>
@@ -211,13 +265,16 @@
 					<input type="hidden" name="package" value={values.package} />
 
 					<div class="contact__field">
-						<label class="label mute" for="contact-name">Name</label>
+						<label class="label mute" for="contact-name"
+							>Name<span class="contact__req" aria-hidden="true">*</span></label
+						>
 						<input
 							id="contact-name"
 							name="name"
 							autocomplete="name"
 							required
 							bind:value={values.name}
+							oninput={() => recheck("name")}
 							aria-invalid={errors.name ? "true" : undefined}
 							aria-describedby={errors.name ? "contact-name-error" : undefined}
 						/>
@@ -227,7 +284,9 @@
 					</div>
 
 					<div class="contact__field">
-						<label class="label mute" for="contact-email">Email</label>
+						<label class="label mute" for="contact-email"
+							>Email<span class="contact__req" aria-hidden="true">*</span></label
+						>
 						<input
 							id="contact-email"
 							name="email"
@@ -235,6 +294,7 @@
 							autocomplete="email"
 							required
 							bind:value={values.email}
+							oninput={() => recheck("email")}
 							aria-invalid={errors.email ? "true" : undefined}
 							aria-describedby={errors.email ? "contact-email-error" : undefined}
 						/>
@@ -254,13 +314,16 @@
 					</div>
 
 					<div class="contact__field">
-						<label class="label mute" for="contact-message">Message</label>
+						<label class="label mute" for="contact-message"
+							>Message<span class="contact__req" aria-hidden="true">*</span></label
+						>
 						<textarea
 							id="contact-message"
 							name="message"
 							rows="3"
 							required
 							bind:value={values.message}
+							oninput={() => recheck("message")}
 							aria-invalid={errors.message ? "true" : undefined}
 							aria-describedby={errors.message ? "contact-message-error" : undefined}></textarea>
 						{#if errors.message}
@@ -269,12 +332,22 @@
 					</div>
 
 					<div class="contact__submit">
-						<button class="btn" type="submit" disabled={sending}>
-							{sending ? "Sending…" : "Send message"}
-							<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-								<path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" />
-							</svg>
-						</button>
+						<div class="contact__submit-row">
+							<button class="btn" type="submit" disabled={sending}>
+								{sending ? "Sending…" : "Send message"}
+								<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+									<path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" />
+								</svg>
+							</button>
+							<p class="label mute"><span class="contact__req" aria-hidden="true">*</span> Required</p>
+						</div>
+						{#if errorCount}
+							<p class="contact__error" role="alert">
+								{errorCount === 1
+									? "1 field needs attention."
+									: `${errorCount} fields need attention.`}
+							</p>
+						{/if}
 						{#if failed}
 							<p class="contact__error" role="alert">
 								Something went wrong sending that. Please try again, or email us directly.
@@ -387,7 +460,7 @@
 		place-items: center;
 		width: 44px;
 		height: 44px;
-		border: 1px solid var(--line);
+		border: 1px solid var(--line-strong);
 		border-radius: 50%;
 		transition:
 			transform 0.6s var(--ease-out),
@@ -468,7 +541,7 @@
 		color: var(--ink);
 		background: transparent;
 		border: 0;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--line-strong);
 		border-radius: 0;
 		transition: border-color 0.3s;
 	}
@@ -520,6 +593,19 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 12px;
+	}
+
+	.contact__submit-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 20px;
+	}
+
+	/* Brand blue, at the weight of the label it sits in */
+	.contact__req {
+		margin-left: 3px;
+		color: var(--accent);
 	}
 
 	.contact__submit .btn:disabled {
