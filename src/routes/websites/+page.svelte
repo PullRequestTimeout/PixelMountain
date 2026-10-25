@@ -110,7 +110,11 @@
 						<dd>{site.year}</dd>
 						{#if site.liveUrl}
 							<dt class="label mute">Live</dt>
-							<dd><a class="spread__live" href={site.liveUrl}>{host(site.liveUrl)}</a></dd>
+							<dd>
+								<a class="spread__live" href={site.liveUrl} target="_blank" rel="noopener"
+									>{host(site.liveUrl)}<span class="visually-hidden"> (opens in a new tab)</span></a
+								>
+							</dd>
 						{/if}
 					</dl>
 					<a class="lnk" href="/websites/{site.slug}">
@@ -273,14 +277,9 @@
 		gap: 16px;
 		padding: 18px 0;
 		border-bottom: 1px solid var(--line);
-		opacity: 0.38;
-		transition: opacity 0.5s var(--ease-out);
 	}
 
-	.index__row.active {
-		opacity: 1;
-	}
-
+	/* Inactive titles are muted rather than faded, so they keep enough contrast */
 	.index__title {
 		display: inline-flex;
 		align-items: center;
@@ -288,6 +287,12 @@
 		font-weight: 500;
 		letter-spacing: -0.03em;
 		line-height: 1.1;
+		color: var(--mute);
+		transition: color 0.5s var(--ease-out);
+	}
+
+	.index__row.active .index__title {
+		color: var(--ink);
 	}
 
 	.index__title::before {
@@ -375,8 +380,9 @@
 	}
 
 	.spread__live {
-		border-bottom: 1px solid var(--line);
-		transition: border-color 0.3s;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		transition: color 0.3s;
 	}
 
 	/* Quote ------------------------------------------------------------------ */
@@ -548,7 +554,19 @@
 
 	@media (hover: hover) {
 		.spread__live:hover {
-			border-color: var(--ink);
+			color: var(--link);
+		}
+	}
+
+	/* Short laptop screens: keep the stage and its "Scroll for the work" link within the viewport */
+	@media (min-width: 861px) and (max-height: 820px) {
+		.index {
+			padding-top: 96px;
+			padding-bottom: 80px;
+		}
+
+		.index__preview {
+			width: min(100%, calc((100svh - 260px) * 0.75));
 		}
 	}
 

@@ -60,7 +60,7 @@
 		width: 52px;
 		height: 28px;
 		padding: 0 6px;
-		border: 1px solid var(--line);
+		border: 1px solid var(--line-strong);
 		border-radius: 14px;
 		background: var(--surface);
 		color: var(--mute);

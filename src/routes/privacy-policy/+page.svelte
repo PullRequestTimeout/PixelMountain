@@ -481,7 +481,15 @@
 	}
 
 	.policy :global(a) {
-		border-bottom: 1px solid var(--line);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		transition: color 0.3s;
+	}
+
+	@media (hover: hover) {
+		.policy :global(a:hover) {
+			color: var(--link);
+		}
 	}
 
 	.policy :global(strong) {

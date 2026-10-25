@@ -511,7 +511,7 @@
 		place-items: center;
 		width: 44px;
 		height: 44px;
-		border: 1px solid var(--line);
+		border: 1px solid var(--line-strong);
 		border-radius: 50%;
 		transition: border-color 0.3s;
 	}
@@ -532,7 +532,7 @@
 		width: 8px;
 		height: 8px;
 		border-radius: 2px;
-		background: var(--line);
+		background: var(--line-strong);
 		transition: background-color 0.3s;
 	}
 

@@ -35,6 +35,9 @@
 	--bg-2: #151515;
 	--surface: #1c1c1c;
 	--line: #313131;
+	/* At least 3:1 against --bg: input borders, control outlines and inactive indicators.
+	   --line is for decorative dividers only */
+	--line-strong: #767676;
 	--ink: #ffffff;
 	--ink-2: #dddddd;
 	--mute: #9a9a9a;
@@ -47,6 +50,7 @@
 	--bg-2: #eae9e4;
 	--surface: #e2e1db;
 	--line: #cdccc6;
+	--line-strong: #858480;
 	--ink: #111111;
 	--ink-2: #313131;
 	--mute: #5b5b5b;
