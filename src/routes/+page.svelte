@@ -72,11 +72,17 @@
 	let clock = $state({ hh: "--", mm: "--", period: "" });
 	let showIntro = $state(true);
 	let introPlaying = $state(false);
+	// The drift stops while paused or while anything in the stage has keyboard focus
+	let paused = $state(false);
+	let focusInside = false;
 
 	// Movement state lives outside runes: it changes every frame and only touches styles
 	let y = 0;
 	let v = 0;
 	let halves: number[] = [];
+	// Per-lane extra offset, eased towards its goal, so a focused tile's lane can bring it to the centre
+	let shift = LANES.map(() => 0);
+	let shiftGoal = LANES.map(() => 0);
 	let dragging = false;
 	let lastY = 0;
 	let startY = 0;
@@ -84,8 +90,12 @@
 
 	const clamp = (n: number) => Math.max(-45, Math.min(45, n));
 
+	let focused: { tile: HTMLElement; lane: number } | null = null;
+
 	function measure() {
 		halves = laneEls.map((el) => el.scrollHeight / 2);
+		// Lazy images change the lane's height, so keep a focused tile centred as they load
+		if (focused) centreTile(focused.tile, focused.lane);
 	}
 
 	function onWheel(event: WheelEvent) {
@@ -130,11 +140,27 @@
 		v = clamp(v + nudges[event.key]);
 	}
 
+	// Moves a tile's lane so the tile sits at the centre of the stage. Only the copy that can be
+	// focused is used, so its goal offset stays within the first set (0 to half).
+	function centreTile(tile: HTMLElement, l: number) {
+		const half = halves[l];
+		if (!half) return;
+		const goal = Math.max(0, tile.offsetTop + tile.offsetHeight / 2 - stage.clientHeight / 2);
+		const raw = y * LANES[l].speed + shiftGoal[l];
+		let delta = goal - (((raw % half) + half) % half);
+		// Take the short way round the loop
+		if (delta > half / 2) delta -= half;
+		if (delta < -half / 2) delta += half;
+		shiftGoal[l] += delta;
+		v = 0;
+	}
+
 	onMount(() => {
 		laneEls = Array.from(stage.querySelectorAll<HTMLElement>(".lane"));
 		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const drift = reduce ? 0 : 0.45;
 		const decay = reduce ? 0 : 0.92;
+		const ease = reduce ? 1 : 0.14;
 
 		// Intro plays once per session (the head script hides it on repeat visits).
 		// ?intro forces it to play, for reviewing it.
@@ -161,12 +187,13 @@
 
 		let raf = 0;
 		const tick = () => {
-			y += drift + v;
+			y += (paused || focusInside ? 0 : drift) + v;
 			v *= decay;
 			laneEls.forEach((el, i) => {
 				const half = halves[i];
 				if (!half) return;
-				let offset = (y * LANES[i].speed) % half;
+				shift[i] += (shiftGoal[i] - shift[i]) * ease;
+				let offset = (y * LANES[i].speed + shift[i]) % half;
 				if (offset < 0) offset += half;
 				el.style.transform = `translate3d(0, ${-offset}px, 0)`;
 			});
@@ -244,6 +271,8 @@
 	onpointerdown={onPointerDown}
 	onclickcapture={onClickCapture}
 	onkeydown={onKeydown}
+	onfocusin={() => (focusInside = true)}
+	onfocusout={(e) => (focusInside = stage.contains(e.relatedTarget as Node | null))}
 >
 	<h1 class="visually-hidden">Pixel Mountain — websites & photography from British Columbia</h1>
 
@@ -270,8 +299,15 @@
 							tabindex={repeat ? -1 : undefined}
 							onmouseenter={() => (hovered = tile)}
 							onmouseleave={() => (hovered = null)}
-							onfocus={() => (hovered = tile)}
-							onblur={() => (hovered = null)}
+							onfocus={(e) => {
+								hovered = tile;
+								focused = { tile: e.currentTarget, lane: l };
+								centreTile(e.currentTarget, l);
+							}}
+							onblur={() => {
+								hovered = null;
+								focused = null;
+							}}
 						>
 							<img
 								src={tile.src}
@@ -311,6 +347,9 @@
 	</div>
 
 	<div class="corner corner--br label">
+		<button class="label motion-toggle" onclick={() => (paused = !paused)}>
+			{paused ? "Play" : "Pause"} motion
+		</button>
 		<div>Rossland {clock.hh}<span class="blink">:</span>{clock.mm}{clock.period} PT</div>
 		<div class="corner__dim">49.08°N 117.80°W · 1,023 m</div>
 	</div>
@@ -419,8 +458,7 @@
 		place-items: center;
 		padding: 0 24px;
 		text-align: center;
-		color: #fff;
-		mix-blend-mode: difference;
+		color: var(--ink);
 		pointer-events: none;
 	}
 
@@ -441,7 +479,7 @@
 
 	.center__meta,
 	.corner__dim {
-		opacity: 0.7;
+		color: var(--ink-2);
 	}
 
 	@keyframes cap-in {
@@ -455,9 +493,8 @@
 	.corner {
 		position: absolute;
 		z-index: 4;
-		bottom: 24px;
-		color: #fff;
-		mix-blend-mode: difference;
+		bottom: calc(24px + var(--cookie-space, 0px));
+		color: var(--ink);
 		pointer-events: none;
 		animation: fade-in 1s var(--ease-out) 0.4s both;
 	}
@@ -473,6 +510,19 @@
 	.corner--br {
 		right: var(--gutter);
 		text-align: right;
+	}
+
+	.motion-toggle {
+		min-height: 44px;
+		margin-bottom: 2px;
+		pointer-events: auto;
+	}
+
+	/* Nothing drifts with reduced motion, so there's nothing to pause */
+	@media (prefers-reduced-motion: reduce) {
+		.motion-toggle {
+			display: none;
+		}
 	}
 
 	.blink {
