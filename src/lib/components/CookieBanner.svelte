@@ -15,10 +15,19 @@
 		cookieBanner.set(false);
 		localStorage.setItem("cookieBannerAccepted", "true");
 	}
+
+	// While the banner shows, --cookie-space on <html> reserves room for it at the bottom of the page
+	// (footer padding, scroll padding, the home corners) so it never covers anything
+	let height = $state(0);
+	$effect(() => {
+		const root = document.documentElement;
+		if ($cookieBanner && height) root.style.setProperty("--cookie-space", `${height + 16}px`);
+		else root.style.removeProperty("--cookie-space");
+	});
 </script>
 
 {#if $cookieBanner}
-	<div class="cookie-banner" role="region" aria-label="Cookie notice">
+	<div class="cookie-banner" role="region" aria-label="Cookie notice" bind:offsetHeight={height}>
 		<p>This website uses cookies to ensure you get the best experience on our website</p>
 		<button class="btn" onclick={hideCookieBanner}>Got it</button>
 	</div>

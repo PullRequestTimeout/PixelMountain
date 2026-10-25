@@ -66,7 +66,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 28px;
-		padding: clamp(64px, 9vw, 120px) var(--gutter) 28px;
+		/* --cookie-space keeps the legal row clear of the cookie banner while it shows */
+		padding: clamp(64px, 9vw, 120px) var(--gutter) calc(28px + var(--cookie-space, 0px));
 		color: var(--ink);
 		background: url("/assets/vectors/mountain-wireframe.svg") no-repeat center;
 		background-size: cover;

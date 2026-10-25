@@ -78,6 +78,8 @@ html {
 	overflow-x: clip;
 	/* Always reserve the scrollbar's space so fixed and centred content doesn't shift between pages */
 	scrollbar-gutter: stable;
+	/* Focused elements scroll clear of the cookie banner (see CookieBanner.svelte) */
+	scroll-padding-bottom: var(--cookie-space, 0px);
 	background-color: var(--bg);
 	color: var(--ink);
 	transition:
