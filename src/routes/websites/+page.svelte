@@ -1,0 +1,607 @@
+<script lang="ts">
+	import MediaFrame from "$lib/components/MediaFrame.svelte";
+	import { websites } from "$lib/content/websites";
+	import { services, testimonials } from "$lib/content/about";
+	import { websitePackages } from "$lib/content/packages";
+	import { openContact } from "$lib/stores/contact";
+	import { reveal } from "$lib/actions/reveal";
+
+	const pad = (n: number) => String(n).padStart(2, "0");
+	const years = websites.map((w) => Number(w.year));
+	const yearRange = `${Math.min(...years)} — ${Math.max(...years)}`;
+	const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+	let active = $state(0);
+	// A tap on a row only swaps the preview; touch users reach the case study from the spreads
+	let pointerType = "";
+	const tapRow = (e: MouseEvent, i: number) => {
+		if (pointerType === "touch") {
+			e.preventDefault();
+			active = i;
+		}
+		pointerType = "";
+	};
+	// The quote sits after the second spread
+	const quote = testimonials[0];
+</script>
+
+<svelte:head>
+	<title>Websites | Pixel Mountain Creative</title>
+	<meta
+		name="description"
+		content="Custom websites and eCommerce for small businesses in the Kootenays, designed, built and looked after by Pixel Mountain Creative in Rossland, BC."
+	/>
+</svelte:head>
+
+<main>
+	<section class="index" aria-labelledby="index-title">
+		<div class="index__cluster">
+			<div data-rise style="--i: 0">
+				<div class="index__preview">
+					{#each websites as site, i}
+						{@const preview = site.preview ?? site.cover}
+						<img
+							class:active={i === active}
+							src={preview.src}
+							alt=""
+							width={preview.width}
+							height={preview.height}
+							loading={i === 0 ? "eager" : "lazy"}
+						/>
+					{/each}
+				</div>
+				<div class="index__preview-meta label mute">
+					<span>{pad(active + 1)} / {pad(websites.length)}</span>
+					<span>{websites[active].type}</span>
+				</div>
+			</div>
+			<div>
+				<div class="index__head label mute" data-rise style="--i: 1">
+					<h1 id="index-title" class="label">Websites — selected work</h1>
+					<span>{yearRange}</span>
+				</div>
+				<ul class="index__rows" data-rise style="--i: 2">
+					{#each websites as site, i}
+						<li>
+							<a
+								class="index__row"
+								class:active={i === active}
+								href="/websites/{site.slug}"
+								onmouseenter={() => (active = i)}
+								onfocus={() => (active = i)}
+								onpointerdown={(e) => (pointerType = e.pointerType)}
+								onclick={(e) => tapRow(e, i)}
+							>
+								<span class="label mute">{pad(i + 1)}</span>
+								<span class="index__title">{site.title}</span>
+								<span class="label mute index__tags">{site.sector} · {site.year}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				<p class="index__intro" data-rise style="--i: 3">
+					Custom websites and eCommerce for small businesses in the Kootenays, designed, built and
+					looked after from concept to launch and beyond.
+				</p>
+			</div>
+		</div>
+		<a class="index__down label mute" href="#work">
+			Scroll for the work
+			<svg width="10" height="12" viewBox="0 0 10 12" fill="none" aria-hidden="true">
+				<path d="M5 1v10M1 7l4 4 4-4" stroke="currentColor" stroke-width="1.4" />
+			</svg>
+		</a>
+	</section>
+
+	<div class="wrap" id="work">
+		{#each websites as site, i}
+			<article class="spread" class:spread--flip={i % 2 === 1}>
+				<a class="spread__media" href="/websites/{site.slug}" tabindex="-1" aria-hidden="true">
+					<MediaFrame media={{ ...site.cover, alt: "" }} ratio="4 / 3" />
+				</a>
+				<div class="spread__text rv" use:reveal>
+					<span class="label mute">{pad(i + 1)} — {site.sector}</span>
+					<h2 class="h2">{site.title}</h2>
+					<p class="spread__summary">{site.summary}</p>
+					<dl>
+						<dt class="label mute">Services</dt>
+						<dd>{site.services.join(", ")}</dd>
+						<dt class="label mute">Year</dt>
+						<dd>{site.year}</dd>
+						{#if site.liveUrl}
+							<dt class="label mute">Live</dt>
+							<dd><a class="spread__live" href={site.liveUrl}>{host(site.liveUrl)}</a></dd>
+						{/if}
+					</dl>
+					<a class="lnk" href="/websites/{site.slug}">
+						<span class="roll"><span data-t="Read the case study">Read the case study</span></span
+						><span class="visually-hidden">: {site.title}</span>
+						<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+							<path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.4" />
+						</svg>
+					</a>
+				</div>
+			</article>
+
+			{#if i === 1}
+				<figure class="quote">
+					<p class="label mute rv" use:reveal>Client words</p>
+					<blockquote class="rv" use:reveal>“{quote.quote}”</blockquote>
+					<figcaption class="label mute rv" use:reveal>{quote.name} — {quote.org}</figcaption>
+				</figure>
+			{/if}
+		{/each}
+
+		<section class="how" aria-labelledby="how-title">
+			<h2 id="how-title" class="label mute rv" use:reveal>How we work</h2>
+			{#each services.slice(0, 2) as service, i}
+				<div class="how__item rv" use:reveal>
+					<span class="label how__num">{pad(i + 1)}.</span>
+					<h3>{service.title}</h3>
+					<p>{service.body}</p>
+				</div>
+			{/each}
+		</section>
+
+		<section class="packages" id="packages" aria-labelledby="packages-title">
+			<div class="packages__head rv" use:reveal>
+				<p class="label mute">Packages</p>
+				<h2 id="packages-title" class="section-display">Packages &amp; pricing</h2>
+				<p class="packages__lede">
+					Fully customized websites to suit your business needs: mobile-first, accessible and
+					responsive, with all ongoing maintenance included.
+				</p>
+			</div>
+			<ul class="packages__grid">
+				{#each websitePackages as pkg, i}
+					<li
+						class="package rv"
+						class:package--featured={pkg.featured}
+						use:reveal
+						style:transition-delay="{i * 80}ms"
+					>
+						{#if pkg.featured}<span class="label package__badge">Recommended</span>{/if}
+						<div class="package__top">
+							<span class="label">{pad(i + 1)}</span>
+							<h3>{pkg.name}</h3>
+						</div>
+						<p class="package__price">
+							{#if pkg.from}<span class="label mute">From</span>{/if}
+							<span class="package__amount">${Number(pkg.price).toLocaleString("en-CA")}</span>
+							{#if pkg.unit}<span class="mute">{pkg.unit}</span>{/if}
+						</p>
+						<p class="package__desc">{pkg.description}</p>
+						<ul class="package__features">
+							{#each pkg.features as feature}
+								<li>{feature}</li>
+							{/each}
+						</ul>
+						<button
+							class="btn package__cta"
+							aria-haspopup="dialog"
+							onclick={() => openContact("web", pkg.key)}
+						>
+							{pkg.cta}<span class="visually-hidden">: {pkg.name}</span>
+							<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+								<path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" />
+							</svg>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	</div>
+</main>
+
+<style>
+	/* Index stage ---------------------------------------------------------- */
+
+	.index {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 100svh;
+		padding: 120px var(--gutter) 110px;
+	}
+
+	.index__cluster {
+		display: grid;
+		grid-template-columns: 380px 640px;
+		gap: 56px;
+		align-items: center;
+		width: 100%;
+		max-width: 1076px;
+	}
+
+	.index__preview {
+		position: relative;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		border-radius: 2px;
+		background: var(--surface);
+	}
+
+	.index__preview img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		clip-path: inset(100% 0 0 0);
+		scale: 1.12;
+		transition:
+			clip-path 1s var(--ease-out),
+			scale 1s var(--ease-out);
+	}
+
+	.index__preview img.active {
+		z-index: 1;
+		clip-path: inset(0);
+		scale: 1;
+	}
+
+	.index__preview-meta,
+	.index__head {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.index__preview-meta {
+		margin-top: 12px;
+	}
+
+	.index__head {
+		margin-bottom: 18px;
+	}
+
+	.index__head h1 {
+		color: var(--ink);
+		font-weight: 500;
+		letter-spacing: 0.06em;
+	}
+
+	.index__rows {
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+
+	.index__row {
+		display: grid;
+		grid-template-columns: 44px 1fr auto;
+		align-items: baseline;
+		gap: 16px;
+		padding: 18px 0;
+		border-bottom: 1px solid var(--line);
+		opacity: 0.38;
+		transition: opacity 0.5s var(--ease-out);
+	}
+
+	.index__row.active {
+		opacity: 1;
+	}
+
+	.index__title {
+		display: inline-flex;
+		align-items: center;
+		font-size: clamp(24px, 2.6vw, 36px);
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+	}
+
+	.index__title::before {
+		content: "";
+		width: 0;
+		height: 11px;
+		margin-right: 0;
+		border-radius: 2px;
+		background: var(--accent);
+		transition:
+			width 0.5s var(--ease-out),
+			margin-right 0.5s var(--ease-out);
+	}
+
+	.index__row.active .index__title::before {
+		width: 11px;
+		margin-right: 14px;
+	}
+
+	.index__intro {
+		max-width: 46ch;
+		margin-top: 26px;
+		color: var(--ink-2);
+	}
+
+	.index__down {
+		position: absolute;
+		bottom: 26px;
+		left: 50%;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		translate: -50% 0;
+	}
+
+	/* Spreads --------------------------------------------------------------- */
+
+	.spread {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		gap: 0 28px;
+		align-items: center;
+		padding: clamp(64px, 9vw, 140px) 0;
+	}
+
+	.spread__media {
+		grid-column: 1 / 8;
+	}
+
+	.spread__text {
+		grid-column: 9 / 13;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 18px;
+	}
+
+	.spread--flip .spread__media {
+		grid-column: 6 / 13;
+		grid-row: 1;
+	}
+
+	.spread--flip .spread__text {
+		grid-column: 1 / 5;
+		grid-row: 1;
+	}
+
+	.spread__summary {
+		font-size: 18px;
+		color: var(--ink-2);
+	}
+
+	.spread dl {
+		display: grid;
+		grid-template-columns: 90px 1fr;
+		gap: 8px 16px;
+		width: 100%;
+		padding-top: 18px;
+		border-top: 1px solid var(--line);
+	}
+
+	.spread dt {
+		padding-top: 3px;
+	}
+
+	.spread__live {
+		border-bottom: 1px solid var(--line);
+		transition: border-color 0.3s;
+	}
+
+	/* Quote ------------------------------------------------------------------ */
+
+	.quote {
+		padding: clamp(80px, 10vw, 160px) 0;
+		text-align: center;
+	}
+
+	.quote blockquote {
+		max-width: 40ch;
+		margin: 28px auto;
+		font-size: clamp(20px, 2vw, 28px);
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
+	}
+
+	/* How we work ------------------------------------------------------------ */
+
+	.how {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		gap: 32px 28px;
+		padding: clamp(64px, 9vw, 140px) 0;
+		border-top: 1px solid var(--line);
+	}
+
+	.how h2 {
+		grid-column: 1 / 5;
+		letter-spacing: 0.06em;
+	}
+
+	.how__item {
+		grid-column: span 4;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.how__item h3 {
+		font-size: clamp(24px, 2.4vw, 34px);
+		letter-spacing: -0.03em;
+	}
+
+	.how__item p {
+		color: var(--ink-2);
+	}
+
+	.how__num,
+	.package__top .label {
+		color: var(--link);
+	}
+
+	/* Packages ------------------------------------------------------------------ */
+
+	.packages {
+		padding: clamp(64px, 9vw, 140px) 0;
+		border-top: 1px solid var(--line);
+		scroll-margin-top: 40px;
+	}
+
+	.packages__head {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+		max-width: 720px;
+		margin-bottom: 56px;
+	}
+
+	.packages__lede {
+		max-width: 52ch;
+		color: var(--ink-2);
+	}
+
+	.packages__grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 16px;
+		list-style: none;
+	}
+
+	.package {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		padding: 28px 24px 24px;
+		border: 1px solid var(--line);
+		border-radius: 4px;
+		background: var(--bg-2);
+	}
+
+	.package--featured {
+		position: relative;
+		border-color: var(--accent);
+	}
+
+	.package__badge {
+		position: absolute;
+		top: 0;
+		left: 24px;
+		padding: 4px 10px;
+		border-radius: 2px;
+		background: var(--accent);
+		color: #fff;
+		translate: 0 -50%;
+	}
+
+	.package__top {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+	}
+
+	.package__top h3 {
+		order: -1;
+		font-size: 24px;
+		letter-spacing: -0.02em;
+	}
+
+	.package__price {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.package__amount {
+		font-size: clamp(40px, 3.6vw, 52px);
+		font-weight: 500;
+		letter-spacing: -0.04em;
+		line-height: 1;
+	}
+
+	.package__desc {
+		color: var(--ink-2);
+	}
+
+	.package__features {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding-top: 18px;
+		border-top: 1px solid var(--line);
+		list-style: none;
+		font-size: 15px;
+	}
+
+	.package__features li {
+		display: flex;
+		gap: 12px;
+	}
+
+	.package__features li::before {
+		content: "";
+		flex: none;
+		width: 7px;
+		height: 7px;
+		margin-top: 8px;
+		border-radius: 2px;
+		background: var(--accent);
+	}
+
+	.package__cta {
+		justify-content: space-between;
+		margin-top: auto;
+	}
+
+	@media (hover: hover) {
+		.spread__live:hover {
+			border-color: var(--ink);
+		}
+	}
+
+	@media (max-width: 1100px) {
+		.packages__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 860px) {
+		.index__cluster {
+			grid-template-columns: 1fr;
+			gap: 40px;
+		}
+
+		.index__preview {
+			max-width: 320px;
+		}
+
+		.spread,
+		.how {
+			grid-template-columns: 1fr;
+			gap: 28px;
+		}
+
+		.spread__media,
+		.spread__text,
+		.spread--flip .spread__media,
+		.spread--flip .spread__text,
+		.how h2,
+		.how__item {
+			grid-column: 1;
+			grid-row: auto;
+		}
+
+		.index__tags {
+			display: none;
+		}
+
+		.index__row {
+			grid-template-columns: 36px 1fr;
+		}
+	}
+
+	@media (max-width: 560px) {
+		.packages__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.index__preview img {
+			transition: none;
+		}
+	}
+</style>
