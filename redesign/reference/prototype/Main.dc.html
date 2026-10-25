@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Mountain — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Josefin+Sans:wght@700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300,0,0&amp;icon_names=close,dark_mode,light_mode&amp;display=block">
+<style>
+@property --n{syntax:'<integer>';inherits:false;initial-value:0}
+body{margin:0;background:#111111}
+*{box-sizing:border-box}
+.pm{--accent:#0070d5;--accent-deep:#005cb2;--ease:cubic-bezier(.16,1,.3,1);--ease-io:cubic-bezier(.65,0,.35,1);position:relative;min-height:100vh;background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background-color .7s var(--ease-io),color .7s var(--ease-io);overflow:clip}
+.pm.dark{--bg:#111111;--bg-2:#151515;--surface:#1c1c1c;--line:#313131;--ink:#ffffff;--ink-2:#dddddd;--mute:#9a9a9a;--link:#5aa9ff;color-scheme:dark}
+.pm.light{--bg:#f2f1ed;--bg-2:#eae9e4;--surface:#e2e1db;--line:#cdccc6;--ink:#111111;--ink-2:#313131;--mute:#5b5b5b;--link:#005cb2;color-scheme:light}
+.pm a{color:inherit;text-decoration:none}
+.pm button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;line-height:1.45;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.only-light{display:none}.pm.light .only-light{display:block}.pm.light .only-dark{display:none}
+.hd{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:22px 28px;color:#fff;mix-blend-mode:difference;pointer-events:none}
+.hd > *{pointer-events:auto}
+.logo{display:flex;align-items:center;gap:10px}
+.logo svg{width:34px;height:auto;display:block}
+.wm{font-family:'Josefin Sans',sans-serif;font-weight:700;letter-spacing:-.1em;line-height:1}
+.logo .wm{font-size:24px;padding-top:4px}
+.nav{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-size:15px;font-weight:500;letter-spacing:-.01em}
+.nav a,.nav .navbtn{display:inline-flex;align-items:center;gap:6px;opacity:.55;transition:opacity .35s var(--ease)}
+.nav a:hover,.nav a.on,.nav .navbtn:hover{opacity:1}
+.nav a.on::before{content:'';width:7px;height:7px;border-radius:1.5px;background:currentColor}
+.roll{display:inline-block;overflow:hidden;height:1.3em;line-height:1.3em;vertical-align:top}
+.roll > span{display:block;transition:transform .55s var(--ease)}
+.roll > span::after{content:attr(data-t);display:block}
+a:hover .roll > span,button:hover .roll > span{transform:translateY(-1.3em)}
+.tog{display:inline-grid;place-items:center;width:36px;height:36px;margin-left:8px;border-radius:50%;transition:transform .7s var(--ease)}
+.tog:hover{transform:rotate(-35deg)}
+.msym{font-family:'Material Symbols Outlined';font-weight:300;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 20}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 22px;border-radius:4px;background:var(--accent);color:#fff;font-weight:500;transition:background-color .3s var(--ease)}
+.btn:hover{background:var(--accent-deep)}
+.btn svg{transition:transform .5s var(--ease)}.btn:hover svg{transform:translateX(4px)}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+.dw{position:fixed;inset:0;z-index:300}
+.dw-back{position:absolute;inset:0;width:100%;background:rgba(0,0,0,.55);animation:dwfade .5s var(--ease-io) both;cursor:pointer}
+.dw-panel{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);color:var(--ink);border-left:1px solid var(--line);overflow-y:auto;padding:24px 36px 36px;display:flex;flex-direction:column;gap:24px;animation:dwin .8s var(--ease) both;box-shadow:-40px 0 80px -40px rgba(0,0,0,.5)}
+.dw.out .dw-back{animation:dwfadeout .45s var(--ease-io) both}
+.dw.out .dw-panel{animation:dwout .45s var(--ease-io) both}
+@keyframes dwin{from{transform:translateX(100%)}}
+@keyframes dwout{to{transform:translateX(100%)}}
+@keyframes dwfade{from{opacity:0}}
+@keyframes dwfadeout{to{opacity:0}}
+.dw-c{animation:rise .9s var(--ease) both;animation-delay:calc(.2s + var(--i,0) * 70ms)}
+.dw-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.dw-x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:transform .6s var(--ease),border-color .3s}
+.dw-x:hover{transform:rotate(90deg);border-color:var(--ink)}
+.dw-h{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.045em;line-height:1;font-weight:500;margin:0}
+.dw-mail{font-size:22px;letter-spacing:-.02em;font-weight:500;position:relative;align-self:flex-start;padding-bottom:4px}
+.dw-mail::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);transform:scaleX(.2);transform-origin:left;transition:transform .8s var(--ease)}
+.dw-mail:hover::after{transform:scaleX(1)}
+.dw-form{display:flex;flex-direction:column;gap:20px;padding-top:20px;border-top:1px solid var(--line)}
+.dw-fld{display:flex;flex-direction:column;gap:6px;border:0;padding:0;margin:0}
+.dw-fld input,.dw-fld textarea{font:inherit;font-size:17px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0;border-radius:0;outline:none;transition:border-color .3s;min-height:44px}
+.dw-fld textarea{resize:vertical;min-height:96px}
+.dw-fld input:focus,.dw-fld textarea:focus{border-color:var(--accent)}
+.dw-fld input::placeholder,.dw-fld textarea::placeholder{color:var(--mute)}
+.dw-chips{display:flex;flex-wrap:wrap;gap:8px}
+.dw-chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:4px;display:inline-flex;align-items:center;gap:8px;font-size:14px;transition:border-color .3s,background-color .3s,color .3s}
+.dw-chip:hover{border-color:var(--ink)}
+.dw-chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dw-chip i{width:7px;height:7px;border-radius:1.5px;background:currentColor;opacity:.35}
+.dw-chip.on i{opacity:1;background:var(--accent)}
+.dw-sent{display:flex;flex-direction:column;gap:18px;padding:28px 0;border-top:1px solid var(--line);animation:rise .9s var(--ease) both}
+.dw-card-wrap{perspective:1200px;width:min(100%,320px);margin-top:auto}
+.dw-card{position:relative;display:block;width:100%;aspect-ratio:3.5/2;transform-style:preserve-3d;transition:transform 1.1s var(--ease);border-radius:7px}
+.dw-card-wrap:hover .dw-card,.dw-card.flip{transform:rotateY(180deg) rotateZ(-1deg)}
+.dw-face{position:absolute;inset:0;border-radius:7px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 24px 48px -28px rgba(0,0,0,.6)}
+.dw-front{background:#111111;color:#fff}
+.dw-front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.dw-front .mk{position:absolute;left:18px;top:16px;display:flex;align-items:center;gap:7px;z-index:1}
+.dw-front .mk svg{width:22px}.dw-front .mk .wm{font-size:16px;padding-top:2px}
+.dw-back-face{background:#f2f1ed;color:#111111;transform:rotateY(180deg);padding:18px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:13px}
+
+/* home stage */
+.stage{position:relative;height:100vh;min-height:620px;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.stage:active{cursor:grabbing}
+.ridge{position:absolute;left:-4%;right:-4%;bottom:-1%;height:50%;z-index:0;pointer-events:none;animation:ridgeup 2.6s var(--ease) 1.9s both}
+.ridge-mv{position:absolute;inset:0;will-change:transform}
+.ridge img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.ridge::after{content:'';position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(var(--bg),rgba(0,0,0,0));z-index:1}
+.pm.light .ridge::after{background:linear-gradient(var(--bg),rgba(242,241,237,0))}
+@keyframes ridgeup{from{transform:translateY(35%);opacity:0}}
+.lane{position:absolute;top:0;z-index:1;will-change:transform}
+.ln0{left:2%;width:12%}.ln1{left:18%;width:16%}.ln2{left:40.5%;width:10.5%}.ln3{left:56%;width:15%}.ln4{left:75%;width:11.5%}.ln5{left:89.5%;width:9%}
+.lane-in{animation:lanein 1.8s var(--ease) both}
+@keyframes lanein{from{opacity:0;transform:translateY(22vh)}}
+.tile{display:block;position:relative;transition:opacity .55s var(--ease),filter .55s var(--ease)}
+.tile img{display:block;width:100%;height:auto;border-radius:2px;transition:transform 1s var(--ease)}
+.tile:hover img{transform:scale(1.04)}
+.tile .cap{position:absolute;left:0;top:calc(100% + 8px);opacity:0;transform:translateY(-6px);transition:opacity .4s var(--ease),transform .4s var(--ease);white-space:nowrap;color:var(--ink)}
+.tile:hover .cap{opacity:1;transform:none}
+.stage:has(.tile:hover) .tile:not(:hover){opacity:.22}
+.tile.dim{opacity:.1;filter:grayscale(1)}
+.center{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;color:#fff;mix-blend-mode:difference;text-align:center;padding:0 24px}
+.bigmark{display:flex;align-items:center;gap:22px;animation:fadein 1.2s var(--ease) 2s both}
+.bigmark svg{width:88px;height:auto}
+.bigmark .wm{font-size:clamp(44px,7vw,104px);padding-top:.1em}
+.sub{margin-top:18px;opacity:.7;animation:fadein 1.2s var(--ease) 2.25s both}
+.hcap{display:flex;flex-direction:column;align-items:center;gap:14px;animation:capin .55s var(--ease) both}
+.hcap .t{font-size:clamp(34px,5vw,68px);letter-spacing:-.035em;font-weight:500;line-height:1}
+@keyframes capin{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+@keyframes fadein{from{opacity:0}}
+.corner{position:absolute;z-index:4;color:#fff;mix-blend-mode:difference;animation:fadein 1s var(--ease) 2.4s both}
+.c-bl{left:28px;bottom:24px}
+.c-br{right:28px;bottom:24px;text-align:right}
+.c-bc{left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:4px}
+.flt{padding:10px 10px;opacity:.5;transition:opacity .3s;min-height:36px}
+.flt.on{opacity:1}.flt:hover{opacity:1}
+.flt.on .lbl{border-bottom:1px solid currentColor}
+.blink{animation:blink 1.2s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.hint{display:inline-flex;align-items:center;gap:8px}
+.hint i{display:block;width:6px;height:6px;background:currentColor;border-radius:1px;animation:hop 1.6s var(--ease-io) infinite}
+@keyframes hop{0%,100%{transform:translateY(-4px)}50%{transform:translateY(4px)}}
+
+/* intro */
+.intro{position:fixed;inset:0;z-index:150;background:var(--bg);display:grid;place-items:center;clip-path:inset(0 0 0 0);animation:introout 1.05s var(--ease-io) 2.05s forwards}
+@keyframes introout{to{clip-path:inset(0 0 100% 0)}}
+.intro-mark{display:flex;flex-direction:column;align-items:center;gap:26px;color:var(--ink)}
+.intro-mark svg{width:120px;height:auto;overflow:visible}
+.intro-mark rect{transform-box:fill-box;transform-origin:center;animation:lp .55s var(--ease) both}
+@keyframes lp{from{opacity:0;transform:translateY(-40px) scale(.2)}}
+.bar{width:200px;height:2px;background:var(--line);position:relative;overflow:hidden}
+.bar::after{content:'';position:absolute;inset:0;background:var(--accent);transform-origin:left;animation:bar 1.75s var(--ease-io) .15s both}
+@keyframes bar{from{transform:scaleX(0)}}
+.count{position:absolute;right:28px;bottom:24px;display:flex;gap:10px;color:var(--mute)}
+.count b{color:var(--ink);font-weight:500;animation:cnt 1.75s var(--ease-io) .15s both}
+.count b::after{counter-reset:n var(--n);content:counter(n,decimal-leading-zero)}
+@keyframes cnt{from{--n:0}to{--n:100}}
+@media (max-width:720px){
+.hd{padding:16px}.logo .wm{font-size:20px}.nav{font-size:14px}.tog{margin-left:6px}
+.ln0{left:-6%;width:34%}.ln1{left:33%;width:30%}.ln3{left:68%;width:38%}.ln2,.ln4,.ln5{display:none}
+.bigmark{flex-direction:column;gap:14px}.bigmark svg{width:56px}
+.c-bl{display:none}.c-br{right:16px;bottom:64px}.c-bc{bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){.intro{display:none}.pm *{animation-duration:.01ms!important;animation-delay:0s!important}}
+</style>
+</helmet>
+<div class="pm {{mode}}">
+
+<main class="stage" ref="{{setStage}}" onWheel="{{wheel}}" onPointerDown="{{pDown}}" onPointerMove="{{pMove}}" onPointerUp="{{pUp}}" onPointerLeave="{{pUp}}" aria-label="Endless mosaic of selected work">
+  <h1 class="sr">Pixel Mountain — websites &amp; photography from British Columbia</h1>
+
+  <sc-for list="{{lanes}}" as="lane" hint-placeholder-count="6">
+    <div class="lane {{lane.cls}}" ref="{{lane.setRef}}">
+      <div class="lane-in" style="animation-delay: {{lane.delay}}">
+        <sc-for list="{{lane.tiles}}" as="t" hint-placeholder-count="8">
+          <a class="tile {{t.dim}}" href="{{t.href}}" style="margin-top: {{t.mt}}; transform: translateX({{t.nx}})" onMouseEnter="{{t.enter}}" onMouseLeave="{{leave}}" draggable="false">
+            <img src="{{t.src}}" alt="{{t.cap}}" width="{{t.w}}" height="{{t.h}}" draggable="false">
+            <span class="cap mono">{{t.num}} · {{t.cat}}</span>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+
+  <div class="center" aria-live="polite">
+    <sc-if value="{{hover}}" hint-placeholder-val="{{false}}">
+      <div class="hcap">
+        <span class="mono">{{hover.num}} — {{hover.cat}}</span>
+        <span class="t">{{hover.cap}}</span>
+        <span class="mono" style="opacity: .7">{{hover.meta}}</span>
+      </div>
+    </sc-if>
+  </div>
+
+  <div class="corner c-bl mono">
+    <div>Creative digital agency</div>
+    <div>nestled in the mountains of</div>
+    <div>Beautiful British Columbia</div>
+  </div>
+
+  <div class="corner c-br mono">
+    <div class="hint" style="justify-content: flex-end; margin-bottom: 10px"><i></i>Scroll, drag or swipe</div>
+    <div>Rossland {{hh}}<span class="blink">:</span>{{mm}} PT</div>
+    <div style="opacity: .7">49.08°N 117.80°W · 1,023 m</div>
+  </div>
+</main>
+
+<header class="hd">
+  <a class="logo" href="Main.dc.html" aria-label="Pixel Mountain — home">
+    <svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg>
+    <span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a class="on" href="Main.dc.html" aria-current="page"><span class="roll"><span data-t="home,">home,</span></span></a>
+    <a href="Websites.dc.html"><span class="roll"><span data-t="websites,">websites,</span></span></a>
+    <a href="Photos.dc.html"><span class="roll"><span data-t="photos,">photos,</span></span></a>
+    <a href="About.dc.html"><span class="roll"><span data-t="about,">about,</span></span></a>
+    <button class="navbtn" onClick="{{openContact}}" aria-haspopup="dialog"><span class="roll"><span data-t="contact.">contact.</span></span></button>
+    <button class="tog" onClick="{{toggle}}" aria-label="{{togLabel}}" title="{{togLabel}}"><span class="msym" aria-hidden="true">{{togIcon}}</span></button>
+  </nav>
+</header>
+
+<sc-if value="{{contactOn}}" hint-placeholder-val="{{false}}">
+  <div class="dw {{dwState}}" onKeyDown="{{dwKey}}">
+    <button class="dw-back" onClick="{{closeContact}}" aria-label="Close contact panel" tabindex="-1"></button>
+    <aside class="dw-panel" role="dialog" aria-modal="true" aria-labelledby="dw-h">
+      <div class="dw-top dw-c" style="--i: 0"><span class="mono mute">Contact — start a project</span><button class="dw-x" onClick="{{closeContact}}" aria-label="Close contact panel"><span class="msym" aria-hidden="true">close</span></button></div>
+      <h2 id="dw-h" class="dw-h dw-c" style="--i: 1">We’d love to hear from you!</h2>
+      <a class="dw-mail dw-c" style="--i: 2" href="mailto:hello@pixelmountain.ca">hello@pixelmountain.ca</a>
+      <div class="mono mute dw-c" style="--i: 3; display: flex; gap: 18px; flex-wrap: wrap"><a href="https://www.instagram.com/pixelmountaincreative/">@pixelmountaincreative</a><span>West Kootenays, BC</span></div>
+      <sc-if value="{{notSent}}" hint-placeholder-val="{{true}}">
+        <form class="dw-form dw-c" style="--i: 4" onSubmit="{{submit}}">
+          <div class="dw-fld"><label class="mono mute" for="dw-name">Your name</label><input id="dw-name" name="name" type="text" autocomplete="name" placeholder="Jane Smith"></div>
+          <div class="dw-fld"><label class="mono mute" for="dw-mail">Email</label><input id="dw-mail" name="email" type="email" autocomplete="email" placeholder="jane@business.ca"></div>
+          <fieldset class="dw-fld"><legend class="mono mute" style="margin-bottom: 8px">What can we help with?</legend><div class="dw-chips"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button type="button" class="dw-chip {{c.on}}" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}"><i></i>{{c.label}}</button></sc-for></div></fieldset>
+          <div class="dw-fld"><label class="mono mute" for="dw-msg">Tell us a little about it</label><textarea id="dw-msg" name="message" placeholder="What you do, what you need, and any timing."></textarea></div>
+          <button class="btn" type="submit" style="align-self: flex-start">Send message <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></button>
+        </form>
+      </sc-if>
+      <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+        <div class="dw-sent" role="status"><h3 style="margin: 0; font-size: 30px; letter-spacing: -.035em; line-height: 1.05; font-weight: 500">Thanks — message received.</h3><p style="margin: 0; color: var(--ink-2)">We’ll get back to you at the email you gave us. [Expected reply time]</p><button class="mono" onClick="{{reset}}" style="align-self: flex-start; min-height: 44px; border-bottom: 1px solid var(--line)">Send another</button></div>
+      </sc-if>
+      <div class="dw-card-wrap dw-c" style="--i: 5">
+        <button class="dw-card {{flipCls}}" onClick="{{flipCard}}" aria-label="Flip the business card" aria-pressed="{{flipPressed}}">
+          <span class="dw-face dw-front"><img src="/_blob/3dfcf69e7b80c89e2822727eb72b9bd5" alt=""><span class="mk"><svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg><span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span></span></span>
+          <span class="dw-face dw-back-face"><span style="display: flex; justify-content: space-between; align-items: center"><span class="mono">Pixel Mountain Creative</span><span style="width: 8px; height: 8px; border-radius: 2px; background: #0070d5"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">hello@pixelmountain.ca</span><span>@pixelmountaincreative</span><span>pixelmountain.ca</span></span><span class="mono" style="color: #5b5b5b">West Kootenays · British Columbia</span></span>
+        </button>
+      </div>
+    </aside>
+  </div>
+</sc-if>
+
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark">
+    <svg viewBox="0 0 79 68"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5" style="animation-delay: .10s"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5" style="animation-delay: .18s"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5" style="animation-delay: .26s"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5" style="animation-delay: .34s"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5" style="animation-delay: .42s"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5" style="animation-delay: .50s"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5" style="animation-delay: .58s"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5" style="animation-delay: .66s"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5" style="animation-delay: .74s"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5" style="animation-delay: .82s"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5" style="animation-delay: .90s"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5" style="animation-delay: .98s; fill: #0070d5"></rect></g></svg>
+    <div class="bar"></div>
+  </div>
+  <div class="count mono"><span>Loading</span><b></b></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"contact":{"editor":"boolean","default":false,"section":"States"},"drift":{"editor":"range","min":0,"max":2,"step":0.05,"default":0.45,"section":"Motion"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, hover: null, filter: 'all', now: Date.now() };
+    this.y = 0; this.v = 0; this.lanes = []; this.halves = []; this.frame = 0; this.drag = null;
+    this.speeds = [0.55, 0.85, 0.38, 1, 0.62, 0.78];
+    const B = {
+      rossland: '/_blob/f0bfa23c0f0d4ebc298dcb57c79d22fa', snowboard: '/_blob/7214f60f5a1c0590ad4eff8f0228fbad', oldglory: '/_blob/a4b69b199f350f7901c43f96ed76b28c', drone: '/_blob/590d59e7cfe7403b6909bca03fc1101c',
+      bialk: '/_blob/916959440a077fa5824c59a660588fba', hardknock: '/_blob/f7da49fc40d38727c92fc49a81577b40', rooted: '/_blob/927a244c7f13f409ec66d31ced3ed39b', wedding: '/_blob/366b95bf5708f1ec453116e14e35d462',
+      secret: '/_blob/53d404dff51656ddb302e1f4f75aef39', treehugger: '/_blob/f47de048522f87575ddef85aee9997e2', mockup: '/_blob/c000b97af6ca815e329bc23746c7d4ad', c1: '/_blob/865528b93e33e2b6b2331c0ffded3a8f',
+      c2: '/_blob/748a6fb06c9bdac097e2efa3012b685f', c3: '/_blob/40f612ea2487f70bb3f5e898d3c63b3b', s1: '/_blob/e207a4a5b0747161fda6835062243673', s2: '/_blob/27af13d1823874bbc768948e0a1d08a4',
+      s4: '/_blob/00756d2059fe4ffed07b3279c7eec469', s5: '/_blob/9b262d349ab61f08e5a232f0c3ff1fc1', s6: '/_blob/de8deafefe924c15befc3894ab3a893e', s7: '/_blob/01032cc4cdfe6ee40c6c58246b949cb5',
+      s8: '/_blob/f70d36320ec8cf97ec95b2c946374d4c', s9: '/_blob/59a5dcd0340efe1e96a0299e5a7af90e', s10: '/_blob/8e4c4a7cefb6a62a62c832934e39ea66'
+    };
+    const W = 'Websites', P = 'Photos';
+    const T = (k, w, h, cap, cat, meta, href) => ({ k, src: B[k], w, h, cap, cat, meta, href });
+    const I = {
+      rossland: T('rossland', 1000, 563, 'Rossland from above', P, 'Kootenays · Drone', 'Photos.dc.html'),
+      snowboard: T('snowboard', 750, 1000, 'Jacob, snowboarding', P, 'Kootenays · Action', 'Photos.dc.html'),
+      oldglory: T('oldglory', 750, 1000, 'Old Glory Mountain', P, 'Kootenays · Landscape', 'Photos.dc.html'),
+      drone: T('drone', 675, 900, 'Snowy trees from above', P, 'Kootenays · Drone', 'Photos.dc.html'),
+      bialk: T('bialk', 1000, 751, 'Bialkowski Gallery', W, 'eCommerce · UI/UX · 2025', 'Website-Case.dc.html'),
+      hardknock: T('hardknock', 1000, 750, 'B&T’s Hard Knock Cafe', W, 'UI/UX · Development · 2025', 'Websites.dc.html'),
+      rooted: T('rooted', 1000, 750, 'Rooted In Motion', W, 'Development · Digital media · 2023', 'Websites.dc.html'),
+      secret: T('secret', 1000, 750, 'Secret Spots', W, 'Web app · SvelteKit + Firebase · 2024', 'Websites.dc.html'),
+      mockup: T('mockup', 1000, 778, 'Bialkowski Gallery — mobile', W, 'eCommerce · Responsive · 2025', 'Website-Case.dc.html'),
+      treehugger: T('treehugger', 1000, 666, 'TreeHugger Hare Scramble', P, 'Events · 2023', 'Photos.dc.html'),
+      wedding: T('wedding', 1000, 667, 'Joe & Jana’s wedding', P, 'Weddings · 2024', 'Photos.dc.html'),
+      c1: T('c1', 1000, 667, 'Alpine lake', P, 'Landscape', 'Photos.dc.html'),
+      c2: T('c2', 1000, 667, 'Into the clouds', P, 'Landscape', 'Photos.dc.html'),
+      c3: T('c3', 1000, 667, 'Geothermal field', P, 'Iceland', 'Photos.dc.html'),
+      s1: T('s1', 1000, 667, 'Black-sand coast', P, 'Iceland', 'Photos.dc.html'),
+      s2: T('s2', 750, 1000, 'Canyon falls', P, 'Iceland', 'Photos.dc.html'),
+      s4: T('s4', 667, 1000, 'Black church', P, 'Iceland', 'Photos.dc.html'),
+      s5: T('s5', 750, 1000, 'Highland gorge', P, 'Iceland', 'Photos.dc.html'),
+      s6: T('s6', 750, 1000, 'Shipwreck', P, 'Iceland', 'Photos.dc.html'),
+      s7: T('s7', 1000, 667, 'Vestrahorn', P, 'Iceland', 'Photos.dc.html'),
+      s8: T('s8', 750, 1000, 'Sea arch', P, 'Iceland', 'Photos.dc.html'),
+      s9: T('s9', 1000, 667, 'Skógafoss', P, 'Iceland', 'Photos.dc.html'),
+      s10: T('s10', 667, 1000, 'Coastal farmhouse', P, 'Iceland', 'Photos.dc.html')
+    };
+    const laneKeys = [
+      ['s4', 'hardknock', 'c2', 's6'],
+      ['rossland', 's8', 'rooted', 'wedding'],
+      ['oldglory', 'secret', 's10', 'c3'],
+      ['bialk', 's9', 'snowboard', 's1'],
+      ['drone', 'treehugger', 's5', 'mockup'],
+      ['s7', 's2', 'c1']
+    ];
+    const mts = ['14vh', '30vh', '22vh', '38vh', '18vh', '26vh', '34vh', '20vh'];
+    const nxs = ['0px', '-18px', '22px', '8px', '-10px', '28px', '-24px', '12px'];
+    let n = 0;
+    this.laneData = laneKeys.map((keys, li) => {
+      const base = keys.map((k, ti) => { n += 1; return Object.assign({}, I[k], { num: String(n).padStart(2, '0'), mt: mts[(li * 3 + ti) % mts.length], nx: nxs[(li * 5 + ti) % nxs.length] }); });
+      return { cls: 'ln' + li, delay: (2 + li * 0.11).toFixed(2) + 's', setRef: (el) => { this.lanes[li] = el; }, tiles: base.concat(base.map((t) => Object.assign({}, t))) };
+    });
+    this.counts = { all: n, web: Object.values(I).filter((t) => t.cat === W).length, photo: Object.values(I).filter((t) => t.cat === P).length };
+    this.initContact();
+    this.setStage = (el) => { this.stage = el; };
+    this.setRidge = (el) => { this.ridge = el; };
+    this.leave = () => this.setState({ hover: null });
+    this.toggle = () => this.setState({ dark: !this.isDark() });
+    this.wheel = (e) => { this.v = Math.max(-45, Math.min(45, this.v + e.deltaY * 0.06)); };
+    this.pDown = (e) => { this.drag = e.clientY; };
+    this.pMove = (e) => { if (this.drag === null) return; const d = this.drag - e.clientY; this.drag = e.clientY; this.v = Math.max(-45, Math.min(45, this.v + d * 0.22)); };
+    this.pUp = () => { this.drag = null; };
+  }
+  isDark() { return this.state.dark === null ? (this.props.theme ?? 'dark') !== 'light' : this.state.dark; }
+  initContact() {
+    Object.assign(this.state, { contact: !!this.props.contact, out: false, picked: { web: true }, sent: false, flip: false });
+    this.opts = [['web', 'A new website'], ['mgmt', 'Ongoing management'], ['media', 'Photography & video'], ['other', 'Not sure yet']];
+    this.openContact = () => { clearTimeout(this.dwT); this.setState({ contact: true, out: false }); };
+    this.closeContact = () => { clearTimeout(this.dwT); this.setState({ out: true }); this.dwT = setTimeout(() => this.setState({ contact: false, out: false }), 440); };
+    this.dwKey = (e) => { if (e.key === 'Escape') this.closeContact(); };
+    this.submit = (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ sent: true }); };
+    this.reset = () => this.setState({ sent: false });
+    this.flipCard = () => this.setState({ flip: !this.state.flip });
+  }
+  contactVals(dark) {
+    const p = this.state.picked;
+    return {
+      contactOn: this.state.contact, dwState: this.state.out ? 'out' : '', openContact: this.openContact, closeContact: this.closeContact, dwKey: this.dwKey,
+      chips: this.opts.map(([id, label]) => ({ label, on: p[id] ? 'on' : '', pressed: p[id] ? 'true' : 'false', pick: () => this.setState({ picked: Object.assign({}, this.state.picked, { [id]: !this.state.picked[id] }) }) })),
+      submit: this.submit, reset: this.reset, sent: this.state.sent, notSent: !this.state.sent,
+      flipCard: this.flipCard, flipCls: this.state.flip ? 'flip' : '', flipPressed: this.state.flip ? 'true' : 'false',
+      togIcon: dark ? 'light_mode' : 'dark_mode', togLabel: dark ? 'Switch to light mode' : 'Switch to dark mode'
+    };
+  }
+  componentDidMount() {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tick = () => {
+      const drift = reduce ? 0 : (this.props.drift ?? 0.45);
+      this.y += drift + this.v; this.v *= 0.92; this.frame += 1;
+      for (let i = 0; i < this.lanes.length; i++) {
+        const el = this.lanes[i]; if (!el) continue;
+        if (!this.halves[i] || this.frame % 45 === 0) this.halves[i] = el.scrollHeight / 2;
+        const h = this.halves[i]; if (!h) continue;
+        let o = (this.y * this.speeds[i]) % h; if (o < 0) o += h;
+        el.style.transform = 'translate3d(0,' + (-o).toFixed(1) + 'px,0)';
+      }
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+    this.clock = setInterval(() => this.setState({ now: Date.now() }), 15000);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.clock); }
+  renderVals() {
+    const dark = this.isDark();
+    const f = this.state.filter;
+    const hv = this.state.hover;
+    const lanes = this.laneData.map((l) => Object.assign({}, l, {
+      tiles: l.tiles.map((t) => Object.assign({}, t, {
+        dim: (f === 'web' && t.cat !== 'Websites') || (f === 'photo' && t.cat !== 'Photos') ? 'dim' : '',
+        enter: () => this.setState({ hover: t })
+      }))
+    }));
+    const mk = (id, label) => ({ label, count: this.counts[id], on: f === id ? 'on' : '', pressed: f === id ? 'true' : 'false', pick: () => this.setState({ filter: id }) });
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(this.state.now));
+    const hh = (parts.find((p) => p.type === 'hour') || {}).value || '00';
+    const mm = (parts.find((p) => p.type === 'minute') || {}).value || '00';
+    return {
+      mode: dark ? 'dark' : 'light', darkOn: dark ? 'on' : '', lightOn: dark ? '' : 'on', toggle: this.toggle,
+      lanes, ...this.contactVals(dark), hover: hv, leave: this.leave,
+      hh, mm, setStage: this.setStage, setRidge: this.setRidge,
+      wheel: this.wheel, pDown: this.pDown, pMove: this.pMove, pUp: this.pUp
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Mountain — Foundations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Josefin+Sans:wght@700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300,0,0&amp;icon_names=close,dark_mode,light_mode&amp;display=block">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+.f{width:1440px;height:2280px;background:#111111;color:#ffffff;font-family:'Instrument Sans',system-ui,sans-serif;padding:72px 80px;display:flex;flex-direction:column;gap:72px;-webkit-font-smoothing:antialiased}
+.f h1,.f h2,.f h3,.f p{margin:0}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;line-height:1.45;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.mute{color:#9a9a9a}
+.wm{font-family:'Josefin Sans',sans-serif;font-weight:700;letter-spacing:-.1em;line-height:1}
+.sec{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;padding-top:28px;border-top:1px solid #313131}
+.sw{display:flex;flex-direction:column;gap:10px}
+.chip{height:84px;border-radius:4px;border:1px solid rgba(255,255,255,.1)}
+.lock{border-radius:6px;height:150px;display:flex;align-items:center;justify-content:center;gap:12px}
+.lock svg{width:44px}.lock .wm{font-size:32px;padding-top:4px}
+.ridge{border-radius:6px;overflow:hidden;height:170px;position:relative}
+.ridge img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;display:block}
+.sb{aspect-ratio:16/9;border-radius:4px;background:#111111;border:1px solid #313131;padding:14px 16px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.sb i{display:block;height:8px;border-radius:2px;background:#dddddd}
+.sb i.h{width:100%;height:6px;background:#313131;margin-bottom:10px}
+.sb i.img{width:100%;flex:1;background:#313131}
+.msym{font-family:'Material Symbols Outlined';font-weight:300;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 20}
+.tok{display:grid;grid-template-columns:200px 260px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid #313131;font-size:14px;align-items:baseline}
+</style>
+</helmet>
+<div class="f">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end">
+    <div style="display: flex; flex-direction: column; gap: 14px"><span class="mono mute">Pixel Mountain redesign — design v1</span><h1 style="font-size: 64px; letter-spacing: -.045em; font-weight: 500; line-height: 1">Foundations</h1></div>
+    <p class="mono mute" style="text-align: right">Dark is the default theme<br>Light follows the system or the toggle</p>
+  </div>
+
+  <section class="sec">
+    <div style="display: flex; flex-direction: column; gap: 14px"><h2 class="mono mute">Logo — kept as is</h2><p style="font-size: 13px; line-height: 1.5; color: #dddddd; padding: 12px 14px; border: 1px solid #0070d5; border-radius: 4px"><span class="mono" style="display: block; margin-bottom: 6px; color: #5aa9ff">Dev note</span>Exact logo spacing must follow the existing logo files in the current project (the Logo component and its CSS: pixel offsets, pixel size and scale, Josefin letter-spacing, wordmark margin). The lockups here are visual approximations only.</p></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="sw"><div class="lock" style="background: #111111; color: #ffffff; border: 1px solid #313131"><svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg><span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span></div><span class="mono mute">On dark</span></div>
+      <div class="sw"><div class="lock" style="background: #f2f1ed; color: #111111"><svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg><span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span></div><span class="mono mute">On light</span></div>
+      <div class="sw"><div class="lock" style="background: #0070d5; color: #ffffff"><svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg><span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span></div><span class="mono mute">On brand blue</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="mono mute">Colour</h2>
+    <div style="display: flex; flex-direction: column; gap: 28px">
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px">
+        <div class="sw"><div class="chip" style="background: #0070d5"></div><span class="mono">accent</span><span class="mono mute">#0070D5 · both</span></div>
+        <div class="sw"><div class="chip" style="background: #005cb2"></div><span class="mono">accent-deep</span><span class="mono mute">#005CB2 · hover</span></div>
+        <div class="sw"><div class="chip" style="background: #111111"></div><span class="mono">bg — dark</span><span class="mono mute">#111111</span></div>
+        <div class="sw"><div class="chip" style="background: #1c1c1c"></div><span class="mono">surface — dark</span><span class="mono mute">#1C1C1C</span></div>
+        <div class="sw"><div class="chip" style="background: #313131"></div><span class="mono">line — dark</span><span class="mono mute">#313131</span></div>
+        <div class="sw"><div class="chip" style="background: #9a9a9a"></div><span class="mono">mute — dark</span><span class="mono mute">#9A9A9A · 6.6:1</span></div>
+        <div class="sw"><div class="chip" style="background: #5aa9ff"></div><span class="mono">link — dark</span><span class="mono mute">#5AA9FF · text-blue</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px">
+        <div class="sw"><div class="chip" style="background: #ffffff"></div><span class="mono">ink — dark</span><span class="mono mute">#FFFFFF</span></div>
+        <div class="sw"><div class="chip" style="background: #dddddd"></div><span class="mono">ink-2 — dark</span><span class="mono mute">#DDDDDD</span></div>
+        <div class="sw"><div class="chip" style="background: #f2f1ed"></div><span class="mono">bg — light</span><span class="mono mute">#F2F1ED</span></div>
+        <div class="sw"><div class="chip" style="background: #e2e1db"></div><span class="mono">surface — light</span><span class="mono mute">#E2E1DB</span></div>
+        <div class="sw"><div class="chip" style="background: #cdccc6"></div><span class="mono">line — light</span><span class="mono mute">#CDCCC6</span></div>
+        <div class="sw"><div class="chip" style="background: #5b5b5b"></div><span class="mono">mute — light</span><span class="mono mute">#5B5B5B · 6.1:1</span></div>
+        <div class="sw"><div class="chip" style="background: #005cb2"></div><span class="mono">link — light</span><span class="mono mute">#005CB2 · text-blue</span></div>
+      </div>
+      <p class="mute" style="font-size: 14px; max-width: 80ch">Brand blue fills buttons, selected chips and small markers. Blue text uses the link token (#0070D5 on #111 is only 3.9:1). The header and the home corners use mix-blend-mode: difference so they stay readable over photos in both themes.</p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="mono mute">Type</h2>
+    <div style="display: flex; flex-direction: column">
+      <div class="tok"><span class="mono mute">Josefin Sans 700</span><span class="mono mute">Logo + 1 display / page</span><span class="wm" style="font-size: 64px; letter-spacing: -.065em">Explorers, Creators.</span></div>
+      <div class="tok"><span class="mono mute">Instrument Sans 500</span><span class="mono mute">Display 72–88 / −0.045em</span><span style="font-size: 56px; letter-spacing: -.045em; font-weight: 500; line-height: 1">We’d love to hear from you</span></div>
+      <div class="tok"><span class="mono mute">Instrument Sans 500</span><span class="mono mute">H2 36–52 · H3 24–34</span><span style="font-size: 36px; letter-spacing: -.035em; font-weight: 500">Bialkowski Gallery</span></div>
+      <div class="tok"><span class="mono mute">Instrument Sans 400</span><span class="mono mute">Lede 20–26 · body 16–18</span><span style="font-size: 18px; color: #dddddd">We design and build websites tailored to your business, from concept to launch.</span></div>
+      <div class="tok"><span class="mono mute">JetBrains Mono 500</span><span class="mono mute">Labels 11 / caps / +0.08em</span><span class="mono">01 — eCommerce · UI/UX · 2025</span></div>
+      <div class="tok"><span class="mono mute">Material Symbols Outlined</span><span class="mono mute">Icons · 20 px · weight 300</span><span style="display: flex; gap: 22px; align-items: center"><span class="msym">light_mode</span><span class="msym">dark_mode</span><span class="msym">close</span><span class="mono mute">Theme toggle shows the mode you’ll switch to</span></span></div>
+      <div class="tok" style="border-bottom: 0"><span class="mono mute">Nav</span><span class="mono mute">Instrument 15 / 500, lowercase</span><span style="font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px"><span><span style="opacity: .55">home,</span> websites, <span style="opacity: .55">photos, about, contact.</span></span><span class="msym">light_mode</span></span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="mono mute">Terrain motif — from the footer &amp; business cards</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="sw"><div class="ridge"><img src="/_blob/3dfcf69e7b80c89e2822727eb72b9bd5" alt=""></div><span class="mono mute">Dark — footers, contact-panel card front</span></div>
+      <div class="sw"><div class="ridge"><img src="/_blob/8aca01f02939577134ea7fdfec49ea58" alt=""></div><span class="mono mute">Light — same placements in light mode</span></div>
+      <div class="sw"><div class="ridge"><img src="/_blob/1fd3038c84c451862b635b4d8dde3449" alt=""></div><span class="mono mute">Blue — spare (social, print)</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2 class="mono mute">Motion — fade out, cascade in</h2>
+    <div style="display: flex; flex-direction: column; gap: 24px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+        <div class="sw"><div class="sb"><i class="h"></i><i style="width: 70%; height: 22px"></i><i style="width: 46%"></i><i class="img"></i></div><span class="mono mute">0 ms — link clicked</span></div>
+        <div class="sw"><div class="sb"><i class="h"></i><i style="width: 70%; height: 22px; opacity: .25"></i><i style="width: 46%; opacity: .25"></i><i class="img" style="opacity: .25"></i></div><span class="mono mute">0–320 ms — content fades out, header stays</span></div>
+        <div class="sw"><div class="sb"><i class="h"></i></div><span class="mono mute">320 ms — route swaps, scroll resets</span></div>
+        <div class="sw"><div class="sb"><i class="h"></i><i style="width: 60%; height: 22px"></i><i style="width: 40%; opacity: .55; transform: translateY(8px)"></i><i class="img" style="opacity: .2; transform: translateY(16px)"></i></div><span class="mono mute">+150 ms — new page cascades in, 90 ms stagger</span></div>
+      </div>
+      <div>
+        <div class="tok"><span class="mono">ease-out</span><span class="mono mute">cubic-bezier(.16, 1, .3, 1)</span><span style="color: #dddddd">Reveals, hovers, rolls, accordion, card flip</span></div>
+        <div class="tok"><span class="mono">ease-in-out</span><span class="mono mute">cubic-bezier(.65, 0, .35, 1)</span><span style="color: #dddddd">Page fade-out, intro curtain, theme cross-fade (700 ms)</span></div>
+        <div class="tok"><span class="mono">Page transition</span><span class="mono mute">out 320 ms · in ~1 s</span><span style="color: #dddddd">Leave: page content fades to 0 (ease-in-out), header stays. Enter: hero blocks fade up 28 px in a cascade, 90 ms apart, starting 150 ms after the swap. Below-the-fold content uses the scroll reveals.</span></div>
+        <div class="tok"><span class="mono">Contact panel</span><span class="mono mute">in 800 ms · out 450 ms</span><span style="color: #dddddd">No contact route. “contact.” in the nav and every Get-in-touch button open a panel that slides in from the right over a 55% scrim, contents cascading (70 ms). Closes on ×, scrim click or Esc; trap focus while open, return it to the trigger on close.</span></div>
+        <div class="tok"><span class="mono">Scroll reveal</span><span class="mono mute">view() · entry 5–80%</span><span style="color: #dddddd">Fade up 70 px. Images: clip-path inset 24% 5% → 0 plus inner parallax (scale 1.14, ±5%).</span></div>
+        <div class="tok"><span class="mono">Infinite mosaic</span><span class="mono mute">6 lanes · speed .38–1.0</span><span style="color: #dddddd">Idle drift 0.45 px/frame; wheel/drag adds momentum (decay .92). Each lane holds its tiles twice and wraps at half height.</span></div>
+        <div class="tok" style="border-bottom: 0"><span class="mono">Reduced motion</span><span class="mono mute">prefers-reduced-motion</span><span style="color: #dddddd">No intro or cascade; reveals off; mosaic drift paused; panel appears without sliding.</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2280}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+  unusedFrames() {
+    const at = (t) => {
+      const cells = [];
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 16; c++) {
+        const d = (c + r) * 0.018 + ((c * 7 + r * 13) % 5) * 0.014;
+        const p = Math.max(0, Math.min(1, (t - d) / 0.62));
+        const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        cells.push({ s: (1.04 * (1 - e)).toFixed(3), r: (3 * e).toFixed(1) + 'px' });
+      }
+      return cells;
+    };
+    return { frames: [
+      { label: '0 ms — page covered', cells: at(0) },
+      { label: '300 ms — breaks from the logo corner', cells: at(0.3) },
+      { label: '600 ms — pixels dissolve', cells: at(0.6) },
+      { label: '900 ms — page revealed', cells: at(0.9) }
+    ] };
+  }
+}
+</script>
+</body>
+</html>
