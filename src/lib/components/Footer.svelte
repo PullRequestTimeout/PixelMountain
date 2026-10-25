@@ -179,6 +179,24 @@
 		text-transform: inherit;
 	}
 
+	/* Full-size touch targets on touch screens; the rows space out to match */
+	@media (pointer: coarse) {
+		.quick-links__links a,
+		.quick-links__links button,
+		.socials__link,
+		.footer__secondary a,
+		.footer__secondary button {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+
+		.quick-links__links,
+		.socials {
+			row-gap: 0;
+		}
+	}
+
 	@media (min-width: 640px) {
 		.logo-container {
 			zoom: 1;
