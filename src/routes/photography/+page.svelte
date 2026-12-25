@@ -9,27 +9,27 @@
 	import { reveal } from "$lib/actions/reveal";
 	import { stickyFit } from "$lib/actions/stickyFit";
 
-	const pad = (n: number) => String(n).padStart(2, "0");
+	const shape = (p: PhotoItem) => p.width / p.height;
 
-	// Lay photos out in the case-study rhythm: full, offset pair, tall offset, full
+	// A landscape photo across the full width, then two rows of two, and so on. Portrait photos always
+	// go in a row, where they aren't cropped
 	function rhythm(items: PhotoItem[]): MediaBlock[] {
-		const captioned = items.map((p, i) => ({
+		const captioned = items.map((p) => ({
 			...p,
-			caption: `${pad(i + 1)} — ${p.title}${p.year ? ` · ${p.year}` : ""}`
+			caption: `${p.title}${p.year ? ` · ${p.year}` : ""}`
 		}));
 		const blocks: MediaBlock[] = [];
 		let i = 0;
 		while (i < captioned.length) {
-			const step = blocks.length % 3;
-			if (step === 1 && i + 1 < captioned.length) {
-				blocks.push({
-					layout: "pair",
-					items: [captioned[i], captioned[i + 1]],
-					offsetSecond: 140
-				});
+			const last = blocks[blocks.length - 1];
+			if (blocks.length % 3 === 0 && shape(captioned[i]) > 1) {
+				blocks.push({ layout: "full", item: captioned[i++] });
+			} else if (i + 1 < captioned.length) {
+				blocks.push({ layout: "row", items: [captioned[i], captioned[i + 1]] });
 				i += 2;
-			} else if (step === 2) {
-				blocks.push({ layout: "offset-end", item: captioned[i++] });
+			} else if (last?.layout === "row") {
+				// One left over: it joins the last row
+				last.items.push(captioned[i++]);
 			} else {
 				blocks.push({ layout: "full", item: captioned[i++] });
 			}
@@ -100,8 +100,8 @@
 	<div class="wrap">
 		<header class="top">
 			<h1 class="page-title top__title" data-rise style="--i: 0">Photography</h1>
-			<p class="label mute top__meta" data-rise style="--i: 1">
-				Two kinds of work<br />Weddings & events · Website photography
+			<p class="top__intro" data-rise style="--i: 1">
+				Weddings, events and website photography in the West Kootenays.
 			</p>
 		</header>
 
@@ -124,10 +124,9 @@
 						loading="eager"
 					/>
 					<span class="offer__label">
-						<span class="label">{pad(i + 1)}</span>
 						<span class="offer__title">{offer.title}</span>
 						<span class="offer__desc">{offer.description}</span>
-						<span class="label">View →</span>
+						<span class="offer__more">See photos and rates</span>
 					</span>
 				</a>
 			{/each}
@@ -138,41 +137,40 @@
 			<section class="offer-section" id={offer.id} aria-labelledby="{offer.id}-title">
 				<div class="side">
 					<div class="side__inner rv" use:reveal use:stickyFit>
-						<p class="label side__num">{pad(o + 1)} / {pad(offers.length)}</p>
 						<h2 class="h2" id="{offer.id}-title">{offer.title}</h2>
 						<p class="side__copy">{offer.description}</p>
 
 						{#if offer.offer === "events-weddings"}
 							{#if eventsIncluded.length}
 								<div class="side__list">
-									<p class="label mute">What's included</p>
-									<ol>
-										{#each eventsIncluded as item, i}
-											<li><span class="label">{pad(i + 1)}</span>{item}</li>
+									<p class="mute">What's included</p>
+									<ul>
+										{#each eventsIncluded as item}
+											<li>{item}</li>
 										{/each}
-									</ol>
+									</ul>
 								</div>
 							{/if}
 							<dl>
-								<dt class="label mute">Recent</dt>
+								<dt class="mute">Recent</dt>
 								<dd>TreeHugger Hare Scramble · 2023<br />Joe & Jana · 2024</dd>
-								<dt class="label mute">Where</dt>
+								<dt class="mute">Where</dt>
 								<dd>West Kootenays, British Columbia</dd>
 							</dl>
 						{:else}
 							<div class="side__list">
-								<p class="label mute">What we shoot</p>
-								<ol>
-									{#each websiteOfferings as item, i}
-										<li><span class="label">{pad(i + 1)}</span>{item}</li>
+								<p class="mute">What we shoot</p>
+								<ul>
+									{#each websiteOfferings as item}
+										<li>{item}</li>
 									{/each}
-								</ol>
+								</ul>
 							</div>
 						{/if}
 
 						<div class="rate">
 							<p class="rate__price">
-								{#if rate.from}<span class="label mute">From</span>{/if}
+								{#if rate.from}<span class="mute">From</span>{/if}
 								<span class="rate__amount">${rate.price}</span>
 								<span class="mute">{rate.unit}</span>
 							</p>
@@ -185,7 +183,11 @@
 							{/if}
 						</div>
 
-						<button class="btn" aria-haspopup="dialog" onclick={() => openContact("media", rate.key)}>
+						<button
+							class="btn"
+							aria-haspopup="dialog"
+							onclick={() => openContact("media", rate.key)}
+						>
 							{rate.cta}
 							<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
 								<path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" />
@@ -211,7 +213,7 @@
 								loading="lazy"
 							/>
 							<div class="in-use__text">
-								<p class="label mute">In use — {inUseProject.title}</p>
+								<h3>In use: {inUseProject.title}</h3>
 								<p>{inUse.blurb}</p>
 								<a class="lnk" href="/websites/{inUseProject.slug}">
 									See the case study
@@ -263,8 +265,9 @@
 		padding-top: 0.12em;
 	}
 
-	.top__meta {
-		text-align: right;
+	.top__intro {
+		font-size: 18px;
+		color: var(--ink-2);
 	}
 
 	/* Offer accordion --------------------------------------------------------------- */
@@ -279,6 +282,8 @@
 	.offer {
 		position: relative;
 		flex: 1 1 0;
+		/* Room for the title even while the widths are animating */
+		min-width: min(36%, 320px);
 		overflow: hidden;
 		border-radius: 2px;
 		background: var(--surface);
@@ -332,6 +337,12 @@
 		line-height: 1;
 	}
 
+	.offer__more {
+		font-weight: 500;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
 	.offer__desc {
 		display: none;
 		max-width: 40ch;
@@ -370,10 +381,6 @@
 		gap: 16px;
 	}
 
-	.side__num {
-		color: var(--link);
-	}
-
 	.side__copy {
 		color: var(--ink-2);
 	}
@@ -382,15 +389,13 @@
 		width: 100%;
 	}
 
-	.side__list ol {
+	.side__list ul {
 		margin-top: 10px;
 		list-style: none;
 		border-top: 1px solid var(--line);
 	}
 
 	.side__list li {
-		display: flex;
-		gap: 14px;
 		padding: 8px 0;
 		border-bottom: 1px solid var(--line);
 	}
@@ -400,19 +405,10 @@
 		border-bottom: 0;
 	}
 
-	.side__list li .label {
-		padding-top: 4px;
-		color: var(--mute);
-	}
-
 	.side dl {
 		display: grid;
 		grid-template-columns: 70px 1fr;
 		gap: 8px 16px;
-	}
-
-	.side dt {
-		padding-top: 3px;
 	}
 
 	.rate {
@@ -473,7 +469,7 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 28px;
 		align-items: center;
-		margin-top: clamp(48px, 6vw, 88px);
+		margin-top: clamp(32px, 4vw, 56px);
 		padding: 24px;
 		border: 1px solid var(--line);
 		border-radius: 4px;
@@ -483,6 +479,10 @@
 		width: 100%;
 		height: auto;
 		border-radius: 2px;
+	}
+
+	.in-use__text h3 {
+		font-size: 22px;
 	}
 
 	.in-use__text {
@@ -501,6 +501,7 @@
 
 		.offer {
 			flex: none;
+			min-width: 0;
 			height: 220px;
 			transition: height 1.1s var(--ease-out);
 		}
@@ -525,10 +526,6 @@
 
 		.in-use {
 			grid-template-columns: 1fr;
-		}
-
-		.top__meta {
-			text-align: left;
 		}
 	}
 
