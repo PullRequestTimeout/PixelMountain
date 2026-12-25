@@ -6,9 +6,6 @@
 	import { openContact } from "$lib/stores/contact";
 	import { reveal } from "$lib/actions/reveal";
 
-	const pad = (n: number) => String(n).padStart(2, "0");
-	const years = websites.map((w) => Number(w.year));
-	const yearRange = `${Math.min(...years)} — ${Math.max(...years)}`;
 	const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 	let active = $state(0);
@@ -21,8 +18,13 @@
 		}
 		pointerType = "";
 	};
-	// The quote sits after the second spread
-	const quote = testimonials[0];
+
+	// Standard and large spreads alternate sides; wide ones fill the row, so they don't count
+	const spreads = websites.map((site, i) => ({
+		site,
+		flip: websites.slice(0, i).filter((w) => w.spread !== "wide").length % 2 === 1,
+		quote: testimonials.find((t) => t.project === site.slug)
+	}));
 </script>
 
 <svelte:head>
@@ -50,15 +52,15 @@
 						/>
 					{/each}
 				</div>
-				<div class="index__preview-meta label mute">
-					<span>{pad(active + 1)} / {pad(websites.length)}</span>
-					<span>{websites[active].type}</span>
-				</div>
+				<p class="index__preview-meta mute">{websites[active].type}</p>
 			</div>
 			<div>
-				<div class="index__head label mute" data-rise style="--i: 1">
-					<h1 id="index-title" class="label">Websites — selected work</h1>
-					<span>{yearRange}</span>
+				<div class="index__head" data-rise style="--i: 1">
+					<h1 id="index-title" class="page-title">Websites</h1>
+					<p class="index__intro">
+						Custom websites and eCommerce for small businesses in the Kootenays. We design them,
+						build them and look after them once they're live.
+					</p>
 				</div>
 				<ul class="index__rows" data-rise style="--i: 2">
 					{#each websites as site, i}
@@ -72,17 +74,12 @@
 								onpointerdown={(e) => (pointerType = e.pointerType)}
 								onclick={(e) => tapRow(e, i)}
 							>
-								<span class="label mute">{pad(i + 1)}</span>
 								<span class="index__title">{site.title}</span>
-								<span class="label mute index__tags">{site.sector} · {site.year}</span>
+								<span class="mute index__tags">{site.sector} · {site.year}</span>
 							</a>
 						</li>
 					{/each}
 				</ul>
-				<p class="index__intro" data-rise style="--i: 3">
-					Custom websites and eCommerce for small businesses in the Kootenays, designed, built and
-					looked after from concept to launch and beyond.
-				</p>
 			</div>
 		</div>
 		<a class="index__down label mute" href="#work">
@@ -94,22 +91,33 @@
 	</section>
 
 	<div class="wrap" id="work">
-		{#each websites as site, i}
-			<article class="spread" class:spread--flip={i % 2 === 1}>
+		{#each spreads as { site, flip, quote }}
+			{@const wide = site.spread === "wide"}
+			<article
+				class="spread"
+				class:spread--flip={flip && !wide}
+				class:spread--large={site.spread === "large"}
+				class:spread--wide={wide}
+			>
 				<a class="spread__media" href="/websites/{site.slug}" tabindex="-1" aria-hidden="true">
-					<MediaFrame media={{ ...site.cover, alt: "" }} ratio="4 / 3" />
+					<MediaFrame
+						media={{ ...((wide && site.wideCover) || site.cover), alt: "" }}
+						ratio={wide ? "2 / 1" : "4 / 3"}
+						sizes={wide ? "100vw" : undefined}
+					/>
 				</a>
 				<div class="spread__text rv" use:reveal>
-					<span class="label mute">{pad(i + 1)} — {site.sector}</span>
 					<h2 class="h2">{site.title}</h2>
 					<p class="spread__summary">{site.summary}</p>
 					<dl>
-						<dt class="label mute">Services</dt>
+						<dt class="mute">Sector</dt>
+						<dd>{site.sector}</dd>
+						<dt class="mute">Services</dt>
 						<dd>{site.services.join(", ")}</dd>
-						<dt class="label mute">Year</dt>
+						<dt class="mute">Year</dt>
 						<dd>{site.year}</dd>
 						{#if site.liveUrl}
-							<dt class="label mute">Live</dt>
+							<dt class="mute">Live</dt>
 							<dd>
 								<a class="spread__live" href={site.liveUrl} target="_blank" rel="noopener"
 									>{host(site.liveUrl)}<span class="visually-hidden"> (opens in a new tab)</span></a
@@ -125,22 +133,19 @@
 						</svg>
 					</a>
 				</div>
+				{#if wide && quote}
+					<figure class="spread__quote rv" use:reveal>
+						<blockquote>“{quote.quote}”</blockquote>
+						<figcaption class="mute">{quote.name}, {quote.org}</figcaption>
+					</figure>
+				{/if}
 			</article>
-
-			{#if i === 1}
-				<figure class="quote">
-					<p class="label mute rv" use:reveal>Client words</p>
-					<blockquote class="rv" use:reveal>“{quote.quote}”</blockquote>
-					<figcaption class="label mute rv" use:reveal>{quote.name} — {quote.org}</figcaption>
-				</figure>
-			{/if}
 		{/each}
 
 		<section class="how" aria-labelledby="how-title">
-			<h2 id="how-title" class="label mute rv" use:reveal>How we work</h2>
-			{#each services.slice(0, 2) as service, i}
+			<h2 id="how-title" class="h2 rv" use:reveal>How we work</h2>
+			{#each services.slice(0, 2) as service}
 				<div class="how__item rv" use:reveal>
-					<span class="label how__num">{pad(i + 1)}.</span>
 					<h3>{service.title}</h3>
 					<p>{service.body}</p>
 				</div>
@@ -149,7 +154,6 @@
 
 		<section class="packages" id="packages" aria-labelledby="packages-title">
 			<div class="packages__head rv" use:reveal>
-				<p class="label mute">Packages</p>
 				<h2 id="packages-title" class="section-display">Packages &amp; pricing</h2>
 				<p class="packages__lede">
 					Fully customized websites to suit your business needs: mobile-first, accessible and
@@ -165,12 +169,9 @@
 						style:transition-delay="{i * 80}ms"
 					>
 						{#if pkg.featured}<span class="label package__badge">Recommended</span>{/if}
-						<div class="package__top">
-							<span class="label">{pad(i + 1)}</span>
-							<h3>{pkg.name}</h3>
-						</div>
+						<h3>{pkg.name}</h3>
 						<p class="package__price">
-							{#if pkg.from}<span class="label mute">From</span>{/if}
+							{#if pkg.from}<span class="mute">From</span>{/if}
 							<span class="package__amount">${Number(pkg.price).toLocaleString("en-CA")}</span>
 							{#if pkg.unit}<span class="mute">{pkg.unit}</span>{/if}
 						</p>
@@ -185,7 +186,7 @@
 							aria-haspopup="dialog"
 							onclick={() => openContact("web", pkg.key)}
 						>
-							{pkg.cta}<span class="visually-hidden">: {pkg.name}</span>
+							{pkg.cta}
 							<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
 								<path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" />
 							</svg>
@@ -210,7 +211,7 @@
 
 	.index__cluster {
 		display: grid;
-		grid-template-columns: 380px 640px;
+		grid-template-columns: minmax(0, 380px) minmax(0, 640px);
 		gap: 56px;
 		align-items: center;
 		width: 100%;
@@ -244,25 +245,12 @@
 		scale: 1;
 	}
 
-	.index__preview-meta,
-	.index__head {
-		display: flex;
-		justify-content: space-between;
-		gap: 16px;
-	}
-
 	.index__preview-meta {
 		margin-top: 12px;
 	}
 
 	.index__head {
-		margin-bottom: 18px;
-	}
-
-	.index__head h1 {
-		color: var(--ink);
-		font-weight: 500;
-		letter-spacing: 0.06em;
+		margin-bottom: 32px;
 	}
 
 	.index__rows {
@@ -272,10 +260,10 @@
 
 	.index__row {
 		display: grid;
-		grid-template-columns: 44px 1fr auto;
+		grid-template-columns: 1fr auto;
 		align-items: baseline;
 		gap: 16px;
-		padding: 18px 0;
+		padding: 15px 0;
 		border-bottom: 1px solid var(--line);
 	}
 
@@ -313,8 +301,9 @@
 	}
 
 	.index__intro {
-		max-width: 46ch;
-		margin-top: 26px;
+		max-width: 50ch;
+		margin-top: 20px;
+		font-size: 18px;
 		color: var(--ink-2);
 	}
 
@@ -361,6 +350,53 @@
 		grid-row: 1;
 	}
 
+	/* A bigger image, with the text at its foot */
+	.spread--large {
+		align-items: end;
+	}
+
+	.spread--large .spread__media {
+		grid-column: 1 / 10;
+	}
+
+	.spread--large .spread__text {
+		grid-column: 10 / 13;
+	}
+
+	.spread--large.spread--flip .spread__media {
+		grid-column: 4 / 13;
+	}
+
+	.spread--large.spread--flip .spread__text {
+		grid-column: 1 / 4;
+	}
+
+	/* The full width, with the client's own words beside the details */
+	.spread--wide {
+		row-gap: 48px;
+		align-items: start;
+	}
+
+	.spread--wide .spread__media {
+		grid-column: 1 / -1;
+	}
+
+	.spread--wide .spread__text {
+		grid-column: 1 / 5;
+	}
+
+	.spread__quote {
+		grid-column: 6 / 13;
+	}
+
+	.spread__quote blockquote {
+		margin-bottom: 20px;
+		font-size: clamp(21px, 2vw, 30px);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1.35;
+	}
+
 	.spread__summary {
 		font-size: 18px;
 		color: var(--ink-2);
@@ -375,30 +411,10 @@
 		border-top: 1px solid var(--line);
 	}
 
-	.spread dt {
-		padding-top: 3px;
-	}
-
 	.spread__live {
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		transition: color 0.3s;
-	}
-
-	/* Quote ------------------------------------------------------------------ */
-
-	.quote {
-		padding: clamp(80px, 10vw, 160px) 0;
-		text-align: center;
-	}
-
-	.quote blockquote {
-		max-width: 40ch;
-		margin: 28px auto;
-		font-size: clamp(20px, 2vw, 28px);
-		font-weight: 500;
-		letter-spacing: -0.03em;
-		line-height: 1.15;
 	}
 
 	/* How we work ------------------------------------------------------------ */
@@ -413,7 +429,6 @@
 
 	.how h2 {
 		grid-column: 1 / 5;
-		letter-spacing: 0.06em;
 	}
 
 	.how__item {
@@ -424,17 +439,12 @@
 	}
 
 	.how__item h3 {
-		font-size: clamp(24px, 2.4vw, 34px);
-		letter-spacing: -0.03em;
+		font-size: clamp(22px, 2vw, 28px);
+		letter-spacing: -0.02em;
 	}
 
 	.how__item p {
 		color: var(--ink-2);
-	}
-
-	.how__num,
-	.package__top .label {
-		color: var(--link);
 	}
 
 	/* Packages ------------------------------------------------------------------ */
@@ -491,15 +501,7 @@
 		translate: 0 -50%;
 	}
 
-	.package__top {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: 12px;
-	}
-
-	.package__top h3 {
-		order: -1;
+	.package h3 {
 		font-size: 24px;
 		letter-spacing: -0.02em;
 	}
@@ -568,6 +570,14 @@
 		.index__preview {
 			width: min(100%, calc((100svh - 260px) * 0.75));
 		}
+
+		.index__head {
+			margin-bottom: 20px;
+		}
+
+		.index__row {
+			padding: 10px 0;
+		}
 	}
 
 	@media (max-width: 1100px) {
@@ -577,13 +587,28 @@
 	}
 
 	@media (max-width: 860px) {
-		.index__cluster {
-			grid-template-columns: 1fr;
-			gap: 40px;
+		/* The projects follow straight after, so the list would only repeat them */
+		.index {
+			min-height: 0;
+			padding: 112px var(--gutter) 24px;
 		}
 
-		.index__preview {
-			max-width: 320px;
+		.index__cluster {
+			grid-template-columns: 1fr;
+		}
+
+		.index__cluster > :first-child,
+		.index__rows,
+		.index__down {
+			display: none;
+		}
+
+		.index__head {
+			margin-bottom: 0;
+		}
+
+		.spread {
+			padding: 36px 0;
 		}
 
 		.spread,
@@ -594,20 +619,17 @@
 
 		.spread__media,
 		.spread__text,
-		.spread--flip .spread__media,
-		.spread--flip .spread__text,
+		.spread.spread--flip .spread__media,
+		.spread.spread--flip .spread__text,
+		.spread--large .spread__media,
+		.spread--large .spread__text,
+		.spread--wide .spread__media,
+		.spread--wide .spread__text,
+		.spread__quote,
 		.how h2,
 		.how__item {
 			grid-column: 1;
 			grid-row: auto;
-		}
-
-		.index__tags {
-			display: none;
-		}
-
-		.index__row {
-			grid-template-columns: 36px 1fr;
 		}
 	}
 
