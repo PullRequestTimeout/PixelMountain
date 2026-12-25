@@ -29,7 +29,7 @@ export const websitePackages: Package[] = [
 			"Contact form for easy client connection",
 			"Mobile-responsive and SEO-friendly design"
 		],
-		cta: "Get started",
+		cta: "Choose Essential",
 		featured: true
 	},
 	{
@@ -45,7 +45,7 @@ export const websitePackages: Package[] = [
 			"Customized blog layout to match brand aesthetics",
 			"SEO-optimized for blog content"
 		],
-		cta: "Get started"
+		cta: "Choose Pro"
 	},
 	{
 		key: "elite",
@@ -59,7 +59,7 @@ export const websitePackages: Package[] = [
 			"Advanced monthly website updates and optimizations",
 			"Regular content refreshes to keep visuals engaging"
 		],
-		cta: "Get started"
+		cta: "Choose Elite"
 	},
 	{
 		key: "ecommerce",
@@ -74,7 +74,7 @@ export const websitePackages: Package[] = [
 			"Multimedia for product display",
 			"Inventory integration, performance analytics"
 		],
-		cta: "Contact sales"
+		cta: "Ask about eCommerce"
 	}
 ];
 

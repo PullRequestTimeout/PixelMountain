@@ -1,6 +1,13 @@
 import type { WebsiteProject } from "./types";
 import { cloudinaryImg, cloudinaryVideo } from "./media";
 
+const rootedInMotionLaptop = cloudinaryImg(
+	"v1729739660/RootedInMotionMockupLaptop_cpyjkl.jpg",
+	"The Rooted In Motion landing page on a laptop",
+	1920,
+	1280
+);
+
 // Website projects, in display order. Copy comes from the previous blog posts.
 // Sizes for Cloudinary images are approximate; frames crop to a fixed aspect ratio anyway.
 export const websites: WebsiteProject[] = [
@@ -98,15 +105,16 @@ export const websites: WebsiteProject[] = [
 		services: ["UI/UX Design", "Digital Media", "eCommerce"],
 		liveUrl: "https://bialkowskigallery.ca/",
 		summary:
-			"A full redesign of a contemporary artist's online store: a professional portfolio and a seamless eCommerce platform for selling her artwork.",
+			"A full redesign of a contemporary artist's online store, with her portfolio and shop in one place.",
 		intro:
-			"Morgan Bialkowski has been building a name for herself as a talented contemporary artist in Rossland, capturing the region's landscapes and wildlife in her vibrant acrylic paintings. Pixel Mountain Creative were excited to work with her on a full redesign of her existing online store, creating a website that serves as both a professional portfolio and a seamless e-commerce platform for selling her artwork.",
+			"Morgan Bialkowski is a contemporary artist in Rossland who paints the region's landscapes and wildlife in vibrant acrylics. We fully redesigned her existing online store, so one website is now both her portfolio and her shop.",
 		cover: {
 			src: "/assets/images/blogs/bialkowski-gallery-hero.jpg",
 			alt: "Bialkowski Gallery website shown on a laptop",
 			width: 1199,
 			height: 900
 		},
+		spread: "large",
 		preview: {
 			src: "/assets/images/blogs/bialkowski-gallery-card.jpg",
 			alt: "",
@@ -152,9 +160,9 @@ export const websites: WebsiteProject[] = [
 				heading: "What we did",
 				list: [
 					"Complete redesign of the site's design and functionality",
-					"Streamlined eCommerce integration",
+					"eCommerce integration",
 					"Photography and videography of Morgan's work",
-					"Digital assets for a cohesive online presence"
+					"Digital assets for her online presence"
 				]
 			},
 			{
@@ -173,7 +181,7 @@ export const websites: WebsiteProject[] = [
 			{
 				layout: "note",
 				heading: "Outcome",
-				body: "Since launch, the website has enhanced Morgan's ability to connect with her audience, making it easier than ever for collectors to explore and purchase her art."
+				body: "Collectors can now explore Morgan's art and buy it in the same place."
 			}
 		],
 		featuredOnHome: true,
@@ -190,9 +198,9 @@ export const websites: WebsiteProject[] = [
 		services: ["UI/UX Design", "Digital Media", "Development"],
 		liveUrl: "https://thehardknockcafe.ca",
 		summary:
-			"A website for one of Rossland's most popular venues that reflects its unique vibe and showcases the menu and events in a fun, engaging way.",
+			"A website for one of Rossland's most popular venues, built to show off its menu and events.",
 		intro:
-			"Jonny and Tyler have quickly turned B&T's Hard Knock Cafe into one of the most popular venues in Rossland, and serve the town up some exceptional food, music, and great times. Pixel Mountain Creative were thrilled to work with them to create a website that reflects the cafe's unique vibe and showcases their menu and events in a fun, engaging way.",
+			"Jonny and Tyler have quickly turned B&T's Hard Knock Cafe into one of the most popular venues in Rossland, serving up food, music and great times. We built them a website that matches the cafe's character and shows off its menu and events.",
 		cover: {
 			src: "/assets/images/blogs/hard-knock-cafe-hero.jpg",
 			alt: "B&T's Hard Knock Cafe website shown on a laptop",
@@ -258,15 +266,17 @@ export const websites: WebsiteProject[] = [
 		services: ["Digital Media", "Development"],
 		liveUrl: "https://rootedinmotion.ca",
 		summary:
-			"A sleek, high-performance landing page for an osteopathy practice, integrated with its existing JaneApp booking system.",
+			"A fast, lightweight landing page for an osteopathy practice, connected to its existing JaneApp booking system.",
 		intro:
-			"For this osteopathy business in Rossland, BC, Pixel Mountain delivered a sleek, high-performance landing page that integrates seamlessly with the client's existing booking system, JaneApp. We used vanilla CSS and JavaScript to create smooth animations and interactivity, ensuring a custom feel while keeping the site lightweight and fast.",
+			"For this osteopathy business in Rossland, BC, we built a landing page that connects to the client's existing booking system, JaneApp. The animations and interactivity are written in vanilla CSS and JavaScript, which keeps the site lightweight and fast.",
 		cover: {
 			src: "/assets/images/blogs/rooted-in-motion-hero.jpg",
 			alt: "Rooted In Motion website shown on a laptop",
 			width: 1200,
 			height: 900
 		},
+		spread: "wide",
+		wideCover: rootedInMotionLaptop,
 		preview: {
 			src: "/assets/images/blogs/rooted-in-motion-card.jpg",
 			alt: "",
@@ -276,12 +286,7 @@ export const websites: WebsiteProject[] = [
 		blocks: [
 			{
 				layout: "full",
-				item: cloudinaryImg(
-					"v1729739660/RootedInMotionMockupLaptop_cpyjkl.jpg",
-					"The Rooted In Motion landing page on a laptop",
-					1920,
-					1280
-				)
+				item: rootedInMotionLaptop
 			},
 			{
 				layout: "note",
@@ -290,7 +295,7 @@ export const websites: WebsiteProject[] = [
 					"Photography and image editing",
 					"JaneApp booking integration",
 					"Contact form and Google Maps",
-					"Google Analytics for data-driven insights"
+					"Google Analytics"
 				]
 			},
 			{
@@ -305,7 +310,7 @@ export const websites: WebsiteProject[] = [
 			{
 				layout: "note",
 				heading: "Outcome",
-				body: "Designed with Sean Makura, the site blends function with aesthetic to create a streamlined, user-friendly experience for both the business and its clients."
+				body: "Designed with Sean Makura, the site gives clients one place to learn about the practice and book a visit."
 			}
 		],
 		testimonial: {

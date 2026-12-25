@@ -1,20 +1,21 @@
+import type { Img } from "./types";
 import { cloudinaryImg } from "./media";
 
 // Copy carried over from the previous site; the services copy is shortened and shared with /websites
 
 export const services = [
 	{
-		title: "End to End Website Creation",
+		title: "End-to-end website creation",
 		body: "We design and build a site tailored to your business, from concept to launch, with no technical input needed from you.",
 		image: "/assets/images/blogs/bialkowski-gallery-card.jpg"
 	},
 	{
-		title: "Ongoing Management",
+		title: "Ongoing management",
 		body: "Once you’re live, we look after updates, security and speed, so you can focus on running your business.",
 		image: "/assets/images/blogs/hard-knock-cafe-card.jpg"
 	},
 	{
-		title: "Multimedia Services",
+		title: "Multimedia services",
 		body: "Wedding and event photography, plus photo, video and graphics for your website, social media and promotion.",
 		image: "/assets/images/gallery/24.jpg"
 	}
@@ -22,30 +23,45 @@ export const services = [
 
 export const values = [
 	{
-		title: "Quality",
-		body: "Every site and shoot is crafted with care, down to the smallest detail."
+		title: "In-house",
+		body: "Design, development and photography under one roof, for a result that fits together."
 	},
 	{
 		title: "Ongoing support",
 		body: "We stay on after launch, with the support and updates that keep your project running well."
 	},
 	{
-		title: "In-house",
-		body: "Design, development and photography under one roof, for a result that fits together."
+		title: "Accessible",
+		body: "Every website we build is mobile-first, accessible and responsive."
 	},
 	{
 		title: "Client first",
-		body: "We listen first, then shape the work around your business and your goals."
+		body: "We listen, then shape the work around your business and your goals."
 	}
 ];
 
-export const testimonials = [
+type Testimonial = {
+	quote: string;
+	name: string;
+	org: string;
+	// Slug of the website it's about, if there is one: the quote shows beside that project
+	project?: string;
+	image: Img;
+};
+
+export const testimonials: Testimonial[] = [
 	{
 		quote:
 			"The website Pixel Mountain created for my business was beyond expectations! I love the design, and attention to detail with the animations and function, and many of my own clients have given numerous compliments on the quality of the site and how easy it was to book in. The increase in business since the launch more than pays for the cost of the services.",
 		name: "Michelle",
 		org: "rootedinmotion.ca",
-		image: cloudinaryImg("DSC08900_djk0pr.jpg", "", 1000, 1250)
+		project: "rooted-in-motion",
+		image: {
+			src: "/assets/images/blogs/rooted-in-motion-card.jpg",
+			alt: "",
+			width: 900,
+			height: 1200
+		}
 	},
 	{
 		quote:

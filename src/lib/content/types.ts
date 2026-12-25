@@ -21,6 +21,7 @@ export type Media = Img | Video;
 
 export type MediaBlock =
 	| { layout: "full"; item: Media }
+	| { layout: "row"; items: Img[] }
 	| { layout: "pair"; items: [Media, Media]; offsetSecond?: number }
 	| { layout: "offset-end" | "offset-start"; item: Media }
 	| { layout: "note"; heading: string; body?: string; list?: string[] };
@@ -40,6 +41,11 @@ export type WebsiteProject = {
 	cover: Img;
 	// Portrait (3:4) image for the Websites index preview; falls back to the cover
 	preview?: Img;
+	// How the project is shown on the Websites page: a bigger image, or the full width with its
+	// client's testimonial. Leave out for the standard size
+	spread?: "large" | "wide";
+	// High-resolution image for the "wide" spread; falls back to the cover
+	wideCover?: Img;
 	blocks: MediaBlock[];
 	testimonial?: { quote: string; name: string; org?: string };
 	featuredOnHome?: boolean;
