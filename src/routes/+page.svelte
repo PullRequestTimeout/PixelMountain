@@ -2,19 +2,20 @@
 	import Logo from "$lib/components/Logo.svelte";
 	import { websites } from "$lib/content/websites";
 	import { photos } from "$lib/content/photos";
+	import { openContact } from "$lib/stores/contact";
 	import type { Img } from "$lib/content/types";
 	import { onMount } from "svelte";
 
-	type Tile = Img & { href: string; title: string; category: string; meta: string; num: string };
+	type Tile = Img & { href: string; title: string; category: string; meta: string };
 
 	// Featured websites and photos, interleaved so neither clusters
 	const featuredSites = websites.filter((w) => w.featuredOnHome);
 	const featuredPhotos = photos.filter((p) => p.featuredOnHome);
-	const featured: Omit<Tile, "num">[] = [];
+	const tiles: Tile[] = [];
 	for (let i = 0; i < Math.max(featuredSites.length * 3, featuredPhotos.length); i++) {
 		if (i % 3 === 0 && featuredSites[i / 3]) {
 			const site = featuredSites[i / 3];
-			featured.push({
+			tiles.push({
 				...site.cover,
 				href: `/websites/${site.slug}`,
 				title: site.title,
@@ -24,7 +25,7 @@
 		}
 		const photo = featuredPhotos[i];
 		if (photo) {
-			featured.push({
+			tiles.push({
 				...photo,
 				href: photo.offer === "events-weddings" ? "/photography#weddings" : "/photography#websites",
 				category: "Photography",
@@ -37,7 +38,6 @@
 			});
 		}
 	}
-	const tiles: Tile[] = featured.map((t, i) => ({ ...t, num: String(i + 1).padStart(2, "0") }));
 
 	// Lane layout: left offset and width (%), and how fast each lane moves relative to the others
 	const LANES = [
@@ -274,7 +274,19 @@
 	onfocusin={() => (focusInside = true)}
 	onfocusout={(e) => (focusInside = stage.contains(e.relatedTarget as Node | null))}
 >
-	<h1 class="visually-hidden">Pixel Mountain — websites & photography from British Columbia</h1>
+	<!-- First in the page, so keyboard users reach the actions before the mosaic -->
+	<div class="pitch">
+		<div class="pitch__text">
+			<h1 class="pitch__title">Websites and photography for small businesses in the Kootenays</h1>
+			<p class="pitch__sub">We're a small creative agency in Rossland, British Columbia.</p>
+		</div>
+		<div class="pitch__actions">
+			<a class="btn" href="/websites">See websites</a>
+			<button class="btn btn--line" aria-haspopup="dialog" onclick={() => openContact()}>
+				Get in touch
+			</button>
+		</div>
+	</div>
 
 	{#each lanes as lane, l}
 		<div
@@ -320,7 +332,7 @@
 								decoding="async"
 								draggable="false"
 							/>
-							<span class="tile__cap label">{tile.num} · {tile.category}</span>
+							<span class="tile__cap label">{tile.category}</span>
 						</a>
 					{/each}
 				{/each}
@@ -332,7 +344,7 @@
 		{#if hovered}
 			{#key hovered}
 				<div class="center__cap">
-					<span class="label">{hovered.num} — {hovered.category}</span>
+					<span class="label">{hovered.category}</span>
 					<span class="center__title">{hovered.title}</span>
 					<span class="label center__meta">{hovered.meta}</span>
 				</div>
@@ -340,13 +352,7 @@
 		{/if}
 	</div>
 
-	<div class="corner corner--bl label">
-		<div>Creative digital agency</div>
-		<div>nestled in the mountains of</div>
-		<div>Beautiful British Columbia</div>
-	</div>
-
-	<div class="corner corner--br label">
+	<div class="corner label">
 		<button class="label motion-toggle" onclick={() => (paused = !paused)}>
 			{paused ? "Play" : "Pause"} motion
 		</button>
@@ -490,24 +496,84 @@
 		}
 	}
 
+	/* The photos fade into the page colour behind the text: a pool under the statement on the left,
+	   and a low band across the bottom for the clock and motion button */
+	.stage::after {
+		content: "";
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 2;
+		height: calc(min(80%, 640px) + var(--cookie-space, 0px));
+		background:
+			linear-gradient(
+				to top,
+				var(--bg) calc(90px + var(--cookie-space, 0px)),
+				transparent calc(190px + var(--cookie-space, 0px))
+			),
+			radial-gradient(
+				ellipse 80% 100% at 12% 100%,
+				var(--bg) 58%,
+				color-mix(in srgb, var(--bg) 80%, transparent) 74%,
+				transparent
+			);
+		pointer-events: none;
+	}
+
+	.pitch,
 	.corner {
 		position: absolute;
 		z-index: 4;
-		bottom: calc(24px + var(--cookie-space, 0px));
+		bottom: calc(28px + var(--cookie-space, 0px));
 		color: var(--ink);
 		pointer-events: none;
 		animation: fade-in 1s var(--ease-out) 0.4s both;
 	}
 
+	.intro-playing .pitch,
 	.intro-playing .corner {
 		animation-delay: 2.4s;
 	}
 
-	.corner--bl {
+	.pitch {
 		left: var(--gutter);
+		max-width: min(820px, 66%);
 	}
 
-	.corner--br {
+	/* Gives way to the title of the hovered or focused project; the actions stay put */
+	.pitch__text {
+		transition: opacity 0.4s var(--ease-out);
+	}
+
+	.stage:has(.tile:hover) .pitch__text,
+	.stage:has(.tile:focus-visible) .pitch__text {
+		opacity: 0;
+	}
+
+	.pitch__title {
+		font-size: clamp(34px, 4.4vw, 64px);
+		letter-spacing: -0.04em;
+		line-height: 1.02;
+		text-wrap: balance;
+	}
+
+	.pitch__sub {
+		margin-top: 16px;
+		font-size: 18px;
+		color: var(--ink-2);
+	}
+
+	.pitch__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 24px;
+	}
+
+	.pitch__actions > * {
+		pointer-events: auto;
+	}
+
+	.corner {
 		right: var(--gutter);
 		text-align: right;
 	}
@@ -673,13 +739,43 @@
 			display: none;
 		}
 
-		.corner--bl {
+		/* The motion button and clock become one row under the statement */
+		.pitch {
+			right: var(--gutter);
+			bottom: calc(72px + var(--cookie-space, 0px));
+			max-width: none;
+		}
+
+		.stage::after {
+			height: calc(min(74%, 560px) + var(--cookie-space, 0px));
+			background: linear-gradient(
+				to top,
+				var(--bg) 62%,
+				color-mix(in srgb, var(--bg) 80%, transparent) 78%,
+				transparent
+			);
+		}
+
+		.corner {
+			left: var(--gutter);
+			bottom: calc(12px + var(--cookie-space, 0px));
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+		}
+
+		.motion-toggle {
+			margin-bottom: 0;
+		}
+
+		.corner__dim {
 			display: none;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.lane__in,
+		.pitch,
 		.corner,
 		.center__cap,
 		.blink {
