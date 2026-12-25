@@ -236,6 +236,13 @@ video {
 	transition: background-color 0.3s var(--ease-out);
 }
 
+/* Outlined, for the second of two actions */
+.btn--line {
+	background: transparent;
+	color: var(--ink);
+	box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
 .btn svg {
 	transition: transform 0.5s var(--ease-out);
 }
@@ -254,6 +261,11 @@ video {
 @media (hover: hover) {
 	.btn:hover {
 		background: var(--accent-deep);
+	}
+
+	.btn--line:hover {
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--ink);
 	}
 
 	.btn:hover svg {

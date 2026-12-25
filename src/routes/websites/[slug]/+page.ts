@@ -9,8 +9,6 @@ export const load: PageLoad = ({ params }) => {
 
 	return {
 		project,
-		index,
-		total: websites.length,
 		next: websites[(index + 1) % websites.length]
 	};
 };

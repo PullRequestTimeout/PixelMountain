@@ -6,7 +6,6 @@
 	let { data }: PageProps = $props();
 	let project = $derived(data.project);
 
-	const pad = (n: number) => String(n).padStart(2, "0");
 	const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 	let marqueePaused = $state(false);
@@ -21,7 +20,6 @@
 	<div class="wrap narrow">
 		<nav class="bar label" aria-label="Case study" data-rise style="--i: 0">
 			<a href="/websites">← All websites</a>
-			<span class="mute">Case study {pad(data.index + 1)} / {pad(data.total)}</span>
 			{#if project.liveUrl}
 				<a href={project.liveUrl} target="_blank" rel="noopener"
 					>Visit site ↗<span class="visually-hidden"> (opens in a new tab)</span></a
@@ -50,18 +48,18 @@
 	<div class="wrap narrow">
 		<section class="intro" data-rise style="--i: 2">
 			<dl>
-				<dt class="label mute">Year</dt>
+				<dt class="mute">Year</dt>
 				<dd>{project.year}</dd>
-				<dt class="label mute">Client</dt>
+				<dt class="mute">Client</dt>
 				<dd>{project.client}</dd>
-				<dt class="label mute">Type</dt>
+				<dt class="mute">Type</dt>
 				<dd>{project.type}</dd>
-				<dt class="label mute">Location</dt>
+				<dt class="mute">Location</dt>
 				<dd>{project.location}</dd>
-				<dt class="label mute">Services</dt>
+				<dt class="mute">Services</dt>
 				<dd>{project.services.join(", ")}</dd>
 				{#if project.liveUrl}
-					<dt class="label mute">Live</dt>
+					<dt class="mute">Live</dt>
 					<dd>
 						<a class="intro__live" href={project.liveUrl} target="_blank" rel="noopener"
 							>{host(project.liveUrl)}<span class="visually-hidden"> (opens in a new tab)</span></a
@@ -87,7 +85,7 @@
 
 		<a class="next" href="/websites/{data.next.slug}">
 			<span class="next__text">
-				<span class="label mute">Next project — {pad(((data.index + 1) % data.total) + 1)}</span>
+				<span class="label mute">Next project</span>
 				<span class="next__title">{data.next.title}</span>
 			</span>
 			<span class="next__media">
@@ -209,10 +207,6 @@
 		grid-template-columns: 90px 1fr;
 		gap: 8px 16px;
 		align-content: start;
-	}
-
-	.intro dt {
-		padding-top: 3px;
 	}
 
 	.intro__live {

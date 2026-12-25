@@ -20,6 +20,20 @@
 	{#each blocks as block}
 		{#if block.layout === "full"}
 			<MediaFrame media={block.item} ratio="16 / 9" onopen={open(block.item)} />
+		{:else if block.layout === "row"}
+			<!-- Uncropped, and all the same height: each photo's width follows its shape -->
+			<div class="row">
+				{#each block.items as item}
+					<div style:flex-grow={item.width / item.height}>
+						<MediaFrame
+							media={item}
+							ratio="{item.width} / {item.height}"
+							sizes="(max-width: 860px) 60vw, 35vw"
+							onopen={open(item)}
+						/>
+					</div>
+				{/each}
+			</div>
 		{:else if block.layout === "pair"}
 			<div class="pair" style:--offset="{block.offsetSecond ?? 0}px">
 				<MediaFrame
@@ -46,15 +60,15 @@
 			</div>
 		{:else if block.layout === "note"}
 			<div class="note rv" use:reveal>
-				<h2 class="label mute">{block.heading}</h2>
+				<h2>{block.heading}</h2>
 				<div>
 					{#if block.body}<p>{block.body}</p>{/if}
 					{#if block.list}
-						<ol>
-							{#each block.list as item, i}
-								<li><span class="label">{String(i + 1).padStart(2, "0")}</span>{item}</li>
+						<ul>
+							{#each block.list as item}
+								<li>{item}</li>
 							{/each}
-						</ol>
+						</ul>
 					{/if}
 				</div>
 			</div>
@@ -70,7 +84,18 @@
 	}
 
 	.blocks.compact {
-		gap: clamp(48px, 6vw, 88px);
+		gap: clamp(20px, 2.4vw, 32px);
+	}
+
+	.row {
+		display: flex;
+		align-items: flex-start;
+		gap: clamp(10px, 1.6vw, 24px);
+	}
+
+	.row > div {
+		flex-basis: 0;
+		min-width: 0;
 	}
 
 	.pair {
@@ -107,8 +132,7 @@
 	}
 
 	.note h2 {
-		padding-top: 6px;
-		letter-spacing: 0.06em;
+		font-size: clamp(22px, 2vw, 28px);
 	}
 
 	.note p,
@@ -122,7 +146,7 @@
 		max-width: 60ch;
 	}
 
-	.note ol {
+	.note ul {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 16px 32px;
@@ -134,15 +158,20 @@
 		gap: 14px;
 	}
 
-	.note li .label {
-		padding-top: 6px;
-		color: var(--link);
+	.note li::before {
+		content: "";
+		flex: none;
+		width: 7px;
+		height: 7px;
+		margin-top: 11px;
+		border-radius: 2px;
+		background: var(--accent);
 	}
 
 	@media (max-width: 860px) {
 		.pair,
 		.note,
-		.note ol {
+		.note ul {
 			grid-template-columns: 1fr;
 		}
 

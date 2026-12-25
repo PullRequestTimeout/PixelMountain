@@ -6,10 +6,7 @@
 <!-- Shown above the footer on every page that has one -->
 <section class="site-cta wrap" aria-labelledby="site-cta-title">
 	<div class="site-cta__inner rv" use:reveal>
-		<div>
-			<p class="label mute">Start a project</p>
-			<h2 id="site-cta-title" class="section-display">We'd love to hear from you!</h2>
-		</div>
+		<h2 id="site-cta-title" class="section-display">We'd love to hear from you!</h2>
 		<button class="btn" aria-haspopup="dialog" onclick={() => openContact()}>
 			Get in touch
 			<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
@@ -35,6 +32,5 @@
 
 	h2 {
 		max-width: 12ch;
-		margin-top: 14px;
 	}
 </style>

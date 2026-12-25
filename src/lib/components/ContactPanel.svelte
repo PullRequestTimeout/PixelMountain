@@ -174,7 +174,7 @@
 			aria-labelledby="contact-title"
 		>
 			<div class="contact__top rise" style="--i: 0">
-				<p class="label mute">Contact — start a project</p>
+				<h2 class="contact__title" id="contact-title">We'd love to hear from you!</h2>
 				<button
 					class="contact__close"
 					bind:this={closeButton}
@@ -184,10 +184,6 @@
 					<Icon name="close" color="currentColor" size="20" />
 				</button>
 			</div>
-
-			<h2 class="contact__title rise" id="contact-title" style="--i: 1">
-				We'd love to hear from you!
-			</h2>
 
 			<!-- Same style as the footer's socials; icons inside the links share the hover colour -->
 			<div class="contact__links rise" style="--i: 2">
@@ -451,11 +447,12 @@
 	.contact__top {
 		display: flex;
 		justify-content: space-between;
-		align-items: center;
+		align-items: flex-start;
 		gap: 16px;
 	}
 
 	.contact__close {
+		flex: none;
 		display: grid;
 		place-items: center;
 		width: 44px;
@@ -467,9 +464,9 @@
 			border-color 0.3s;
 	}
 
-	/* Pulled up under the label (the close button makes the top row tall) and pushed off the links */
+	/* Lined up with the close button beside it */
 	.contact__title {
-		margin-top: -10px;
+		padding-top: 4px;
 		font-size: clamp(32px, 3.4vw, 46px);
 		letter-spacing: -0.045em;
 		line-height: 1;
