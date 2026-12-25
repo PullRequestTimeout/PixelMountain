@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 #Dev
 /TO-DO.md
 script.tagged-events.js
+# Local Claude skills
+/.claude/skills/
+/skills-lock.json
