@@ -4,8 +4,6 @@
 	import { photos } from "$lib/content/photos";
 	import { reveal } from "$lib/actions/reveal";
 
-	const pad = (n: number) => String(n).padStart(2, "0");
-
 	// Photo strip: catalogue images at varying heights
 	const strip = photos.slice(0, 12).map((p, i) => ({ ...p, h: [300, 340, 280, 320][i % 4] }));
 	let stripPaused = $state(false);
@@ -23,23 +21,22 @@
 	<title>About | Pixel Mountain Creative</title>
 	<meta
 		name="description"
-		content="Pixel Mountain Creative is a boutique creative agency nestled in the mountains of British Columbia, making websites and photography for small businesses."
+		content="Pixel Mountain Creative is a small creative agency in Rossland, British Columbia, making websites and photography for small businesses."
 	/>
 </svelte:head>
 
 <main>
 	<div class="wrap">
 		<section class="hero">
-			<p class="label mute hero__label" data-rise style="--i: 0">About — Pixel Mountain Creative</p>
 			<h1 class="hero__title">
 				<span class="hero__line"><span style="--i: 0">Explorers,</span></span>
 				<span class="hero__line hero__line--2"><span style="--i: 1">Creators,</span></span>
 				<span class="hero__line hero__line--3"><span style="--i: 2">Innovators<b>.</b></span></span>
 			</h1>
 			<p class="hero__intro" data-rise style="--i: 3">
-				Pixel Mountain are a boutique creative agency nestled in the mountains of British Columbia.
-				We come from a background of small business and love helping the local community achieve
-				their digital dreams.
+				Pixel Mountain Creative is a small creative agency in Rossland, British Columbia. We come
+				from a background of small business, and we make websites and photography for others like
+				us.
 			</p>
 		</section>
 	</div>
@@ -75,20 +72,19 @@
 
 	<div class="wrap">
 		<section class="who" aria-labelledby="who-title">
-			<h2 id="who-title" class="label mute rv" use:reveal>Who we are</h2>
+			<h2 id="who-title" class="h2 rv" use:reveal>Who we are</h2>
 			<div class="who__text rv" use:reveal>
 				<p class="who__statement">
-					We are a creative collective with a passion for crafting engaging digital experiences.
+					We design, build and photograph in-house, then look after your site once it’s live.
 				</p>
 				<p>
-					Pixel Mountain Creative was founded by a passionate programmer, photographer, and designer
-					aiming to create a one-stop shop for businesses looking to elevate their digital presence.
+					Pixel Mountain Creative was founded by a programmer, photographer and designer, so
+					businesses could get all three from one place.
 				</p>
 				<p>
-					We are a small boutique agency that can almost always see a digital project through from
-					concept to completion in-house, but if anything is a little outside our wheelhouse we have
-					a large network of local creative professionals at our disposal to make sure our creation
-					is everything you need.
+					We can almost always take a project from concept to completion ourselves. If something
+					falls outside our skills, we bring in someone from our large network of local creative
+					professionals.
 				</p>
 			</div>
 			<div class="who__portrait">
@@ -107,28 +103,28 @@
 		</section>
 
 		<section class="services" id="services" aria-labelledby="services-title">
-			<h2 id="services-title" class="label mute rv" use:reveal>What we do</h2>
-			<ol class="services__list">
-				{#each services as service, i}
+			<h2 id="services-title" class="h2 rv" use:reveal>What we do</h2>
+			<ul class="services__list">
+				{#each services as service}
 					<li class="service rv" use:reveal>
-						<span class="label service__num">{pad(i + 1)}</span>
-						<h3>{service.title}</h3>
-						<p>{service.body}</p>
 						<span class="service__thumb">
-							<img src={service.image} alt="" width="140" height="105" loading="lazy" />
+							<img src={service.image} alt="" width="280" height="210" loading="lazy" />
 						</span>
+						<div class="service__text">
+							<h3>{service.title}</h3>
+							<p>{service.body}</p>
+						</div>
 					</li>
 				{/each}
-			</ol>
+			</ul>
 		</section>
 
 		<section class="values" aria-labelledby="values-title">
-			<h2 id="values-title" class="label mute rv" use:reveal>Why us</h2>
-			<ul class="values__grid">
-				{#each values as value, i}
+			<h2 id="values-title" class="h2 rv" use:reveal>Why us</h2>
+			<ul class="values__list">
+				{#each values as value}
 					<li class="value rv" use:reveal>
-						<span class="label">{pad(i + 1)}</span>
-						<h3>{value.title}</h3>
+						<h3>{value.title}.</h3>
 						<p>{value.body}</p>
 					</li>
 				{/each}
@@ -140,7 +136,7 @@
 			aria-labelledby="testimonials-title"
 			aria-roledescription="carousel"
 		>
-			<h2 id="testimonials-title" class="visually-hidden">What clients say</h2>
+			<h2 id="testimonials-title" class="h2">What clients say</h2>
 			<div class="testimonials__media">
 				{#key current}
 					<img
@@ -156,12 +152,11 @@
 				{/key}
 			</div>
 			<div class="testimonials__body">
-				<p class="label mute">Client words — {pad(current + 1)} / {pad(testimonials.length)}</p>
 				<div aria-live="polite">
 					{#key current}
 						<figure class="testimonials__quote">
 							<blockquote>“{testimonial.quote}”</blockquote>
-							<figcaption class="label mute">{testimonial.name} — {testimonial.org}</figcaption>
+							<figcaption class="mute">{testimonial.name}, {testimonial.org}</figcaption>
 						</figure>
 					{/key}
 				</div>
@@ -213,10 +208,6 @@
 		gap: 24px 28px;
 		align-items: end;
 		padding-bottom: clamp(64px, 8vw, 120px);
-	}
-
-	.hero__label {
-		grid-column: 1 / -1;
 	}
 
 	.hero__title {
@@ -331,7 +322,6 @@
 	.services h2,
 	.values h2 {
 		grid-column: 1 / 4;
-		letter-spacing: 0.06em;
 	}
 
 	.who__text {
@@ -362,18 +352,24 @@
 
 	.services__list {
 		grid-column: 4 / 13;
+		display: flex;
+		flex-direction: column;
+		gap: clamp(24px, 3vw, 40px);
 		list-style: none;
-		border-top: 1px solid var(--line);
 	}
 
 	.service {
 		display: grid;
-		grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1.4fr) 140px;
-		gap: 24px;
-		align-items: start;
-		padding: 28px 0;
-		border-bottom: 1px solid var(--line);
-		transition: padding-left 0.6s var(--ease-out);
+		grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+		gap: clamp(20px, 3vw, 48px);
+		align-items: center;
+	}
+
+	.service__text {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		max-width: 52ch;
 	}
 
 	.service h3 {
@@ -385,19 +381,12 @@
 		color: var(--ink-2);
 	}
 
-	.service__num {
-		padding-top: 6px;
-		transition: color 0.3s;
-	}
-
 	.service__thumb {
 		display: block;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		border-radius: 2px;
 		background: var(--surface);
-		clip-path: inset(0 0 100% 0);
-		transition: clip-path 0.8s var(--ease-out);
 	}
 
 	.service__thumb img {
@@ -408,32 +397,32 @@
 
 	/* Why us ---------------------------------------------------------------------------- */
 
-	.values__grid {
-		grid-column: 1 / -1;
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 28px;
+	.values__list {
+		grid-column: 4 / 11;
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
 		list-style: none;
 	}
 
+	/* The heading runs into its sentence, so each reads as one statement */
 	.value {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	.value .label {
-		color: var(--link);
-	}
-
-	/* Same scale as the "What we do" headings above */
-	.value h3 {
-		font-size: clamp(22px, 2vw, 28px);
+		font-size: clamp(20px, 1.9vw, 28px);
 		letter-spacing: -0.02em;
+		line-height: 1.35;
+		text-wrap: pretty;
+	}
+
+	.value h3,
+	.value p {
+		display: inline;
+		font-size: inherit;
+		letter-spacing: inherit;
+		line-height: inherit;
 	}
 
 	.value p {
-		color: var(--ink-2);
+		color: var(--mute);
 	}
 
 	/* Testimonials ------------------------------------------------------------------------ */
@@ -445,6 +434,10 @@
 		align-items: center;
 		padding: clamp(64px, 9vw, 140px) 0;
 		border-top: 1px solid var(--line);
+	}
+
+	.testimonials h2 {
+		grid-column: 1 / -1;
 	}
 
 	.testimonials__media {
@@ -549,34 +542,8 @@
 			color: var(--ink);
 		}
 
-		.service:hover {
-			padding-left: 12px;
-		}
-
-		.service:hover .service__num {
-			color: var(--link);
-		}
-
-		.service:hover .service__thumb {
-			clip-path: inset(0);
-		}
-
 		.testimonials__btn:hover {
 			border-color: var(--ink);
-		}
-	}
-
-	@media (max-width: 1024px) {
-		.service {
-			grid-template-columns: 48px 1fr;
-		}
-
-		.service p {
-			grid-column: 2;
-		}
-
-		.service__thumb {
-			display: none;
 		}
 	}
 
@@ -595,12 +562,8 @@
 		.values > *,
 		.testimonials > *,
 		.services__list,
-		.values__grid {
+		.values__list {
 			grid-column: 1 !important;
-		}
-
-		.values__grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
 		.strip__frame {
@@ -609,8 +572,13 @@
 	}
 
 	@media (max-width: 480px) {
-		.values__grid {
-			grid-template-columns: 1fr;
+		.service {
+			grid-template-columns: 104px 1fr;
+			align-items: start;
+		}
+
+		.service__thumb {
+			aspect-ratio: 1;
 		}
 	}
 
