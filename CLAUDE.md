@@ -24,7 +24,7 @@ The site was redesigned on the `redesign` branch; the spec is `redesign/HANDOFF.
 - **Routing** (`src/routes/`):
   - `/`: endless drifting mosaic of featured websites and photos, with a pixel loading screen once per session (`/?intro` replays it) and a Pause motion button. The headline and its two actions sit bottom left over a fade in `--bg` (`.stage::after`) that keeps photos from showing behind text; the headline hides while a tile is hovered or focused.
   - `/websites`: index stage (only its title and intro on phones), project spreads (`spread: "large" | "wide"` in `websites.ts` varies their size; a wide one shows the testimonial whose `project` matches), "How we work" and `#packages`.
-  - `/websites/[slug]`: case studies; `+page.ts` loads the project plus its index and the next project.
+  - `/websites/[slug]`: case studies; `+page.ts` loads the project and the next one.
   - `/photography`: two offers (Weddings & events at `#weddings`, Website photography at `#websites`), each with a sticky side panel and a photo flow that opens `Lightbox`.
   - `/about`, `/privacy-policy`.
   - `+error.svelte`: a full-screen column of the status code with "Pixel" and "Mountain." either side of the middle one; no auto-redirect.
