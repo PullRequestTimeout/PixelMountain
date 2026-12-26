@@ -1,6 +1,7 @@
 <script lang="ts">
 	import MediaFrame from "$lib/components/MediaFrame.svelte";
 	import { services, testimonials, values } from "$lib/content/about";
+	import { localImg } from "$lib/content/media";
 	import { photos } from "$lib/content/photos";
 	import { reveal } from "$lib/actions/reveal";
 
@@ -9,6 +10,8 @@
 		.filter((p) => p.aboutStrip)
 		.sort((a, b) => a.aboutStrip! - b.aboutStrip!)
 		.map((p, i) => ({ ...p, h: [300, 340, 280, 320][i % 4] }));
+	const stripSizes = ({ width, height, h }: (typeof strip)[number]) =>
+		`(max-width: 860px) ${Math.round((220 * width) / height)}px, ${Math.round((h * width) / height)}px`;
 	let stripPaused = $state(false);
 
 	let current = $state(0);
@@ -48,7 +51,7 @@
 		<div class="strip__track" class:paused={stripPaused}>
 			<!-- Four copies, looping by two, so the strip is always wider than the screen -->
 			{#each [0, 1, 2, 3] as copy}
-				{#each strip as photo}
+				{#each strip as photo, i}
 					<figure
 						class="strip__frame"
 						style:height="{photo.h}px"
@@ -57,11 +60,12 @@
 						<img
 							src={photo.src}
 							srcset={photo.srcset}
-							sizes="400px"
+							sizes={stripSizes(photo)}
 							alt={copy > 0 ? "" : photo.alt}
 							width={photo.width}
 							height={photo.height}
-							loading="lazy"
+							loading={copy === 0 && i < 5 ? "eager" : "lazy"}
+							fetchpriority={copy === 0 && i < 2 ? "high" : undefined}
 						/>
 					</figure>
 				{/each}
@@ -94,14 +98,11 @@
 			<div class="who__portrait">
 				<MediaFrame
 					media={{
-						src: "/assets/images/DSC09910.jpg",
-						alt: "Jacob Druery snowboarding",
-						width: 1290,
-						height: 1720,
+						...localImg("images/DSC09910", "Jacob Druery snowboarding", 1290, 1720),
 						caption: "Jacob Druery"
 					}}
 					ratio="3 / 4"
-					sizes="(max-width: 860px) 100vw, 30vw"
+					sizes="(max-width: 860px) 100vw, 23vw"
 				/>
 			</div>
 		</section>
@@ -112,7 +113,15 @@
 				{#each services as service}
 					<li class="service rv" use:reveal>
 						<span class="service__thumb">
-							<img src={service.image} alt="" width="280" height="210" loading="lazy" />
+							<img
+								src={service.image.src}
+								srcset={service.image.srcset}
+								sizes="(max-width: 480px) 140px, 280px"
+								alt=""
+								width="280"
+								height="210"
+								loading="lazy"
+							/>
 						</span>
 						<div class="service__text">
 							<h3>{service.title}</h3>

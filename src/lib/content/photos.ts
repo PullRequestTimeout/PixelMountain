@@ -1,19 +1,10 @@
 import type { Img, InUse, PhotoItem, PhotoOffer } from "./types";
-import { cloudinaryImg } from "./media";
+import { cloudinaryImg, localImg } from "./media";
 
-// A photo in static/assets/images/photos, saved at 640 and 1280px wide, plus its full width (up to
-// 2000px) when it's landscape. Width and height are those of the largest file.
-function local(name: string, alt: string, width: number, height: number): Img {
-	const url = (w: number) => `/assets/images/photos/${name}-${w}.jpg`;
-	const widths = [...new Set([640, 1280, width])];
-	return {
-		src: url(1280),
-		srcset: widths.map((w) => `${url(w)} ${w}w`).join(", "),
-		alt,
-		width,
-		height
-	};
-}
+// A photo in static/assets/images/photos, named after its width. Portraits are 1280px wide and
+// landscapes up to 2000px.
+const local = (name: string, alt: string, width: number, height: number): Img =>
+	localImg(`images/photos/${name}-${width}`, alt, width, height);
 
 // Chosen by Jacob. The order sets the layout of the Photography page, where each offer's first photo
 // is also its cover: one landscape across the full width, then two rows of two, and so on.
@@ -37,7 +28,7 @@ export const photos: PhotoItem[] = [
 			"kelly-alisa-veil",
 			"The bride smiling in a mirror as her veil is put in place",
 			1280,
-			1849
+			1848
 		),
 		offer: "events-weddings",
 		title: "Kelly & Alisa Wedding",
@@ -49,7 +40,7 @@ export const photos: PhotoItem[] = [
 			"kelly-alisa-portrait",
 			"Kelly and Alisa embracing in the forest, her lace train spread across the ground",
 			1280,
-			1707
+			1706
 		),
 		offer: "events-weddings",
 		title: "Kelly & Alisa Wedding",
@@ -110,7 +101,7 @@ export const photos: PhotoItem[] = [
 			"blizzard-festival-banjo",
 			"A barefoot musician singing and playing the banjo",
 			1280,
-			1600
+			1599
 		),
 		offer: "events-weddings",
 		title: "Blizzard Festival",
@@ -152,7 +143,7 @@ export const photos: PhotoItem[] = [
 			"joe-jana-kiss",
 			"Joe and Jana kissing in the forest at sunset, with an autumn bouquet",
 			1280,
-			1707
+			1706
 		),
 		offer: "events-weddings",
 		title: "Joe & Jana Wedding",
@@ -213,10 +204,7 @@ export const photos: PhotoItem[] = [
 		featuredOnHome: true
 	},
 	{
-		src: "/assets/images/gallery/61.jpg",
-		width: 750,
-		height: 1000,
-		alt: "A snowboarder riding a rail in front of a crowd",
+		...localImg("images/gallery/61", "A snowboarder riding a rail in front of a crowd", 750, 1000),
 		offer: "events-weddings",
 		title: "Rossland Winter Carnival",
 		year: "2025",
@@ -271,26 +259,25 @@ export const photos: PhotoItem[] = [
 			"funduro-trail",
 			"A mountain biker riding down a leaf-covered forest trail",
 			1280,
-			1707
+			1706
 		),
 		offer: "events-weddings",
 		title: "Christina Lake Funduro",
 		year: "2026"
 	},
 	{
-		src: "/assets/images/blogs/treehugger-hare-scramble-hero.jpg",
-		width: 979,
-		height: 652,
-		alt: "Dirt bike riders racing off the start line",
+		...localImg(
+			"images/blogs/treehugger-hare-scramble-hero",
+			"Dirt bike riders racing off the start line",
+			979,
+			652
+		),
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023"
 	},
 	{
-		src: "/assets/images/gallery/11.jpg",
-		width: 749,
-		height: 1000,
-		alt: "Dirt bike riders climbing a rocky forest trail",
+		...localImg("images/gallery/11", "Dirt bike riders climbing a rocky forest trail", 749, 1000),
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023"
@@ -326,7 +313,7 @@ export const photos: PhotoItem[] = [
 			"tiny-lights-workshop",
 			"Children making collages with an instructor at a festival workshop",
 			1280,
-			1707
+			1706
 		),
 		offer: "events-weddings",
 		title: "Tiny Lights",
@@ -366,29 +353,30 @@ export const photos: PhotoItem[] = [
 		aboutStrip: 11
 	},
 	{
-		src: "/assets/images/gallery/17.jpg",
-		width: 1000,
-		height: 666,
-		alt: "Two dirt bike riders racing through the forest",
+		...localImg("images/gallery/17", "Two dirt bike riders racing through the forest", 1000, 666),
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023"
 	},
 	{
-		src: "/assets/images/gallery/68.jpg",
-		width: 750,
-		height: 1000,
-		alt: "A rider in blue powering a dirt bike around a corner",
+		...localImg(
+			"images/gallery/68",
+			"A rider in blue powering a dirt bike around a corner",
+			750,
+			1000
+		),
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023",
 		featuredOnHome: true
 	},
 	{
-		src: "/assets/images/blogs/treehugger-hare-scramble-card.jpg",
-		width: 667,
-		height: 889,
-		alt: "A dirt bike rider between dark tree trunks",
+		...localImg(
+			"images/blogs/treehugger-hare-scramble-card",
+			"A dirt bike rider between dark tree trunks",
+			667,
+			889
+		),
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023"
@@ -410,7 +398,7 @@ export const photos: PhotoItem[] = [
 			"kelly-alisa-candles",
 			"Kelly and Alisa at their candlelit table after dark",
 			2000,
-			1444
+			1443
 		),
 		offer: "events-weddings",
 		title: "Kelly & Alisa Wedding",
@@ -436,10 +424,7 @@ export const photos: PhotoItem[] = [
 		title: "Ophir Saunas"
 	},
 	{
-		src: "/assets/images/DSC09910.jpg",
-		width: 1290,
-		height: 1720,
-		alt: "Jacob snowboarding through powder",
+		...localImg("images/DSC09910", "Jacob snowboarding through powder", 1290, 1720),
 		offer: "websites",
 		title: "Red Mountain Resort"
 	},
@@ -456,10 +441,12 @@ export const photos: PhotoItem[] = [
 		aboutStrip: 10
 	},
 	{
-		src: "/assets/images/gallery/64.jpg",
-		width: 746,
-		height: 1000,
-		alt: "A snowboarder jumping past snow-covered trees under a blue sky",
+		...localImg(
+			"images/gallery/64",
+			"A snowboarder jumping past snow-covered trees under a blue sky",
+			746,
+			1000
+		),
 		offer: "websites",
 		title: "Red Mountain Resort",
 		featuredOnHome: true
@@ -475,19 +462,13 @@ export const photos: PhotoItem[] = [
 		title: "B&T's Hard Knock Cafe"
 	},
 	{
-		src: "/assets/images/gallery/67.jpg",
-		width: 1000,
-		height: 750,
-		alt: "A skier in red spraying powder snow",
+		...localImg("images/gallery/67", "A skier in red spraying powder snow", 1000, 750),
 		offer: "websites",
 		title: "Red Mountain Resort",
 		featuredOnHome: true
 	},
 	{
-		src: "/assets/images/gallery/74.jpg",
-		width: 1000,
-		height: 666,
-		alt: "A skier carving through fresh snow",
+		...localImg("images/gallery/74", "A skier carving through fresh snow", 1000, 666),
 		offer: "websites",
 		title: "Red Mountain Resort",
 		featuredOnHome: true
@@ -521,10 +502,10 @@ export const inUse: InUse = {
 	project: "bialkowski-gallery",
 	blurb:
 		"We photographed and filmed Morgan's work for her new gallery site, so every painting looks its best online.",
-	image: {
-		src: "/assets/images/blogs/bialkowski-gallery-card.jpg",
-		alt: "Bialkowski Gallery on a phone",
-		width: 899,
-		height: 1200
-	}
+	image: localImg(
+		"images/blogs/bialkowski-gallery-card",
+		"Bialkowski Gallery on a phone",
+		899,
+		1200
+	)
 };

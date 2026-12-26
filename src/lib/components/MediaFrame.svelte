@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isVideo, type Media } from "$lib/content/types";
+	import { isVideo, type Img, type Media } from "$lib/content/types";
 	import { reveal } from "$lib/actions/reveal";
 	import { onMount } from "svelte";
 
@@ -8,7 +8,8 @@
 		// CSS aspect ratio, e.g. "16 / 9"
 		ratio?: string;
 		sizes?: string;
-		eager?: boolean;
+		// For the first image on screen: loads it straight away, ahead of the others
+		priority?: boolean;
 		// Clip-open reveal and scroll parallax on the image
 		animate?: boolean;
 		// Makes the frame a button, e.g. to open a lightbox
@@ -20,7 +21,7 @@
 		media,
 		ratio = "4 / 3",
 		sizes = "(max-width: 860px) 100vw, 60vw",
-		eager = false,
+		priority = false,
 		animate = true,
 		onopen,
 		openLabel
@@ -60,30 +61,32 @@
 	}
 </script>
 
-{#snippet image()}
-	{#if !isVideo(media)}
-		<img
-			class:par={animate}
-			src={media.src}
-			srcset={media.srcset}
-			{sizes}
-			alt={media.alt}
-			width={media.width}
-			height={media.height}
-			loading={eager ? "eager" : "lazy"}
-			decoding="async"
-		/>
-	{/if}
+{#snippet image(img: Img, isPoster = false)}
+	<img
+		class:par={animate && !isPoster}
+		class:media__poster={isPoster}
+		src={img.src}
+		srcset={img.srcset}
+		{sizes}
+		alt={isPoster ? "" : img.alt}
+		width={img.width}
+		height={img.height}
+		loading={priority ? "eager" : "lazy"}
+		fetchpriority={priority ? "high" : undefined}
+		decoding="async"
+	/>
 {/snippet}
 
 <figure class="media">
 	{#if isVideo(media)}
 		<div class="media__frame" class:rv-img={animate} style:aspect-ratio={ratio} use:reveal>
+			<!-- An image under the video rather than its poster attribute, so it can be responsive and lazy.
+			     The video covers it once it plays -->
+			{#if media.poster}{@render image(media.poster, true)}{/if}
 			<!-- svelte-ignore a11y_media_has_caption -->
 			<video
 				bind:this={videoEl}
 				src={media.video}
-				poster={media.poster?.src}
 				muted
 				loop
 				playsinline
@@ -135,11 +138,11 @@
 			onclick={onopen}
 			use:reveal
 		>
-			{@render image()}
+			{@render image(media)}
 		</button>
 	{:else}
 		<div class="media__frame" class:rv-img={animate} style:aspect-ratio={ratio} use:reveal>
-			{@render image()}
+			{@render image(media)}
 		</div>
 	{/if}
 	{#if media.caption}
@@ -178,7 +181,7 @@
 	}
 
 	@media (hover: hover) {
-		.media__frame:hover img {
+		.media__frame:hover img:not(.media__poster) {
 			scale: 1.04;
 		}
 

@@ -1,5 +1,5 @@
 import type { WebsiteProject } from "./types";
-import { clip, cloudinaryImg, mockup } from "./media";
+import { clip, cloudinaryImg, localImg, mockup } from "./media";
 
 const rootedInMotionLaptop = cloudinaryImg(
 	"v1729739660/RootedInMotionMockupLaptop_cpyjkl.jpg",
@@ -25,18 +25,13 @@ export const websites: WebsiteProject[] = [
 			"A warm, earthy website for a mobile sauna rental service, with clear pricing and online booking built in.",
 		intro:
 			"Ophir Mobile Saunas delivers a wood-fired, Western Red Cedar sauna to backyards, cabins and retreats across the West Kootenays, from Rossland and Trail to Castlegar, Nelson and Christina Lake. Pixel Mountain Creative designed and built a website that captures the calm of the sauna ritual, explains how a rental works in a few simple steps, and lets customers check availability and book without leaving the page.",
-		cover: {
-			src: "/assets/images/blogs/ophir-saunas-hero.jpg",
-			alt: "The Ophir Saunas home page on a laptop and phone, on a pattern of their logo",
-			width: 1600,
-			height: 1200
-		},
-		preview: {
-			src: "/assets/images/blogs/ophir-saunas-card.jpg",
-			alt: "",
-			width: 900,
-			height: 1200
-		},
+		cover: localImg(
+			"images/blogs/ophir-saunas-hero",
+			"The Ophir Saunas home page on a laptop and phone, on a pattern of their logo",
+			1600,
+			1200
+		),
+		preview: localImg("images/blogs/ophir-saunas-card", "", 900, 1200),
 		clips: [
 			clip(
 				"ophir-saunas/desktop-how-it-works",
@@ -110,19 +105,14 @@ export const websites: WebsiteProject[] = [
 			"A full redesign of a contemporary artist's online store, with her portfolio and shop in one place.",
 		intro:
 			"Morgan Bialkowski is a contemporary artist in Rossland who paints the region's landscapes and wildlife in vibrant acrylics. We fully redesigned her existing online store, so one website is now both her portfolio and her shop.",
-		cover: {
-			src: "/assets/images/blogs/bialkowski-gallery-hero.jpg",
-			alt: "Bialkowski Gallery website shown on a laptop",
-			width: 1199,
-			height: 900
-		},
+		cover: localImg(
+			"images/blogs/bialkowski-gallery-hero",
+			"Bialkowski Gallery website shown on a laptop",
+			1199,
+			900
+		),
 		spread: "large",
-		preview: {
-			src: "/assets/images/blogs/bialkowski-gallery-card.jpg",
-			alt: "",
-			width: 899,
-			height: 1200
-		},
+		preview: localImg("images/blogs/bialkowski-gallery-card", "", 899, 1200),
 		clips: [
 			clip(
 				"bialkowski-gallery/desktop-product-hover",
@@ -205,18 +195,13 @@ export const websites: WebsiteProject[] = [
 			"A website for one of Rossland's most popular venues, built to show off its menu and events.",
 		intro:
 			"Jonny and Tyler have quickly turned B&T's Hard Knock Cafe into one of the most popular venues in Rossland, serving up food, music and great times. We built them a website that matches the cafe's character and shows off its menu and events.",
-		cover: {
-			src: "/assets/images/blogs/hard-knock-cafe-hero.jpg",
-			alt: "B&T's Hard Knock Cafe website shown on a laptop",
-			width: 1200,
-			height: 900
-		},
-		preview: {
-			src: "/assets/images/blogs/hard-knock-cafe-card.jpg",
-			alt: "",
-			width: 900,
-			height: 1200
-		},
+		cover: localImg(
+			"images/blogs/hard-knock-cafe-hero",
+			"B&T's Hard Knock Cafe website shown on a laptop",
+			1200,
+			900
+		),
+		preview: localImg("images/blogs/hard-knock-cafe-card", "", 900, 1200),
 		clips: [
 			clip(
 				"hard-knock-cafe/desktop-hero-carousel",
@@ -294,20 +279,15 @@ export const websites: WebsiteProject[] = [
 			"A fast, lightweight landing page for an osteopathy practice, connected to its existing JaneApp booking system.",
 		intro:
 			"For this osteopathy business in Rossland, BC, we built a landing page that connects to the client's existing booking system, JaneApp. The animations and interactivity are written in vanilla CSS and JavaScript, which keeps the site lightweight and fast.",
-		cover: {
-			src: "/assets/images/blogs/rooted-in-motion-hero.jpg",
-			alt: "Rooted In Motion website shown on a laptop",
-			width: 1200,
-			height: 900
-		},
+		cover: localImg(
+			"images/blogs/rooted-in-motion-hero",
+			"Rooted In Motion website shown on a laptop",
+			1200,
+			900
+		),
 		spread: "wide",
 		wideCover: rootedInMotionLaptop,
-		preview: {
-			src: "/assets/images/blogs/rooted-in-motion-card.jpg",
-			alt: "",
-			width: 900,
-			height: 1200
-		},
+		preview: localImg("images/blogs/rooted-in-motion-card", "", 900, 1200),
 		clips: [
 			clip(
 				"rooted-in-motion/desktop-services-modal",
@@ -384,18 +364,13 @@ export const websites: WebsiteProject[] = [
 			"A personal logbook of favourite locations, built with SvelteKit and Firebase to showcase authentication, database integration and API usage.",
 		intro:
 			"Secret Spots is a web app built with SvelteKit and Firebase that lets users keep a personal logbook of their favourite locations on a map, and record notes from each visit. The Pixel Mountain team built it to showcase the more advanced features available for client projects, such as user authentication, database integration and API usage.",
-		cover: {
-			src: "/assets/images/blogs/secret-spots-hero.jpg",
-			alt: "Secret Spots web app shown on a laptop",
-			width: 1200,
-			height: 900
-		},
-		preview: {
-			src: "/assets/images/blogs/secret-spots-card.jpg",
-			alt: "",
-			width: 900,
-			height: 1200
-		},
+		cover: localImg(
+			"images/blogs/secret-spots-hero",
+			"Secret Spots web app shown on a laptop",
+			1200,
+			900
+		),
+		preview: localImg("images/blogs/secret-spots-card", "", 900, 1200),
 		clips: [
 			clip(
 				"secret-spots/desktop-register",
@@ -407,12 +382,12 @@ export const websites: WebsiteProject[] = [
 		blocks: [
 			{
 				layout: "full",
-				item: {
-					src: "/assets/images/blogs/secret-spots-hero.jpg",
-					alt: "The Secret Spots map on a laptop and phone",
-					width: 1200,
-					height: 900
-				}
+				item: localImg(
+					"images/blogs/secret-spots-hero",
+					"The Secret Spots map on a laptop and phone",
+					1200,
+					900
+				)
 			},
 			{
 				layout: "note",
