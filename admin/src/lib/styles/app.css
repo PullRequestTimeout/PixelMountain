@@ -1,0 +1,325 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-svelte/tailwind.css";
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/* Tokens and utilities below are copied from the public site's src/app.css; keep them in step.
+   One rename: its --accent is --brand here, because shadcn uses --accent for hover backgrounds. */
+
+@font-face {
+	font-family: "Josefin Sans";
+	font-weight: 700;
+	src: url("/fonts/JosefinSans-Bold.woff2") format("woff2");
+	font-display: swap;
+}
+
+/* Tokens ------------------------------------------------------------------------ */
+
+:root {
+	/* Brand */
+	--brand: #0070d5;
+	--brand-deep: #005cb2;
+
+	/* Fonts: Josefin Sans only for the logo and one display moment per page */
+	--system-font:
+		-apple-system, BlinkMacSystemFont, avenir next, avenir, segoe ui, helvetica neue, helvetica,
+		Cantarell, Ubuntu, roboto, noto, arial, sans-serif;
+	--display-font: "Josefin Sans", sans-serif;
+
+	/* Motion */
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+
+	/* Layout */
+	--gutter: 28px;
+	--container-narrow: 1136px;
+}
+
+:root,
+[data-theme="dark"] {
+	--bg: #111111;
+	--bg-2: #151515;
+	--surface: #1c1c1c;
+	--line: #313131;
+	/* At least 3:1 against --bg: input borders, control outlines and inactive indicators.
+	   --line is for decorative dividers only */
+	--line-strong: #767676;
+	--ink: #ffffff;
+	--ink-2: #dddddd;
+	--mute: #9a9a9a;
+	--link: #5aa9ff;
+	color-scheme: dark;
+}
+
+[data-theme="light"] {
+	--bg: #f2f1ed;
+	--bg-2: #eae9e4;
+	--surface: #e2e1db;
+	--line: #cdccc6;
+	--line-strong: #858480;
+	--ink: #111111;
+	--ink-2: #313131;
+	--mute: #5b5b5b;
+	--link: #005cb2;
+	color-scheme: light;
+}
+
+@media (max-width: 720px) {
+	:root {
+		--gutter: 16px;
+	}
+}
+
+@media (min-width: 1024px) {
+	:root {
+		--gutter: 56px;
+	}
+}
+
+@layer components {
+	/* Layout and type utilities ---------------------------------------------------- */
+
+	/* Full width with the same gutter as the nav, so content lines up with it */
+	.wrap {
+		width: 100%;
+		margin-inline: auto;
+		padding-inline: var(--gutter);
+	}
+
+	/* Small uppercase labels and meta: set apart by size, weight and tracking rather than a second typeface.
+   Tabular figures keep counters and numbering from jittering. */
+	.label {
+		font-family: var(--system-font);
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 1.4;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.mute {
+		color: var(--mute);
+	}
+
+	.page-title {
+		font-size: clamp(44px, 6vw, 88px);
+		letter-spacing: -0.05em;
+		line-height: 0.95;
+	}
+
+	.section-display {
+		font-size: clamp(36px, 5vw, 72px);
+		letter-spacing: -0.04em;
+		line-height: 1;
+	}
+
+	.h2 {
+		font-size: clamp(32px, 3.6vw, 52px);
+		letter-spacing: -0.04em;
+		line-height: 1.02;
+	}
+
+	.lede {
+		font-size: clamp(20px, 1.8vw, 26px);
+		letter-spacing: -0.015em;
+		line-height: 1.35;
+	}
+
+	.visually-hidden {
+		position: absolute !important;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	[data-theme="light"] .only-dark,
+	[data-theme="dark"] .only-light {
+		display: none !important;
+	}
+
+	/* Controls --------------------------------------------------------------------- */
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 48px;
+		padding: 0 22px;
+		border-radius: 4px;
+		background: var(--brand);
+		color: #fff;
+		font-weight: 500;
+		transition: background-color 0.3s var(--ease-out);
+	}
+
+	/* Outlined, for the second of two actions */
+	.btn--line {
+		background: transparent;
+		color: var(--ink);
+		box-shadow: inset 0 0 0 1px var(--line-strong);
+	}
+
+	.btn svg {
+		transition: transform 0.5s var(--ease-out);
+	}
+
+	.lnk {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 6px 0;
+		font-weight: 500;
+		border-bottom: 1px solid var(--line);
+		transition: border-color 0.3s;
+	}
+
+	@media (hover: hover) {
+		.btn:hover {
+			background: var(--brand-deep);
+		}
+
+		.btn--line:hover {
+			background: var(--surface);
+			box-shadow: inset 0 0 0 1px var(--ink);
+		}
+
+		.btn:hover svg {
+			transform: translateX(4px);
+		}
+
+		.lnk:hover {
+			border-color: var(--ink);
+		}
+	}
+}
+
+/* shadcn-svelte reads these names, so its components take on the site's look ------------ */
+
+:root,
+[data-theme] {
+	--background: var(--bg);
+	--foreground: var(--ink);
+	--card: var(--bg-2);
+	--card-foreground: var(--ink);
+	--popover: var(--surface);
+	--popover-foreground: var(--ink);
+	--primary: var(--brand);
+	--primary-foreground: #ffffff;
+	--secondary: var(--surface);
+	--secondary-foreground: var(--ink);
+	--muted: var(--surface);
+	--muted-foreground: var(--mute);
+	--accent: var(--surface);
+	--accent-foreground: var(--ink);
+	--destructive: #e5484d;
+	--border: var(--line);
+	--input: var(--line-strong);
+	--ring: var(--link);
+	--radius: 4px;
+}
+
+@theme inline {
+	--font-sans: var(--system-font);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--radius-sm: 2px;
+	--radius-md: 4px;
+	--radius-lg: 4px;
+	--radius-xl: 6px;
+}
+
+@layer base {
+	* {
+		border-color: var(--line);
+	}
+
+	html {
+		background-color: var(--bg);
+		color: var(--ink);
+	}
+
+	body {
+		font-family: var(--system-font);
+		line-height: 1.5;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	h1,
+	h2,
+	h3 {
+		font-weight: 500;
+		line-height: 1.1;
+		letter-spacing: -0.03em;
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--link);
+		outline-offset: 3px;
+	}
+}
+
+/* Underlined fields, as in the public site's contact panel */
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.field :is(input, textarea, select) {
+	min-height: 44px;
+	padding: 8px 0;
+	font-size: 17px;
+	color: var(--ink);
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var(--line-strong);
+	border-radius: 0;
+	transition: border-color 0.3s;
+}
+
+.field :is(input, textarea, select):focus {
+	border-color: var(--brand);
+	outline: none;
+	box-shadow: 0 1px 0 0 var(--brand);
+}
+
+.field [aria-invalid="true"] {
+	border-color: #e5484d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

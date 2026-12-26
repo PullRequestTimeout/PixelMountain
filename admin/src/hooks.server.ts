@@ -1,0 +1,23 @@
+import type { Handle } from "@sveltejs/kit/hooks";
+
+// The Content Security Policy is set in vite.config.ts, because SvelteKit adds its nonces there
+const headers = {
+	"Strict-Transport-Security": "max-age=31536000",
+	"X-Content-Type-Options": "nosniff",
+	"X-Frame-Options": "DENY",
+	"X-Robots-Tag": "noindex, nofollow",
+	// Client form links carry a secret in the address, so other sites must never see it. Not "no-referrer":
+	// that blanks the origin on plain form posts, which SvelteKit then rejects as forged
+	"Referrer-Policy": "same-origin",
+	"Cross-Origin-Opener-Policy": "same-origin",
+	// The microphone is for voice notes on client forms
+	"Permissions-Policy": "camera=(), geolocation=(), payment=(), microphone=(self)",
+	// Pages hold client details, so nothing should be cached
+	"Cache-Control": "private, no-store"
+};
+
+export const handle: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+	return response;
+};
