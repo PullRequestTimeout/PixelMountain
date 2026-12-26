@@ -30,3 +30,6 @@ script.tagged-events.js
 
 # Original photos waiting to be picked for the site
 /photo-selects/
+
+# Device images, logos and script used to build the website mockups
+/mockup-sources/
