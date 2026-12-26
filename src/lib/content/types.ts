@@ -66,8 +66,8 @@ export type PhotoItem = Img & {
 	title: string;
 	year?: string;
 	featuredOnHome?: boolean;
-	// Shown in the moving strip on the About page
-	aboutStrip?: boolean;
+	// Position in the moving strip on the About page, which loops; leave out to keep it off the strip
+	aboutStrip?: number;
 };
 
 export type InUse = { project: string; blurb: string; image: Img };

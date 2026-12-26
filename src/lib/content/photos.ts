@@ -29,7 +29,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Kelly & Alisa Wedding",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 1
 	},
 	{
 		...local(
@@ -76,7 +77,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Kelly & Alisa Wedding",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 8
 	},
 	{
 		...local(
@@ -100,7 +102,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Blizzard Festival",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 7
 	},
 	{
 		...local(
@@ -123,7 +126,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Tiny Lights",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 2
 	},
 	{
 		...local("tiny-lights-fiddle", "A fiddle player singing into a microphone", 1280, 1600),
@@ -164,16 +168,14 @@ export const photos: PhotoItem[] = [
 		),
 		offer: "events-weddings",
 		title: "Joe & Jana Wedding",
-		year: "2024",
-		aboutStrip: true
+		year: "2024"
 	},
 	{
 		...local("joe-jana-rings", "Joe and Jana exchanging rings", 1827, 1370),
 		offer: "events-weddings",
 		title: "Joe & Jana Wedding",
 		year: "2024",
-		featuredOnHome: true,
-		aboutStrip: true
+		featuredOnHome: true
 	},
 	{
 		...local(
@@ -218,8 +220,7 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Rossland Winter Carnival",
 		year: "2025",
-		featuredOnHome: true,
-		aboutStrip: true
+		featuredOnHome: true
 	},
 	{
 		...local(
@@ -231,7 +232,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Rossland Winter Carnival",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 12
 	},
 	{
 		...local(
@@ -261,7 +263,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Christina Lake Funduro",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 5
 	},
 	{
 		...local(
@@ -281,8 +284,7 @@ export const photos: PhotoItem[] = [
 		alt: "Dirt bike riders racing off the start line",
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
-		year: "2023",
-		aboutStrip: true
+		year: "2023"
 	},
 	{
 		src: "/assets/images/gallery/11.jpg",
@@ -291,8 +293,7 @@ export const photos: PhotoItem[] = [
 		alt: "Dirt bike riders climbing a rocky forest trail",
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
-		year: "2023",
-		aboutStrip: true
+		year: "2023"
 	},
 	{
 		...local(
@@ -304,7 +305,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Kelly & Alisa Wedding",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 6
 	},
 	{
 		...local(
@@ -316,7 +318,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Tiny Lights",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 4
 	},
 	{
 		...local(
@@ -346,7 +349,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Tiny Lights",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 9
 	},
 	{
 		...local(
@@ -358,7 +362,8 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "Blizzard Festival",
 		year: "2026",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 11
 	},
 	{
 		src: "/assets/images/gallery/17.jpg",
@@ -367,8 +372,7 @@ export const photos: PhotoItem[] = [
 		alt: "Two dirt bike riders racing through the forest",
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
-		year: "2023",
-		aboutStrip: true
+		year: "2023"
 	},
 	{
 		src: "/assets/images/gallery/68.jpg",
@@ -378,8 +382,7 @@ export const photos: PhotoItem[] = [
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023",
-		featuredOnHome: true,
-		aboutStrip: true
+		featuredOnHome: true
 	},
 	{
 		src: "/assets/images/blogs/treehugger-hare-scramble-card.jpg",
@@ -388,8 +391,7 @@ export const photos: PhotoItem[] = [
 		alt: "A dirt bike rider between dark tree trunks",
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
-		year: "2023",
-		aboutStrip: true
+		year: "2023"
 	},
 	{
 		...local(
@@ -425,7 +427,8 @@ export const photos: PhotoItem[] = [
 		),
 		offer: "websites",
 		title: "Ophir Saunas",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 3
 	},
 	{
 		...local("ophir-saunas-stove", "Water being ladled onto hot sauna stones", 1280, 1600),
@@ -449,7 +452,8 @@ export const photos: PhotoItem[] = [
 		),
 		offer: "websites",
 		title: "Ophir Saunas",
-		featuredOnHome: true
+		featuredOnHome: true,
+		aboutStrip: 10
 	},
 	{
 		src: "/assets/images/gallery/64.jpg",

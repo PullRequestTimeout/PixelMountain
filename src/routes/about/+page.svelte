@@ -7,6 +7,7 @@
 	// Photo strip: catalogue images at varying heights
 	const strip = photos
 		.filter((p) => p.aboutStrip)
+		.sort((a, b) => a.aboutStrip! - b.aboutStrip!)
 		.map((p, i) => ({ ...p, h: [300, 340, 280, 320][i % 4] }));
 	let stripPaused = $state(false);
 
@@ -271,7 +272,7 @@
 		align-items: flex-end;
 		gap: 16px;
 		width: max-content;
-		animation: strip 95s linear infinite;
+		animation: strip 165s linear infinite;
 	}
 
 	.strip__track:hover,
