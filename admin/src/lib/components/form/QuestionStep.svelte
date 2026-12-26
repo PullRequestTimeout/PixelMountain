@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatPhone } from "#lib/phone.ts";
 	import { onMount, untrack } from "svelte";
 	import { EMAIL, isAnswered } from "#lib/forms/answers.ts";
 	import type { Answer, AnswerValue, FormHost, Question } from "#lib/forms/types.ts";
@@ -57,7 +58,11 @@
 
 	function pass(event: SubmitEvent) {
 		event.preventDefault();
-		const to = { name: person.name.trim(), phone: person.phone.trim(), email: person.email.trim() };
+		const to = {
+			name: person.name.trim(),
+			phone: formatPhone(person.phone),
+			email: person.email.trim()
+		};
 		if (!to.name) problem = "Please add their name.";
 		else if (!to.phone && !to.email) problem = "Please add a phone number or an email.";
 		else if (to.email && !EMAIL.test(to.email)) problem = "That email doesn't look right.";
@@ -84,6 +89,7 @@
 					id="p-phone"
 					type="tel"
 					bind:value={person.phone}
+					onchange={() => (person.phone = formatPhone(person.phone))}
 					maxlength="40"
 					autocomplete="off"
 				/>

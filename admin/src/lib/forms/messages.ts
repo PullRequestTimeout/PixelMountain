@@ -1,3 +1,5 @@
+import { dialable } from "#lib/phone.ts";
+
 // Everything clients are sent: one request, one link, no lists. The tests hold these to the word limit
 
 type Message = { name: string; count: number; url: string };
@@ -26,4 +28,4 @@ export const reminder = ({ name, count, url }: Message) => ({
 
 // Opens Jacob's own Messages app with the text filled in
 export const textLink = (phone: string, message: { body: string; url: string }) =>
-	`sms:${phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(`${message.body} ${message.url}`)}`;
+	`sms:${dialable(phone)}?&body=${encodeURIComponent(`${message.body} ${message.url}`)}`;

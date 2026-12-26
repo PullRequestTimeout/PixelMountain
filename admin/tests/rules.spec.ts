@@ -138,6 +138,8 @@ describe("client forms stay easy", () => {
 
 	it("builds a text with the link in it", () => {
 		const link = textLink("(250) 555-0100", { body: "Hi & hello", url: "https://example.com/f/x" });
-		expect(link).toBe("sms:2505550100?&body=Hi%20%26%20hello%20https%3A%2F%2Fexample.com%2Ff%2Fx");
+		expect(link).toBe(
+			"sms:+12505550100?&body=Hi%20%26%20hello%20https%3A%2F%2Fexample.com%2Ff%2Fx"
+		);
 	});
 });

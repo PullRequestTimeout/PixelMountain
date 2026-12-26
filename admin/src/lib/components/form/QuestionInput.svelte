@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fileProblem } from "#lib/forms/answers.ts";
 	import type { AnswerValue, FormHost, Question, StoredFile } from "#lib/forms/types.ts";
+	import { formatPhone } from "#lib/phone.ts";
 	import VoiceNote from "./VoiceNote.svelte";
 
 	interface Props {
@@ -106,7 +107,7 @@
 			{#each known as field (field.id)}
 				<div>
 					<dt class="mute">{field.label}</dt>
-					<dd>{details[field.id]}</dd>
+					<dd>{field.input === "tel" ? formatPhone(details[field.id]) : details[field.id]}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -122,6 +123,10 @@
 						maxlength="300"
 						value={details[field.id] ?? ""}
 						oninput={(e) => (value = { ...details, [field.id]: e.currentTarget.value })}
+						onchange={(e) => {
+							if (field.input === "tel")
+								value = { ...details, [field.id]: formatPhone(e.currentTarget.value) };
+						}}
 					/>
 				</div>
 			{/each}
