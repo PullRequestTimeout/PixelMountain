@@ -450,6 +450,8 @@
 	}
 
 	.lane__in {
+		/* Contains the first tile's margin, so offsetTop is right when centring a focused tile */
+		display: flow-root;
 		animation: lane-in 1.8s var(--ease-out) both;
 		animation-delay: calc(0.1s + var(--delay));
 	}
