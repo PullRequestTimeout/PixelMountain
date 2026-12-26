@@ -17,7 +17,7 @@ export const services = [
 	{
 		title: "Multimedia services",
 		body: "Wedding and event photography, plus photo, video and graphics for your website, social media and promotion.",
-		image: "/assets/images/gallery/24.jpg"
+		image: "/assets/images/photos/kelly-alisa-recessional-640.jpg"
 	}
 ];
 

@@ -153,7 +153,7 @@
 							{/if}
 							<dl>
 								<dt class="mute">Recent</dt>
-								<dd>TreeHugger Hare Scramble · 2023<br />Joe & Jana · 2024</dd>
+								<dd>Kelly & Alisa Wedding · 2026<br />Tiny Lights · 2026</dd>
 								<dt class="mute">Where</dt>
 								<dd>West Kootenays, British Columbia</dd>
 							</dl>

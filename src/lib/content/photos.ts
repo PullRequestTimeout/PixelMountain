@@ -1,241 +1,515 @@
-import type { InUse, PhotoItem, PhotoOffer } from "./types";
+import type { Img, InUse, PhotoItem, PhotoOffer } from "./types";
 import { cloudinaryImg } from "./media";
 
-// Placeholder selection from the old /gallery until the client catalogue arrives.
-// Titles, years and alt text all need confirming.
-const gallery = (
-	n: number,
-	width: number,
-	height: number,
-	offer: PhotoOffer,
-	title: string,
-	alt: string,
-	extra: Partial<PhotoItem> = {}
-): PhotoItem => ({
-	src: `/assets/images/gallery/${n}.jpg`,
-	width,
-	height,
-	offer,
-	title,
-	alt,
-	order: 0,
-	...extra
-});
+// A photo in static/assets/images/photos, saved at 640 and 1280px wide, plus its full width (up to
+// 2000px) when it's landscape. Width and height are those of the largest file.
+function local(name: string, alt: string, width: number, height: number): Img {
+	const url = (w: number) => `/assets/images/photos/${name}-${w}.jpg`;
+	const widths = [...new Set([640, 1280, width])];
+	return {
+		src: url(1280),
+		srcset: widths.map((w) => `${url(w)} ${w}w`).join(", "),
+		alt,
+		width,
+		height
+	};
+}
 
-const items: PhotoItem[] = [
-	// 01 Weddings & events
+// Chosen by Jacob. The order sets the layout of the Photography page, where each offer's first photo
+// is also its cover: one landscape across the full width, then two rows of two, and so on.
+export const photos: PhotoItem[] = [
+	// Weddings & events
 	{
-		...cloudinaryImg(
-			"v1729124922/DSC05092-2_ceby2b.jpg",
-			"Joe and Jana's elopement at Chemo Cabin above Rossland",
-			1500,
-			1000
+		...local(
+			"kelly-alisa-recessional",
+			"Kelly and Alisa walking back up the aisle as their guests applaud",
+			2000,
+			1396
 		),
 		offer: "events-weddings",
-		title: "Joe & Jana",
-		year: "2024",
-		order: 0,
+		title: "Kelly & Alisa Wedding",
+		year: "2026",
 		featuredOnHome: true
 	},
-	gallery(
-		7,
-		1000,
-		666,
-		"events-weddings",
-		"TreeHugger Hare Scramble",
-		"Riders lined up at the start of an off-road motorcycle race",
-		{ year: "2023", featuredOnHome: true }
-	),
-	gallery(
-		17,
-		1000,
-		666,
-		"events-weddings",
-		"TreeHugger Hare Scramble",
-		"Two dirt bike riders racing through the forest",
-		{ year: "2023" }
-	),
 	{
-		src: "/assets/images/blogs/joe-and-jana-wedding-card.jpg",
-		alt: "Joe and Jana together in the mountains above Rossland",
-		width: 563,
-		height: 750,
+		...local(
+			"kelly-alisa-veil",
+			"The bride smiling in a mirror as her veil is put in place",
+			1280,
+			1849
+		),
 		offer: "events-weddings",
-		title: "Joe & Jana",
-		year: "2024",
-		order: 0
+		title: "Kelly & Alisa Wedding",
+		year: "2026",
+		featuredOnHome: true
 	},
-	gallery(
-		11,
-		749,
-		1000,
-		"events-weddings",
-		"TreeHugger Hare Scramble",
-		"Dirt bike riders climbing a rocky forest trail",
-		{ year: "2023" }
-	),
-	gallery(
-		61,
-		750,
-		1000,
-		"events-weddings",
-		"Rail jam",
-		"A snowboarder riding a rail in front of a crowd",
-		{ featuredOnHome: true }
-	),
+	{
+		...local(
+			"kelly-alisa-portrait",
+			"Kelly and Alisa embracing in the forest, her lace train spread across the ground",
+			1280,
+			1707
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026"
+	},
+	{
+		...local(
+			"kelly-alisa-ceremony",
+			"Kelly and Alisa holding hands in front of their officiant",
+			2000,
+			1600
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"kelly-alisa-guests",
+			"Kelly and Alisa standing still while guests blur past them",
+			1280,
+			1600
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"blizzard-festival-band",
+			"A band playing to a full hall, seen from behind the drummer",
+			2000,
+			1333
+		),
+		offer: "events-weddings",
+		title: "Blizzard Festival",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"blizzard-festival-red-jacket",
+			"A guitarist in a red jacket facing the crowd from the stage",
+			1280,
+			1707
+		),
+		offer: "events-weddings",
+		title: "Blizzard Festival",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"blizzard-festival-banjo",
+			"A barefoot musician singing and playing the banjo",
+			1280,
+			1600
+		),
+		offer: "events-weddings",
+		title: "Blizzard Festival",
+		year: "2026"
+	},
+	{
+		...local(
+			"tiny-lights-duo",
+			"A guitar and banjo duo playing to a clapping crowd in a sunlit room",
+			2000,
+			1468
+		),
+		offer: "events-weddings",
+		title: "Tiny Lights",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local("tiny-lights-fiddle", "A fiddle player singing into a microphone", 1280, 1600),
+		offer: "events-weddings",
+		title: "Tiny Lights",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"joe-jana-cabin",
+			"Joe and Jana on the steps of Chimo Cabin, with mountains behind",
+			2000,
+			1520
+		),
+		offer: "events-weddings",
+		title: "Joe & Jana Wedding",
+		year: "2024"
+	},
+	{
+		...local(
+			"joe-jana-kiss",
+			"Joe and Jana kissing in the forest at sunset, with an autumn bouquet",
+			1280,
+			1707
+		),
+		offer: "events-weddings",
+		title: "Joe & Jana Wedding",
+		year: "2024",
+		featuredOnHome: true
+	},
 	{
 		...cloudinaryImg(
 			"v1729125067/DSC05572_btk3bq.jpg",
-			"Joe and Jana with family at their ceremony",
+			"Joe and Jana kicking up their boots on a forest trail",
 			1500,
-			1000
+			2000
 		),
 		offer: "events-weddings",
-		title: "Joe & Jana",
+		title: "Joe & Jana Wedding",
 		year: "2024",
-		order: 0
+		aboutStrip: true
 	},
-	gallery(
-		68,
-		750,
-		1000,
-		"events-weddings",
-		"TreeHugger Hare Scramble",
-		"A rider in blue powering a dirt bike out of a muddy corner",
-		{ year: "2023", featuredOnHome: true }
-	),
+	{
+		...local("joe-jana-rings", "Joe and Jana exchanging rings", 1827, 1370),
+		offer: "events-weddings",
+		title: "Joe & Jana Wedding",
+		year: "2024",
+		featuredOnHome: true,
+		aboutStrip: true
+	},
+	{
+		...local(
+			"kelly-alisa-bridesmaids",
+			"The bride laughing with her bridesmaids, all holding bouquets",
+			2000,
+			1155
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026"
+	},
+	{
+		...local(
+			"winter-carnival-crowd",
+			"Crowds and tents around a snow jump in downtown Rossland",
+			2000,
+			1333
+		),
+		offer: "events-weddings",
+		title: "Rossland Winter Carnival",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"winter-carnival-rail",
+			"A snowboarder sliding a rail in front of a church and a crowd",
+			1280,
+			1600
+		),
+		offer: "events-weddings",
+		title: "Rossland Winter Carnival",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		src: "/assets/images/gallery/61.jpg",
+		width: 750,
+		height: 1000,
+		alt: "A snowboarder riding a rail in front of a crowd",
+		offer: "events-weddings",
+		title: "Rossland Winter Carnival",
+		year: "2025",
+		featuredOnHome: true,
+		aboutStrip: true
+	},
+	{
+		...local(
+			"winter-carnival-skier",
+			"A skier waiting to drop in to a jump lined with spectators",
+			2000,
+			1333
+		),
+		offer: "events-weddings",
+		title: "Rossland Winter Carnival",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"huckenberry-jam-jump",
+			"A mountain biker in the air above a dirt jump, with forest behind",
+			1280,
+			1920
+		),
+		offer: "events-weddings",
+		title: "Huckenberry Jam",
+		year: "2022"
+	},
+	{
+		...local("funduro-corner", "A mountain biker blurring past on a forest trail", 2000, 1333),
+		offer: "events-weddings",
+		title: "Christina Lake Funduro",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"funduro-jump",
+			"A mountain biker jumping off a wooden ramp in a dark forest",
+			1280,
+			1600
+		),
+		offer: "events-weddings",
+		title: "Christina Lake Funduro",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"funduro-trail",
+			"A mountain biker riding down a leaf-covered forest trail",
+			1280,
+			1707
+		),
+		offer: "events-weddings",
+		title: "Christina Lake Funduro",
+		year: "2026"
+	},
 	{
 		src: "/assets/images/blogs/treehugger-hare-scramble-hero.jpg",
-		alt: "A rider racing at the TreeHugger Hare Scramble",
 		width: 979,
 		height: 652,
+		alt: "Dirt bike riders racing off the start line",
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023",
-		order: 0
+		aboutStrip: true
 	},
 	{
-		src: "/assets/images/blogs/joe-and-jana-wedding-hero.jpg",
-		alt: "Joe and Jana's ceremony in the mountains above Rossland",
-		width: 1200,
-		height: 800,
+		src: "/assets/images/gallery/11.jpg",
+		width: 749,
+		height: 1000,
+		alt: "Dirt bike riders climbing a rocky forest trail",
 		offer: "events-weddings",
-		title: "Joe & Jana",
-		year: "2024",
-		order: 0
+		title: "TreeHugger Hare Scramble",
+		year: "2023",
+		aboutStrip: true
+	},
+	{
+		...local(
+			"kelly-alisa-forest",
+			"Kelly and Alisa in a patch of sunlight between tall trees",
+			2000,
+			1333
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"tiny-lights-stage",
+			"Two musicians on a stage draped in fabric and lit in orange",
+			1280,
+			1600
+		),
+		offer: "events-weddings",
+		title: "Tiny Lights",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"tiny-lights-workshop",
+			"Children making collages with an instructor at a festival workshop",
+			1280,
+			1707
+		),
+		offer: "events-weddings",
+		title: "Tiny Lights",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"tiny-lights-circle",
+			"People sitting in a circle on cushions, listening to a speaker",
+			2000,
+			1333
+		),
+		offer: "events-weddings",
+		title: "Tiny Lights",
+		year: "2026"
+	},
+	{
+		...local("tiny-lights-night", "A silhouetted crowd watching a brightly lit stage", 2000, 1500),
+		offer: "events-weddings",
+		title: "Tiny Lights",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"blizzard-festival-bow",
+			"A band posing on stage with the crowd behind them",
+			2000,
+			1333
+		),
+		offer: "events-weddings",
+		title: "Blizzard Festival",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		src: "/assets/images/gallery/17.jpg",
+		width: 1000,
+		height: 666,
+		alt: "Two dirt bike riders racing through the forest",
+		offer: "events-weddings",
+		title: "TreeHugger Hare Scramble",
+		year: "2023",
+		aboutStrip: true
+	},
+	{
+		src: "/assets/images/gallery/68.jpg",
+		width: 750,
+		height: 1000,
+		alt: "A rider in blue powering a dirt bike around a corner",
+		offer: "events-weddings",
+		title: "TreeHugger Hare Scramble",
+		year: "2023",
+		featuredOnHome: true,
+		aboutStrip: true
 	},
 	{
 		src: "/assets/images/blogs/treehugger-hare-scramble-card.jpg",
-		alt: "A dirt bike rider on the TreeHugger Hare Scramble course",
 		width: 667,
 		height: 889,
+		alt: "A dirt bike rider between dark tree trunks",
 		offer: "events-weddings",
 		title: "TreeHugger Hare Scramble",
 		year: "2023",
-		order: 0
+		aboutStrip: true
+	},
+	{
+		...local(
+			"kelly-alisa-walk",
+			"Kelly and Alisa walking away together through the forest",
+			2000,
+			1500
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"kelly-alisa-candles",
+			"Kelly and Alisa at their candlelit table after dark",
+			2000,
+			1444
+		),
+		offer: "events-weddings",
+		title: "Kelly & Alisa Wedding",
+		year: "2026"
 	},
 
-	// 02 Website photography
-	gallery(
-		24,
-		658,
-		1000,
-		"websites",
-		"Mountain biking",
-		"A mountain biker in the air between forest trees",
-		{ featuredOnHome: true }
-	),
-	gallery(53, 1000, 666, "websites", "Alpine lake", "A still alpine lake below snow-capped peaks", {
-		featuredOnHome: true
-	}),
-	gallery(67, 1000, 750, "websites", "Powder skiing", "A skier in red spraying powder snow", {
-		featuredOnHome: true
-	}),
-	gallery(
-		31,
-		750,
-		1000,
-		"websites",
-		"Mountain biking",
-		"A mountain biker jumping against a blue sky",
-		{ featuredOnHome: true }
-	),
-	gallery(
-		2,
-		799,
-		1000,
-		"websites",
-		"Autumn larches",
-		"Golden larches on a ridge with mountains behind",
-		{ featuredOnHome: true }
-	),
-	gallery(
-		64,
-		746,
-		1000,
-		"websites",
-		"Snowboarding",
-		"A snowboarder launching off a snow-covered tree",
-		{ featuredOnHome: true }
-	),
-	gallery(
-		62,
-		1000,
-		749,
-		"websites",
-		"Mountain railway",
-		"A freight train winding below snowy peaks",
-		{ featuredOnHome: true }
-	),
-	gallery(
-		13,
-		666,
-		1000,
-		"websites",
-		"Mountain biking",
-		"A mountain biker dropping into a forest trail"
-	),
-	gallery(55, 1000, 750, "websites", "Alpine meadow", "Mountains reflected in an alpine tarn"),
-	gallery(74, 1000, 666, "websites", "Ski touring", "A skier carving through fresh snow", {
-		featuredOnHome: true
-	}),
-	gallery(82, 799, 1000, "websites", "Fall colours", "An alpine lake surrounded by fall colours", {
-		featuredOnHome: true
-	}),
+	// Website photography
 	{
-		src: "/assets/images/rossland.jpg",
-		alt: "Rossland from above",
-		width: 1920,
-		height: 1080,
+		...local(
+			"ophir-saunas-river",
+			"A mobile sauna on a bend in the river, seen from above",
+			2000,
+			1500
+		),
 		offer: "websites",
-		title: "Rossland",
-		order: 0,
+		title: "Ophir Saunas",
 		featuredOnHome: true
+	},
+	{
+		...local("ophir-saunas-stove", "Water being ladled onto hot sauna stones", 1280, 1600),
+		offer: "websites",
+		title: "Ophir Saunas"
 	},
 	{
 		src: "/assets/images/DSC09910.jpg",
-		alt: "Jacob snowboarding",
 		width: 1290,
 		height: 1720,
+		alt: "Jacob snowboarding through powder",
 		offer: "websites",
-		title: "Snowboarding",
-		order: 0
+		title: "Red Mountain Resort"
 	},
 	{
-		src: "/assets/images/DSC02102.jpg",
-		alt: "Old Glory mountain",
-		width: 3576,
-		height: 4768,
+		...local(
+			"ophir-saunas-inside",
+			"Three friends with drinks inside a sauna, with the river outside the door",
+			2000,
+			1333
+		),
 		offer: "websites",
-		title: "Old Glory",
-		order: 0
+		title: "Ophir Saunas",
+		featuredOnHome: true
 	},
-	gallery(45, 800, 1000, "websites", "Alpine lake", "Snowy peaks above a turquoise lake"),
-	gallery(81, 1000, 666, "websites", "Backcountry", "A snowboarder riding between snowy trees")
+	{
+		src: "/assets/images/gallery/64.jpg",
+		width: 746,
+		height: 1000,
+		alt: "A snowboarder jumping past snow-covered trees under a blue sky",
+		offer: "websites",
+		title: "Red Mountain Resort",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"hard-knock-cafe-band",
+			"A band playing to a full room at the Hard Knock Cafe",
+			2000,
+			1333
+		),
+		offer: "websites",
+		title: "B&T's Hard Knock Cafe"
+	},
+	{
+		src: "/assets/images/gallery/67.jpg",
+		width: 1000,
+		height: 750,
+		alt: "A skier in red spraying powder snow",
+		offer: "websites",
+		title: "Red Mountain Resort",
+		featuredOnHome: true
+	},
+	{
+		src: "/assets/images/gallery/74.jpg",
+		width: 1000,
+		height: 666,
+		alt: "A skier carving through fresh snow",
+		offer: "websites",
+		title: "Red Mountain Resort",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"ophir-saunas-riverbank",
+			"A wood-fired sauna and outdoor sofa on a riverbank",
+			2000,
+			1500
+		),
+		offer: "websites",
+		title: "Ophir Saunas",
+		featuredOnHome: true
+	},
+	{
+		...local(
+			"hard-knock-cafe-bar",
+			"Staff serving customers at the Hard Knock Cafe bar",
+			2000,
+			1333
+		),
+		offer: "websites",
+		title: "B&T's Hard Knock Cafe"
+	}
 ];
-
-// Order follows the list above
-export const photos: PhotoItem[] = items.map((item, i) => ({ ...item, order: i + 1 }));
 
 export const photosFor = (offer: PhotoOffer) => photos.filter((p) => p.offer === offer);
 

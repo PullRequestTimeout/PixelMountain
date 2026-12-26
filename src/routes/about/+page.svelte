@@ -5,7 +5,9 @@
 	import { reveal } from "$lib/actions/reveal";
 
 	// Photo strip: catalogue images at varying heights
-	const strip = photos.slice(0, 12).map((p, i) => ({ ...p, h: [300, 340, 280, 320][i % 4] }));
+	const strip = photos
+		.filter((p) => p.aboutStrip)
+		.map((p, i) => ({ ...p, h: [300, 340, 280, 320][i % 4] }));
 	let stripPaused = $state(false);
 
 	let current = $state(0);
@@ -43,18 +45,19 @@
 
 	<section class="strip" aria-label="Recent photography">
 		<div class="strip__track" class:paused={stripPaused}>
-			{#each [0, 1] as copy}
+			<!-- Four copies, looping by two, so the strip is always wider than the screen -->
+			{#each [0, 1, 2, 3] as copy}
 				{#each strip as photo}
 					<figure
 						class="strip__frame"
 						style:height="{photo.h}px"
-						aria-hidden={copy === 1 || undefined}
+						aria-hidden={copy > 0 || undefined}
 					>
 						<img
 							src={photo.src}
 							srcset={photo.srcset}
 							sizes="400px"
-							alt={copy === 1 ? "" : photo.alt}
+							alt={copy > 0 ? "" : photo.alt}
 							width={photo.width}
 							height={photo.height}
 							loading="lazy"
@@ -268,7 +271,7 @@
 		align-items: flex-end;
 		gap: 16px;
 		width: max-content;
-		animation: strip 70s linear infinite;
+		animation: strip 95s linear infinite;
 	}
 
 	.strip__track:hover,
