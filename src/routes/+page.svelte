@@ -6,38 +6,43 @@
 	import type { Img } from "$lib/content/types";
 	import { onMount } from "svelte";
 
-	type Tile = Img & { href: string; title: string; category: string; meta: string };
+	type Tile = Img & { video?: string; href: string; title: string; category: string; meta: string };
 
-	// Featured websites and photos, interleaved so neither clusters
+	// Featured websites and photos, interleaved so neither clusters. Each website shows its clips
+	// (or its cover): every site's first clip comes round before any site's second.
 	const featuredSites = websites.filter((w) => w.featuredOnHome);
-	const featuredPhotos = photos.filter((p) => p.featuredOnHome);
-	const tiles: Tile[] = [];
-	for (let i = 0; i < Math.max(featuredSites.length * 3, featuredPhotos.length); i++) {
-		if (i % 3 === 0 && featuredSites[i / 3]) {
-			const site = featuredSites[i / 3];
-			tiles.push({
-				...site.cover,
+	const siteTiles: Tile[] = [0, 1].flatMap((n) =>
+		featuredSites.flatMap((site) => {
+			const clip = site.clips?.[n];
+			if (!clip && n > 0) return [];
+			return {
+				...(clip?.poster ?? site.cover),
+				video: clip?.video,
 				href: `/websites/${site.slug}`,
 				title: site.title,
 				category: "Websites",
 				meta: `${site.services.join(" · ")} · ${site.year}`
-			});
-		}
-		const photo = featuredPhotos[i];
-		if (photo) {
-			tiles.push({
-				...photo,
-				href: photo.offer === "events-weddings" ? "/photography#weddings" : "/photography#websites",
-				category: "Photography",
-				meta: [
-					photo.offer === "events-weddings" ? "Weddings & events" : "Website photography",
-					photo.year
-				]
-					.filter(Boolean)
-					.join(" · ")
-			});
-		}
-	}
+			};
+		})
+	);
+	const photoTiles: Tile[] = photos
+		.filter((p) => p.featuredOnHome)
+		.map((photo) => ({
+			...photo,
+			href: photo.offer === "events-weddings" ? "/photography#weddings" : "/photography#websites",
+			category: "Photography",
+			meta: [
+				photo.offer === "events-weddings" ? "Weddings & events" : "Website photography",
+				photo.year
+			]
+				.filter(Boolean)
+				.join(" · ")
+		}));
+	// Spread by position: each tile sits at its fraction of the way through its own list
+	const spread = (list: Tile[]) => list.map((tile, i) => ({ tile, at: (i + 0.5) / list.length }));
+	const tiles: Tile[] = [...spread(siteTiles), ...spread(photoTiles)]
+		.sort((a, b) => a.at - b.at)
+		.map(({ tile }) => tile);
 
 	// Lane layout: left offset and width (%), and how fast each lane moves relative to the others
 	const LANES = [
@@ -75,6 +80,14 @@
 	// The drift stops while paused or while anything in the stage has keyboard focus
 	let paused = $state(false);
 	let focusInside = false;
+	// Clips play only while on screen, and never with reduced motion (their posters show instead)
+	const onScreen = new Set<HTMLVideoElement>();
+	const play = (video: HTMLVideoElement) => video.play().catch(() => {});
+
+	function toggleMotion() {
+		paused = !paused;
+		onScreen.forEach((video) => (paused ? video.pause() : play(video)));
+	}
 
 	// Movement state lives outside runes: it changes every frame and only touches styles
 	let y = 0;
@@ -206,6 +219,20 @@
 		measure();
 		raf = requestAnimationFrame(tick);
 
+		const clipObserver = new IntersectionObserver((entries) => {
+			for (const { target, isIntersecting } of entries) {
+				const video = target as HTMLVideoElement;
+				if (isIntersecting) {
+					onScreen.add(video);
+					if (!paused) play(video);
+				} else {
+					onScreen.delete(video);
+					video.pause();
+				}
+			}
+		});
+		if (!reduce) stage.querySelectorAll("video").forEach((video) => clipObserver.observe(video));
+
 		const onVisibility = () => {
 			cancelAnimationFrame(raf);
 			if (!document.hidden) raf = requestAnimationFrame(tick);
@@ -236,6 +263,7 @@
 		return () => {
 			cancelAnimationFrame(raf);
 			resizeObserver.disconnect();
+			clipObserver.disconnect();
 			document.removeEventListener("visibilitychange", onVisibility);
 			stage.removeEventListener("wheel", onWheel);
 			clearInterval(clockTimer);
@@ -332,6 +360,19 @@
 								decoding="async"
 								draggable="false"
 							/>
+							<!-- Covers its poster image once it plays; the image carries the alt text -->
+							{#if tile.video}
+								<video
+									src={tile.video}
+									muted
+									loop
+									playsinline
+									disablepictureinpicture
+									preload="none"
+									tabindex="-1"
+									aria-hidden="true"
+								></video>
+							{/if}
 							<span class="tile__cap label">{tile.category}</span>
 						</a>
 					{/each}
@@ -353,7 +394,7 @@
 	</div>
 
 	<div class="corner label">
-		<button class="label motion-toggle" onclick={() => (paused = !paused)}>
+		<button class="label motion-toggle" onclick={toggleMotion}>
 			{paused ? "Play" : "Pause"} motion
 		</button>
 		<div>Rossland {clock.hh}<span class="blink">:</span>{clock.mm}{clock.period} PT</div>
@@ -420,12 +461,23 @@
 		transition: opacity 0.55s var(--ease-out);
 	}
 
-	.tile img {
+	.tile img,
+	.tile video {
 		width: 100%;
 		height: auto;
 		border-radius: 2px;
-		background: var(--surface);
 		transition: transform 1s var(--ease-out);
+	}
+
+	.tile img {
+		background: var(--surface);
+	}
+
+	.tile video {
+		position: absolute;
+		inset: 0;
+		height: 100%;
+		pointer-events: none;
 	}
 
 	.tile__cap {
@@ -440,8 +492,8 @@
 			transform 0.4s var(--ease-out);
 	}
 
-	.tile:hover img,
-	.tile:focus-visible img {
+	.tile:hover :is(img, video),
+	.tile:focus-visible :is(img, video) {
 		transform: scale(1.04);
 	}
 
