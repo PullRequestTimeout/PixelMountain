@@ -13,8 +13,7 @@ const headers = {
 	// that blanks the origin on plain form posts, which SvelteKit then rejects as forged
 	"Referrer-Policy": "same-origin",
 	"Cross-Origin-Opener-Policy": "same-origin",
-	// The microphone is for voice notes on client forms
-	"Permissions-Policy": "camera=(), geolocation=(), payment=(), microphone=(self)",
+	"Permissions-Policy": "camera=(), geolocation=(), payment=(), microphone=()",
 	// Pages hold client details, so nothing should be cached
 	"Cache-Control": "private, no-store"
 };

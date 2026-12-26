@@ -16,9 +16,9 @@ export type Question = Base &
 		| { type: "confirm"; fields: { id: string; label: string; input?: "text" | "tel" | "email" }[] }
 		| { type: "choice"; choices: Choice[] }
 		| { type: "choices"; choices: Choice[]; ticked?: string[]; max?: number; addYourOwn?: boolean }
-		// Answered by typing or with a voice note
 		| { type: "tell" }
-		| { type: "upload"; accept: "images" | "any"; max: number; choices?: Choice[] }
+		// Files stay in the client's own Google Drive or similar, so we never store them
+		| { type: "link"; label: string; choices?: Choice[] }
 		| { type: "date" }
 	);
 
@@ -57,13 +57,11 @@ export function visibleQuestions(questions: Question[], answers: Record<string, 
 }
 
 // Answers as saved, one shape per question type
-export type StoredFile = { id: string; name: string };
 export type AnswerValue =
 	| Record<string, string> // confirm
-	| string // choice, date
+	| string // choice, tell, date
 	| string[] // choices
-	| { text: string; voice: StoredFile | null } // tell
-	| { files: StoredFile[]; instead: string | null } // upload
+	| { url: string; instead: string | null } // link
 	| null;
 export type Answer = { value: AnswerValue; skipped: boolean; passedTo?: string };
 export type Answers = Record<string, Answer>;
@@ -73,8 +71,6 @@ export type PassOn = { name: string; phone: string; email: string };
 // Where the form saves to. The preview keeps everything in the page; the real one calls the server
 export type FormHost = {
 	save: (questionId: string, answer: Answer) => Promise<void>;
-	upload: (questionId: string, file: File) => Promise<StoredFile>;
-	removeFile: (questionId: string, fileId: string) => Promise<void>;
 	passOn: (questionId: string, person: PassOn) => Promise<void>;
 	finish: () => Promise<void>;
 };

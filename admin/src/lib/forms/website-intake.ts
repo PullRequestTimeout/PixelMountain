@@ -62,18 +62,16 @@ export function websiteIntake(business: string, services: string[] = []): FormTe
 					},
 			{
 				id: "logo",
-				type: "upload",
+				type: "link",
 				ask: "Do you have a logo?",
-				accept: "any",
-				max: 3,
+				label: "Link to your logo",
 				choices: choices("Jacob has it", "I need one")
 			},
 			{
 				id: "photos",
-				type: "upload",
+				type: "link",
 				ask: "Do you have photos we can use?",
-				accept: "images",
-				max: 20,
+				label: "Link to your photos",
 				choices: choices("Use my Instagram", "I'd like a photo shoot")
 			},
 			{

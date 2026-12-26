@@ -25,13 +25,8 @@
 				throw new Error("Pretend the connection dropped");
 			}
 		},
-		removeFile: pause,
 		passOn: pause,
-		finish: pause,
-		upload: async (_, file) => {
-			await pause();
-			return { id: crypto.randomUUID(), name: file.name };
-		}
+		finish: pause
 	};
 </script>
 

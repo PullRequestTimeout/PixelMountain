@@ -21,9 +21,8 @@ export default defineConfig({
 					// Svelte transitions and style: attributes need inline styles
 					"style-src": ["self", "unsafe-inline"],
 					"img-src": ["self", "blob:", "data:"],
-					"media-src": ["self", "blob:"],
 					"font-src": ["self"],
-					"connect-src": ["self", "https://*.supabase.co"],
+					"connect-src": ["self"],
 					"worker-src": ["self"],
 					"object-src": ["none"],
 					"base-uri": ["none"],

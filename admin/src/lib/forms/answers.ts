@@ -1,12 +1,19 @@
 import { z } from "zod";
-import type { Question } from "./types";
+import type { Answer, Answers, AnswerValue, Question } from "./types";
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const MAX_FILE_BYTES = 25 * 1024 * 1024;
-export const MAX_VOICE_SECONDS = 180;
 
 const line = z.string().trim().max(300);
-const file = z.strictObject({ id: z.uuid(), name: z.string().min(1).max(255) });
+
+// People often copy an address without the start of it
+const withScheme = (text: string) =>
+	!text || /^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`;
+
+export function isWebLink(text: string): boolean {
+	if (/\s/.test(text) || !URL.canParse(text)) return false;
+	const { protocol, hostname, username } = new URL(text);
+	return ["http:", "https:"].includes(protocol) && /.\../.test(hostname) && !username;
+}
 
 // What each question accepts. The server runs this on everything a form link sends
 export function answerSchema(q: Question): z.ZodType {
@@ -24,16 +31,19 @@ export function answerSchema(q: Question): z.ZodType {
 				.refine((list) => new Set(list).size === list.length);
 		}
 		case "tell":
-			return z
-				.strictObject({ text: z.string().trim().max(5000), voice: file.nullable() })
-				.refine((v) => v.text || v.voice);
-		case "upload":
+			return z.string().trim().min(1).max(5000);
+		case "link":
 			return z
 				.strictObject({
-					files: z.array(file).max(q.max),
+					url: z
+						.string()
+						.trim()
+						.max(2000)
+						.transform(withScheme)
+						.refine((url) => !url || isWebLink(url)),
 					instead: q.choices ? z.enum(q.choices.map((c) => c.value)).nullable() : z.null()
 				})
-				.refine((v) => v.files.length || v.instead);
+				.refine((v) => !!v.url !== !!v.instead);
 		case "date":
 			return z.iso.date();
 	}
@@ -41,11 +51,21 @@ export function answerSchema(q: Question): z.ZodType {
 
 export const isAnswered = (q: Question, value: unknown) => answerSchema(q).safeParse(value).success;
 
-// Checked here and again on the server, which also looks at the file's contents
-export function fileProblem(q: Question, f: { type: string; size: number; name: string }) {
-	if (q.type === "upload" && q.accept === "images" && !f.type.startsWith("image/"))
-		return `${f.name} isn't a photo.`;
-	if (f.size > MAX_FILE_BYTES) return `${f.name} is too big. You can email it to Jacob instead.`;
-	if (!f.size) return `${f.name} is empty.`;
-	return null;
-}
+// Stored in place of a value when someone else was asked
+type PassedOn = { passedTo: string };
+export type AnswerRow = { question_id: string; value: unknown; skipped: boolean };
+
+export const passedOn = (name: string): PassedOn => ({ passedTo: name });
+
+export const readAnswers = (rows: AnswerRow[]): Answers =>
+	Object.fromEntries(
+		rows.map(({ question_id, value, skipped }): [string, Answer] => {
+			const passedTo = (value as Partial<PassedOn> | null)?.passedTo;
+			return [
+				question_id,
+				passedTo
+					? { value: null, skipped: false, passedTo }
+					: { value: value as AnswerValue, skipped }
+			];
+		})
+	);

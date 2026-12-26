@@ -23,18 +23,22 @@
 		// Known details, for "Is this right?"
 		known?: Record<string, string>;
 		host: FormHost;
+		// They came back to a form that's already been sent
+		finished?: boolean;
 	}
 
-	let { name, questions, saved = {}, known = {}, host }: Props = $props();
+	let { name, questions, saved = {}, known = {}, host, finished = false }: Props = $props();
 
 	let answers = $state<Answers>(untrack(() => $state.snapshot(saved) as Answers));
+	// A finished form can't be changed, so Back stays on the thank you
+	let done = $state(untrack(() => finished));
 	let thanks = $state<HTMLElement>();
 
 	const shown = $derived(visibleQuestions(questions, plainValues(answers)));
 	const left = $derived(shown.filter((q) => !answers[q.id]).length);
 	const returning = untrack(() => Object.keys(saved).length > 0);
 
-	// -1 is the greeting and shown.length the thank you. Kept in the browser's history, so the phone's
+	// -1 is the greeting. Kept in the browser's history, so the phone's
 	// Back button goes to the previous question instead of leaving the form
 	const step = $derived((page.state as { step?: number }).step ?? -1);
 	const question = $derived<Question | undefined>(shown[step]);
@@ -50,13 +54,13 @@
 		answers[q.id] = answer;
 		// A changed answer can add or remove later questions, so look the place up again
 		const next = shown.findIndex((s) => s.id === q.id) + 1;
-		const finished = next >= shown.length;
-		if (finished) await host.finish();
-		await go(next);
-		if (finished) {
-			await tick();
-			thanks?.focus();
-		}
+		if (next < shown.length) return go(next);
+		const missed = shown.findIndex((s) => !answers[s.id]);
+		if (missed !== -1) return go(missed);
+		await host.finish();
+		done = true;
+		await tick();
+		thanks?.focus();
 	}
 </script>
 
@@ -64,14 +68,14 @@
 	<header>
 		<div class="bar">
 			<Logo scale={0.5} />
-			{#if question}
+			{#if question && !done}
 				<p class="mute">
 					About {minutes(shown.length - step)}
 					{minutes(shown.length - step) === 1 ? "minute" : "minutes"} left
 				</p>
 			{/if}
 		</div>
-		{#if question}
+		{#if question && !done}
 			<div
 				class="progress"
 				role="progressbar"
@@ -86,7 +90,13 @@
 	</header>
 
 	<main>
-		{#if step < 0}
+		{#if done}
+			<h1 class="h2" tabindex="-1" bind:this={thanks}>Thank you, that's everything</h1>
+			<p class="lede">
+				Jacob will take it from here, and will be in touch if anything else is needed.
+			</p>
+			<p class="mute">You can close this page.</p>
+		{:else if step < 0}
 			<h1 class="h2">Hi {name.trim().split(/\s+/)[0]}</h1>
 			<p class="lede">
 				{#if returning}
@@ -111,12 +121,6 @@
 					onanswered={(answer) => record(question, answer)}
 				/>
 			{/key}
-		{:else}
-			<h1 class="h2" tabindex="-1" bind:this={thanks}>Thank you, that's everything</h1>
-			<p class="lede">
-				Jacob will take it from here, and will be in touch if anything else is needed.
-			</p>
-			<p class="mute">You can close this page.</p>
 		{/if}
 	</main>
 </div>

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MAX_FILE_BYTES, fileProblem, isAnswered } from "../src/lib/forms/answers";
+import { answerSchema, isAnswered, passedOn, readAnswers } from "../src/lib/forms/answers";
 import { websiteIntake } from "../src/lib/forms/website-intake";
 
 const get = (id: string) => websiteIntake("trades").questions.find((q) => q.id === id)!;
-const stored = { id: "7b0e3f0c-7f0f-4a54-9a49-3f4f0f8f2a11", name: "logo.svg" };
 
 describe("answers", () => {
 	it("accepts a real answer to every kind of question", () => {
@@ -11,10 +10,9 @@ describe("answers", () => {
 		expect(isAnswered(get("details"), details)).toBe(true);
 		expect(isAnswered(get("goal"), ["Call me"])).toBe(true);
 		expect(isAnswered(get("pages"), ["Home", "Our Story"])).toBe(true);
-		expect(isAnswered(get("services"), { text: "Decks", voice: null })).toBe(true);
-		expect(isAnswered(get("services"), { text: "", voice: stored })).toBe(true);
-		expect(isAnswered(get("logo"), { files: [stored], instead: null })).toBe(true);
-		expect(isAnswered(get("logo"), { files: [], instead: "I need one" })).toBe(true);
+		expect(isAnswered(get("services"), "Decks")).toBe(true);
+		expect(isAnswered(get("logo"), { url: "https://a.ca/logo", instead: null })).toBe(true);
+		expect(isAnswered(get("logo"), { url: "", instead: "I need one" })).toBe(true);
 		expect(isAnswered(get("domain"), "No")).toBe(true);
 		expect(isAnswered(get("deadline"), "2027-03-01")).toBe(true);
 	});
@@ -25,18 +23,38 @@ describe("answers", () => {
 		expect(isAnswered(get("goal"), ["Something else"])).toBe(false);
 		expect(isAnswered(get("pages"), ["1", "2", "3", "4", "5", "6"])).toBe(false);
 		expect(isAnswered(get("pages"), ["Home", "Home"])).toBe(false);
-		expect(isAnswered(get("services"), { text: " ", voice: null })).toBe(false);
-		expect(isAnswered(get("services"), { text: "x".repeat(5001), voice: null })).toBe(false);
-		expect(isAnswered(get("logo"), { files: [], instead: null })).toBe(false);
+		expect(isAnswered(get("services"), " ")).toBe(false);
+		expect(isAnswered(get("services"), "x".repeat(5001))).toBe(false);
+		expect(isAnswered(get("logo"), { url: "", instead: null })).toBe(false);
 		expect(isAnswered(get("domain"), "Maybe")).toBe(false);
 		expect(isAnswered(get("deadline"), "2027-02-31")).toBe(false);
 	});
 
-	it("explains a file it can't take", () => {
-		const photo = { name: "deck.jpg", type: "image/jpeg", size: 1000 };
-		expect(fileProblem(get("photos"), photo)).toBeNull();
-		expect(fileProblem(get("photos"), { ...photo, type: "application/pdf" })).toMatch(/photo/);
-		expect(fileProblem(get("photos"), { ...photo, size: MAX_FILE_BYTES + 1 })).toMatch(/too big/);
-		expect(fileProblem(get("logo"), { ...photo, type: "application/pdf" })).toBeNull();
+	it("takes a link to a shared folder, and nothing that isn't a web address", () => {
+		const link = (url: string) => isAnswered(get("photos"), { url, instead: null });
+		expect(link("https://drive.google.com/drive/folders/abc?usp=sharing")).toBe(true);
+		expect(link(" www.dropbox.com/sh/abc ")).toBe(true);
+		for (const bad of [
+			"",
+			"my photos",
+			"photos",
+			"javascript:alert(1)",
+			"data:text/html,x",
+			"file:///etc/hosts",
+			"https://user@example.com"
+		])
+			expect(link(bad), bad).toBe(false);
+		expect(
+			answerSchema(get("photos")).parse({ url: "www.dropbox.com/sh/abc", instead: null })
+		).toEqual({ url: "https://www.dropbox.com/sh/abc", instead: null });
+		expect(isAnswered(get("photos"), { url: "https://a.ca", instead: "Use my Instagram" })).toBe(
+			false
+		);
+	});
+
+	it("reads back who a question was passed to", () => {
+		const row = { question_id: "logo", skipped: false };
+		expect(readAnswers([{ ...row, value: passedOn("Alex") }]).logo.passedTo).toBe("Alex");
+		expect(readAnswers([{ ...row, value: "No" }]).logo).toEqual({ value: "No", skipped: false });
 	});
 });

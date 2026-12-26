@@ -25,6 +25,9 @@
 
 	const ready = $derived(isAnswered(question, $state.snapshot(draft)));
 
+	// A half-pasted link shows the button, but doesn't let them press it yet
+	const typing = $derived(!!draft && typeof draft === "object" && "url" in draft && !!draft.url);
+
 	function starting(): AnswerValue {
 		if (answer && !answer.skipped && !answer.passedTo)
 			return $state.snapshot(answer.value) as AnswerValue;
@@ -115,17 +118,15 @@
 		<QuestionInput
 			{question}
 			bind:value={draft}
-			{host}
 			onpick={(value) => {
 				draft = value;
 				save(value);
 			}}
-			onbusy={(value) => (busy = value)}
 		/>
 		<p class="problem" role="alert">{problem}</p>
 		<div class="actions">
 			<!-- Where one tap answers it, Next only appears once there's something to send -->
-			{#if ready || !["choice", "upload"].includes(question.type)}
+			{#if ready || !["choice", "link"].includes(question.type) || typing}
 				<button
 					type="button"
 					class="btn next"

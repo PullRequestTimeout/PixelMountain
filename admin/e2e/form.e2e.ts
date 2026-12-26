@@ -41,20 +41,11 @@ test("a client can finish it, mostly by tapping", async ({ page }) => {
 	await next(page);
 
 	await ask(page, "What do you offer?");
-	await page.getByRole("button", { name: "Record your answer instead" }).click();
-	await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
-	await page.waitForTimeout(1200);
-	await page.getByRole("button", { name: /Stop recording/ }).click();
-	await expect(page.getByText("Voice note saved")).toBeVisible();
+	await page.getByRole("textbox").fill("Decks and small repairs");
 	await next(page);
 
 	await ask(page, "Do you have a logo?");
-	await page.getByLabel("Yes, choose a file").setInputFiles({
-		name: "logo.png",
-		mimeType: "image/png",
-		buffer: Buffer.from("x")
-	});
-	await expect(page.getByRole("button", { name: "Remove logo.png" })).toBeVisible();
+	await page.getByLabel("Link to your logo").fill("drive.google.com/drive/folders/abc");
 	await next(page);
 
 	await ask(page, "Do you have photos we can use?");
@@ -103,19 +94,17 @@ test("a question can go to someone else", async ({ page }) => {
 	await ask(page, "What should people do on your website?");
 });
 
-test("says so when a photo is the wrong kind of file", async ({ page }) => {
+test("says so when a link isn't one", async ({ page }) => {
 	await page.getByRole("button", { name: "Start" }).click();
 	for (let i = 0; i < 5; i++) {
 		const before = await page.getByRole("heading", { level: 1 }).textContent();
 		await skip(page);
 		await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(before!);
 	}
-	await page.getByLabel("Yes, choose photos").setInputFiles({
-		name: "menu.pdf",
-		mimeType: "application/pdf",
-		buffer: Buffer.from("x")
-	});
-	await expect(page.getByText("menu.pdf isn't a photo.")).toBeVisible();
+	await page.getByLabel("Link to your photos").fill("my photos");
+	await page.getByLabel("Link to your photos").blur();
+	await expect(page.getByText("That doesn't look like a link.")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 });
 
 test("a lost connection keeps their place and their answer", async ({ page }) => {
