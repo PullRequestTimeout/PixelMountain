@@ -1,5 +1,5 @@
-import type { Item, Stage } from "#lib/projects.ts";
-import { ACTIVE, groupForToday, LAUNCHED } from "#lib/projects.ts";
+import type { Stage, Task } from "#lib/projects.ts";
+import { ACTIVE, dueSoon, groupForToday, LAUNCHED } from "#lib/projects.ts";
 import { must } from "#lib/server/records.ts";
 import type { PageServerLoad } from "./$types";
 
@@ -9,7 +9,7 @@ type Row = {
 	stage: Stage;
 	launch_on: string | null;
 	client: { name: string };
-	items: Pick<Item, "status" | "waiting_on">[];
+	items: Task[];
 };
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -17,11 +17,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 		await locals.supabase
 			.from("projects")
 			.select(
-				"id, name, stage, launch_on, client:clients(name), items:project_items(status, waiting_on)"
+				`id, name, stage, launch_on, client:clients(name),
+				items:project_items(id, label, priority, status, waiting_on, due_on)`
 			)
 			.in("stage", [...ACTIVE, ...LAUNCHED])
 			.order("created_at")
 			.overrideTypes<Row[], { merge: false }>()
 	);
-	return { ...groupForToday(projects), now: new Date() };
+	const now = new Date();
+	return { ...groupForToday(projects), due: dueSoon(projects, now), now };
 };

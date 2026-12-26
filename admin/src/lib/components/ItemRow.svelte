@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { tick } from "svelte";
 	import { toast } from "svelte-sonner";
 	import { enhance } from "$app/forms";
 	import { isOutstanding, STATUSES, WAITING, type Item } from "#lib/projects.ts";
 	import ConfirmDelete from "./ConfirmDelete.svelte";
 
-	// One thing a project needs. Changing either menu saves it straight away
+	// One thing a project needs. Changing anything saves it straight away
 	let { item }: { item: Item } = $props();
 
 	let form: HTMLFormElement;
@@ -13,8 +14,12 @@
 	let next: Menus | null = null;
 	let problem = $state("");
 	const outstanding = $derived(isOutstanding(item));
+	// The date stays out of the way until there is one
+	let dating = $state(false);
+	let due = $state<HTMLInputElement>();
+	let timer: ReturnType<typeof setTimeout>;
 
-	type Menus = Pick<Item, "status" | "waiting_on">;
+	type Menus = Pick<Item, "status" | "waiting_on"> & { due_on?: string | null };
 	const menus = () =>
 		(["status", "waiting_on"] as const).flatMap((name) => {
 			const menu = form.elements.namedItem(name);
@@ -22,13 +27,54 @@
 		});
 	function show(values: Menus) {
 		for (const { name, menu } of menus()) menu.value = values[name];
+		if (due) due.value = values.due_on ?? "";
+	}
+
+	async function addDate() {
+		dating = true;
+		await tick();
+		due?.focus();
+	}
+
+	// Typing a date changes it several times, and a year starts out as 0002
+	function saveDate(wait: number) {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			if (!due || due.value === (item.due_on ?? "") || !due.validity.valid) return;
+			form.requestSubmit();
+		}, wait);
 	}
 </script>
 
 <li class={{ finished: !outstanding }}>
-	<span class="name">{item.label}</span>
+	<div class="what">
+		<span class="name">{item.label}</span>
+		{#if outstanding}
+			{#if item.due_on || dating}
+				<label class="due mute">
+					Due
+					<input
+						bind:this={due}
+						form="item-{item.id}"
+						name="due_on"
+						type="date"
+						min="2020-01-01"
+						value={item.due_on ?? ""}
+						aria-label="Due date for {item.label}"
+						onchange={() => saveDate(1000)}
+						onblur={() => saveDate(0)}
+					/>
+				</label>
+			{:else}
+				<button type="button" class="date mute" onclick={addDate}>
+					Add due date<span class="visually-hidden">{" "}for {item.label}</span>
+				</button>
+			{/if}
+		{/if}
+	</div>
 	<form
 		bind:this={form}
+		id="item-{item.id}"
 		method="POST"
 		action="?/item"
 		aria-busy={busy}
@@ -108,6 +154,30 @@
 	.name {
 		font-size: 17px;
 		overflow-wrap: anywhere;
+	}
+
+	.due {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: fit-content;
+		font-size: 15px;
+	}
+
+	.due input {
+		height: 44px;
+		font-size: 16px;
+		color: var(--ink);
+		background: transparent;
+	}
+
+	.date {
+		display: block;
+		min-height: 32px;
+		font-size: 15px;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
 	}
 
 	.finished .name {

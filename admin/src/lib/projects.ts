@@ -75,6 +75,7 @@ export type Item = {
 	priority: Priority;
 	status: Status;
 	waiting_on: Waiting;
+	due_on: string | null;
 };
 export type NewItem = Pick<Item, "key" | "label" | "priority" | "waiting_on">;
 
@@ -132,27 +133,73 @@ export const isOpen = ({ stage }: { stage: Stage }) => stage !== "paused" && sta
 type Counted = {
 	stage: Stage;
 	launch_on: string | null;
-	items: Pick<Item, "status" | "waiting_on">[];
+	items: Pick<Item, "status" | "waiting_on" | "due_on">[];
 };
 
-export const countWaiting = ({ items }: Pick<Counted, "items">, on: Waiting) =>
-	items.filter((i) => isOutstanding(i) && i.waiting_on === on).length;
+export const countWaiting = (
+	{ items }: { items: Pick<Item, "status" | "waiting_on">[] },
+	on: Waiting
+) => items.filter((i) => isOutstanding(i) && i.waiting_on === on).length;
+
+export type Task = Omit<Item, "key">;
+const LATER = "9999";
+const byDue = (a: Pick<Item, "due_on">, b: Pick<Item, "due_on">) =>
+	(a.due_on ?? LATER).localeCompare(b.due_on ?? LATER);
+
+// What one side still has to do, soonest first, then by priority
+export function tasksFor<T extends Pick<Item, "status" | "waiting_on" | "due_on" | "priority">>(
+	items: T[],
+	on: Waiting
+): T[] {
+	const rank = keysOf(PRIORITIES);
+	return items
+		.filter((i) => isOutstanding(i) && i.waiting_on === on)
+		.toSorted((a, b) => byDue(a, b) || rank.indexOf(a.priority) - rank.indexOf(b.priority));
+}
+
+// Everything due in the next 7 days or already late, whichever project it's on
+export const DUE_DAYS = 7;
+export function dueSoon<T extends Counted>(projects: T[], now: Date) {
+	return projects
+		.flatMap((project) => project.items.map((item: T["items"][number]) => ({ project, item })))
+		.filter(
+			({ item }) => isOutstanding(item) && item.due_on && daysUntil(item.due_on, now) <= DUE_DAYS
+		)
+		.toSorted((a, b) => byDue(a.item, b.item));
+}
 
 // A project waiting on both is in both lists. With nothing outstanding, the next move is Jacob's,
-// except on a launched site, which only shows while it has updates to do. Those come last
+// except on a launched site, which only shows while it has updates to do. The soonest date comes first,
+// whether it's a launch or something due
 export function groupForToday<T extends Counted>(projects: T[]) {
 	const active = projects.filter(isActive).toSorted(byLaunch);
+	// Projects with no dates keep this order
 	const all = [...active, ...projects.filter(isLaunched)];
+	const soonest = (p: T, on: Waiting) =>
+		[
+			(isActive(p) && p.launch_on) || LATER,
+			...p.items
+				.filter((i) => isOutstanding(i) && i.waiting_on === on)
+				.map((i) => i.due_on ?? LATER)
+		].sort()[0];
+	const sorted = (list: T[], on: Waiting) =>
+		list.toSorted((a, b) => soonest(a, on).localeCompare(soonest(b, on)));
 	return {
-		me: all.filter((p) => countWaiting(p, "me") || (isActive(p) && !p.items.some(isOutstanding))),
-		client: all.filter((p) => countWaiting(p, "client")),
+		me: sorted(
+			all.filter((p) => countWaiting(p, "me") || (isActive(p) && !p.items.some(isOutstanding))),
+			"me"
+		),
+		client: sorted(
+			all.filter((p) => countWaiting(p, "client")),
+			"client"
+		),
 		launches: active.filter((p) => p.launch_on)
 	};
 }
 
 // Soonest first, and those without a date last
 function byLaunch(a: Counted, b: Counted) {
-	return (a.launch_on ?? "9999").localeCompare(b.launch_on ?? "9999");
+	return (a.launch_on ?? LATER).localeCompare(b.launch_on ?? LATER);
 }
 
 // What's already known about the business. It prefills the client's form
@@ -228,4 +275,12 @@ export function describeDays(days: number): string {
 	if (days === 1) return "Tomorrow";
 	if (days === -1) return "Yesterday";
 	return days > 0 ? `In ${days} days` : `${-days} days ago`;
+}
+
+export const isOverdue = (day: string, now: Date) => daysUntil(day, now) < 0;
+
+export function describeDue(day: string, now: Date): string {
+	const days = daysUntil(day, now);
+	if (days < 0) return `Overdue by ${-days} ${days === -1 ? "day" : "days"}`;
+	return `Due ${days > DUE_DAYS ? formatDay(day) : describeDays(days).toLowerCase()}`;
 }

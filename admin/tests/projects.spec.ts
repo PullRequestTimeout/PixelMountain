@@ -3,11 +3,14 @@ import {
 	daysUntil,
 	describeActivity,
 	describeDays,
+	describeDue,
+	dueSoon,
 	groupForToday,
 	keysOf,
 	PACKAGES,
 	sortItems,
 	startingItems,
+	tasksFor,
 	waitingAfter,
 	type Item,
 	type Stage
@@ -15,16 +18,16 @@ import {
 import { suggestedPages, websiteIntake } from "../src/lib/forms/website-intake.ts";
 import { BUSINESSES } from "../src/lib/projects.ts";
 
-type Part = Pick<Item, "status" | "waiting_on">;
+type Part = Pick<Item, "status" | "waiting_on" | "due_on">;
 const project = (name: string, stage: Stage, launch_on: string | null, ...items: Part[]) => ({
 	name,
 	stage,
 	launch_on,
 	items
 });
-const client: Part = { status: "needed", waiting_on: "client" };
-const me: Part = { status: "received", waiting_on: "me" };
-const done: Part = { status: "done", waiting_on: "me" };
+const client: Part = { status: "needed", waiting_on: "client", due_on: null };
+const me: Part = { status: "received", waiting_on: "me", due_on: null };
+const done: Part = { status: "done", waiting_on: "me", due_on: null };
 const names = (list: { name: string }[]) => list.map((p) => p.name);
 
 describe("projects", () => {
@@ -42,6 +45,64 @@ describe("projects", () => {
 		expect(names(groups.me)).toEqual(["nothing left", "both", "live"]);
 		expect(names(groups.client)).toEqual(["client", "both", "managed"]);
 		expect(names(groups.launches)).toEqual(["nothing left", "client"]);
+	});
+
+	it("puts the project with the soonest date first, for the side it's waiting on", () => {
+		const groups = groupForToday([
+			project("launching", "launching", "2027-01-20", client, me),
+			project("no dates", "building", null, client, me),
+			project("site update", "managed", null, client, { ...me, due_on: "2027-01-10" }),
+			project("old date", "building", null, me, { ...done, due_on: "2027-01-01" })
+		]);
+		expect(names(groups.me)).toEqual(["site update", "launching", "no dates", "old date"]);
+		expect(names(groups.client)).toEqual(["launching", "no dates", "site update"]);
+	});
+
+	it("lists what's late or due within a week, across projects", () => {
+		const now = new Date("2027-01-04T20:00:00Z");
+		const on = (due_on: string, part = me) => ({ ...part, due_on });
+		const found = dueSoon(
+			[
+				project("a", "building", null, on("2027-01-11"), on("2027-01-12"), me),
+				project("b", "managed", null, on("2027-01-02", client), on("2027-01-04", done))
+			],
+			now
+		);
+		expect(found.map((f) => [f.project.name, f.item.due_on])).toEqual([
+			["b", "2027-01-02"],
+			["a", "2027-01-11"]
+		]);
+		expect(
+			["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-11", "2027-01-12"].map(
+				(day) => describeDue(day, now)
+			)
+		).toEqual([
+			"Overdue by 2 days",
+			"Overdue by 1 day",
+			"Due today",
+			"Due tomorrow",
+			"Due in 7 days",
+			"Due January 12, 2027"
+		]);
+	});
+
+	it("orders tasks by date, then priority", () => {
+		const task = (priority: Item["priority"], due_on: string | null) => ({
+			...me,
+			priority,
+			due_on
+		});
+		const tasks = [
+			task("nice", null),
+			task("start", null),
+			task("nice", "2027-01-05"),
+			{ ...task("start", "2027-01-01"), waiting_on: "client" as const }
+		];
+		expect(tasksFor(tasks, "me").map((t) => [t.priority, t.due_on])).toEqual([
+			["nice", "2027-01-05"],
+			["start", null],
+			["nice", null]
+		]);
 	});
 
 	it("passes an item over when it's asked for or received", () => {

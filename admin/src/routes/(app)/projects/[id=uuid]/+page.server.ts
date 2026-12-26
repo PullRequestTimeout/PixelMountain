@@ -64,7 +64,7 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 			.from("projects")
 			.select(
 				`id, name, package, stage, launch_on, known, notes, client:clients(id, name, contacts(id, name, is_main)),
-				items:project_items(id, key, label, priority, status, waiting_on),
+				items:project_items(id, key, label, priority, status, waiting_on, due_on),
 				forms:form_requests(${FORM_COLUMNS})`
 			)
 			.eq("id", params.id)
@@ -124,10 +124,17 @@ const KnownFields = z.object({
 	services: optional(3000)
 });
 const Notes = z.object({ notes: optional(20_000) });
+const Day = z
+	.union([
+		z.literal(""),
+		z.iso.date("That date doesn't look right.").refine((day) => day >= "2020", "Check the year.")
+	])
+	.transform(blankIsNull);
 const NewItem = z.object({
 	label: required("Say what's needed."),
 	priority: z.enum(keysOf(PRIORITIES)),
-	waiting_on: z.enum(keysOf(WAITING))
+	waiting_on: z.enum(keysOf(WAITING)),
+	due_on: Day
 });
 const ContactId = z.object({ contact: z.uuid("Choose who it's for.") });
 const Picks = z
@@ -143,7 +150,9 @@ const FormId = z.object({ form: z.uuid() });
 const ItemId = z.object({ item: z.uuid() });
 const ItemChange = ItemId.extend({
 	status: z.enum(keysOf(STATUSES)),
-	waiting_on: z.enum(keysOf(WAITING))
+	waiting_on: z.enum(keysOf(WAITING)),
+	// Left out when the date isn't on screen, which keeps it as it was
+	due_on: Day.optional()
 });
 
 export const actions: Actions = {
@@ -257,7 +266,11 @@ export const actions: Actions = {
 		const failed = unsaved(
 			await supabase
 				.from("project_items")
-				.update({ status: fields.status, waiting_on })
+				.update({
+					status: fields.status,
+					waiting_on,
+					...(fields.due_on !== undefined && { due_on: fields.due_on })
+				})
 				.eq("id", fields.item)
 				.eq("project_id", params.id)
 				.select("id")

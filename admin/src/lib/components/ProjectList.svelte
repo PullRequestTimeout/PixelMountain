@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TaskList from "./TaskList.svelte";
 	import {
 		describeDays,
 		daysUntil,
@@ -6,7 +7,8 @@
 		isActive,
 		isLaunched,
 		STAGES,
-		type Stage
+		type Stage,
+		type Task
 	} from "#lib/projects.ts";
 
 	// Projects as links, each with its stage and a line about what's outstanding
@@ -21,10 +23,12 @@
 		projects: T[];
 		note: (project: T) => string;
 		now: Date;
+		// Listed under each one
+		tasks?: (project: T) => Task[];
 	}
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	let { projects, note, now }: Props<any> = $props();
+	let { projects, note, now, tasks }: Props<any> = $props();
 
 	function when(project: Project) {
 		const stage = STAGES[project.stage];
@@ -45,6 +49,7 @@
 				<span class="note">{note(project)}</span>
 				<span class="mute">{when(project)}</span>
 			</a>
+			{#if tasks?.(project).length}<TaskList tasks={tasks(project)} {now} />{/if}
 		</li>
 	{/each}
 </ul>

@@ -142,6 +142,10 @@
 					options={WAITING}
 					value="client"
 				/>
+				<div class="field">
+					<label for="due">Due date, if it has one</label>
+					<input id="due" name="due_on" type="date" />
+				</div>
 			</div>
 		</ActionForm>
 	</details>

@@ -1,11 +1,21 @@
 <script lang="ts">
 	import ProjectList from "#lib/components/ProjectList.svelte";
-	import { countWaiting, daysUntil, describeDays, formatDay, type Item } from "#lib/projects.ts";
+	import {
+		countWaiting,
+		daysUntil,
+		describeDays,
+		describeDue,
+		formatDay,
+		isOverdue,
+		tasksFor,
+		type Task,
+		type Waiting
+	} from "#lib/projects.ts";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
 
-	type Project = { items: Pick<Item, "status" | "waiting_on">[] };
+	type Project = { items: Task[] };
 	const things = (count: number) => `${count} ${count === 1 ? "thing" : "things"}`;
 	const forMe = (project: Project) => {
 		const count = countWaiting(project, "me");
@@ -28,6 +38,29 @@
 		<a class="btn" href="/clients/new">Add client</a>
 	</div>
 {:else}
+	{#if data.due.length}
+		<section class="panel" aria-labelledby="due">
+			<div class="panel-head">
+				<h2 id="due" class="panel-title">Due this week</h2>
+				<span class="mute">{things(data.due.length)}</span>
+			</div>
+			<ul>
+				{#each data.due as { project, item } (item.id)}
+					<li>
+						<span class="task">
+							<a href="/projects/{project.id}">{item.label}</a>
+							<span class="mute">
+								{project.client.name}, waiting on {item.waiting_on === "me" ? "me" : "them"}
+							</span>
+						</span>
+						<span class={isOverdue(item.due_on ?? "", data.now) ? "overdue" : "mute"}>
+							{describeDue(item.due_on ?? "", data.now)}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 	<div class="groups">
 		{@render group("me", "Waiting on me", data.me, forMe)}
 		{@render group("client", "Waiting on clients", data.client, forClient)}
@@ -55,7 +88,7 @@
 {/if}
 
 {#snippet group(
-	id: string,
+	id: Waiting,
 	title: string,
 	projects: typeof data.me,
 	note: (project: Project) => string
@@ -66,7 +99,7 @@
 			<span class="mute">{projects.length} {projects.length === 1 ? "project" : "projects"}</span>
 		</div>
 		{#if projects.length}
-			<ProjectList {projects} {note} now={data.now} />
+			<ProjectList {projects} {note} now={data.now} tasks={(p) => tasksFor(p.items, id)} />
 		{:else}
 			<p class="panel-empty mute">Nothing right now.</p>
 		{/if}
@@ -79,6 +112,10 @@
 		display: grid;
 		align-items: start;
 		gap: 24px;
+	}
+
+	section:has(+ .groups) {
+		margin-bottom: -24px;
 	}
 
 	.groups + section {
@@ -102,6 +139,14 @@
 		font-weight: 500;
 	}
 
+	.task {
+		display: grid;
+	}
+
+	.overdue {
+		font-weight: 600;
+	}
+
 	@media (hover: hover) {
 		li a:hover {
 			color: var(--link);
@@ -109,6 +154,10 @@
 	}
 
 	@media (min-width: 720px) {
+		section:has(+ .groups) {
+			margin-bottom: -40px;
+		}
+
 		.groups + section {
 			margin-top: -40px;
 		}
