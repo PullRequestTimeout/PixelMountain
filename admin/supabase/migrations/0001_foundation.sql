@@ -12,6 +12,8 @@ create table private.owner (
 	id boolean primary key default true check (id),
 	user_id uuid not null unique
 );
+-- No policies, so only is_owner() below and the postgres role can read it
+alter table private.owner enable row level security;
 
 create function private.is_owner() returns boolean
 language sql stable security definer set search_path = ''
