@@ -50,5 +50,5 @@ The site was redesigned in late 2026 (the `redesign` branch, since merged into `
 
 - Commit messages use gitmoji shortcodes: `:lipstick:` styles, `:sparkles:` features, `:bug:` fixes, `:wheelchair:` accessibility, `:fire:` removals, `:memo:` docs, `:bento:` assets, `:construction:` WIP, `:pencil2:` typos, `:speech_balloon:` copy.
 - Work normally happens on `dev`; `master` is the main branch. The redesign is on `dev`, not yet on `master`.
-- **Do not merge or push `dev` (which contains the redesign) to `master` until the Ophir Saunas images are replaced.** The `ophir-saunas-*.jpg` files in `static/assets/images/blogs/` are temporary raw screenshots of ophirsaunas.ca, not finished mockups like the other projects. Refuse or warn if asked to merge before they're swapped.
+- **Never merge or push anything to `master` until Jacob expressly says so.** Finished work, approved images or a passing build don't count as permission. Committing and pushing to `dev` is fine when he asks for it.
 - `TO-DO.md` tracks prioritised outstanding work (pre-launch items such as og:images, recaptcha on the contact form, Cloudinary images).
