@@ -48,6 +48,18 @@ The site was redesigned in late 2026 (the `redesign` branch, since merged into `
 
 `.env` holds `VITE_`-prefixed vars (accessed through `import.meta.env`): Firebase config (`VITE_API_KEY`, `VITE_AUTH_DOMAIN`, `VITE_PROJECT_ID`, `VITE_STORAGE_BUCKET`, `VITE_MESSAGING_SENDER_ID`, `VITE_APP_ID`) and `VITE_RESEND_EMAIL_API_KEY`. `VITE_MAPS_API_KEY` is no longer used.
 
+## Admin app (`admin/`, on the `admin` branch)
+
+A separate SvelteKit 3 app for admin.pixelmountain.ca: Jacob's private tools and the short forms clients fill in. It has its own `package.json`, tooling and commands (`npm run dev | check | test | build` inside `admin/`), and shares no code with the public site: `Logo`, `ThemeToggle`, `Icon` and the design tokens are copies. In progress: there is no sign-in yet, and nothing is deployed.
+
+- SvelteKit 3: config is in `vite.config.ts` (no `svelte.config.js`), and `$lib` is `#lib` with file extensions.
+- **Styling** (`src/lib/styles/app.css`): the public site's tokens, with shadcn-svelte's variables pointed at them. The public `--accent` is `--brand` here, because shadcn uses `--accent` for hover backgrounds.
+- **Database** (`supabase/migrations/`): only the owner, signed in with two-factor, can reach any table; `anon` gets nothing. Add every new table to the row-level security loop. `tests/database.spec.ts` runs the migrations in PGlite and checks this.
+- **Client forms** (`src/lib/forms/`): at most 8 questions in the first form and 3 in any other, and messages under 50 words. Tests enforce this. Clients are busy, and long forms and emails go unanswered, so never show them a list of what's missing.
+- **Reminders** (`src/lib/server/reminders.ts`): pure rules, in Vancouver time. BC has been on UTC-7 all year since March 2026.
+- **Vault** (`src/lib/vault.ts`): client logins are encrypted in the client's browser and only Jacob's passphrase unlocks them. Never call it from server code, and never log, email or autosave what it handles.
+- Secrets never start with `VITE_` or `PUBLIC_`.
+
 ## Conventions
 
 - Commit messages use gitmoji shortcodes: `:lipstick:` styles, `:sparkles:` features, `:bug:` fixes, `:wheelchair:` accessibility, `:fire:` removals, `:memo:` docs, `:bento:` assets, `:construction:` WIP, `:pencil2:` typos, `:speech_balloon:` copy.
