@@ -2,8 +2,8 @@
 	font-family: "Josefin Sans";
 	font-weight: 700;
 	src:
-		url("fonts/JosefinSans-Bold.woff2") format("woff2"),
-		url("fonts/JosefinSans-Bold.woff") format("woff");
+		url("/fonts/JosefinSans-Bold.woff2") format("woff2"),
+		url("/fonts/JosefinSans-Bold.woff") format("woff");
 	font-display: swap;
 }
 

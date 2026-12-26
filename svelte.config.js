@@ -8,6 +8,10 @@ const config = {
 	preprocess: vitePreprocess(),
 
 	kit: {
+		// Component styles go into the page's HTML, and all the JavaScript into one small file, so
+		// nothing waits on a chain of requests before the page shows
+		inlineStyleThreshold: 100_000,
+
 		// default options are shown
 		adapter: adapter({
 			// if true, will create a Netlify Edge Function rather
