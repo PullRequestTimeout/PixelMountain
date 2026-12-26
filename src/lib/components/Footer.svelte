@@ -23,11 +23,12 @@
 </script>
 
 <footer class="site-footer">
-	<!-- Lazy images rather than a CSS background, so the artwork waits until the footer is near and
-	     only the active theme's downloads -->
+	<!-- Lazy images rather than a CSS background, so the artwork waits until the footer is near.
+	     Both themes' versions are there so they can fade into each other when the theme changes -->
 	{#each ["", "-light"] as variant}
 		<img
-			class="artwork {variant ? 'only-light' : 'only-dark'}"
+			class="artwork"
+			class:artwork--light={variant}
 			src="{artwork}{variant}-1920.webp"
 			srcset={[1280, 1920, 2560].map((w) => `${artwork}${variant}-${w}.webp ${w}w`).join(", ")}
 			sizes="(max-width: 860px) 1400px, 100vw"
@@ -98,6 +99,23 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		/* In step with the page's own colour change */
+		transition: opacity 0.7s var(--ease-io);
+	}
+
+	.artwork--light,
+	:global([data-theme="light"]) .artwork:not(.artwork--light) {
+		opacity: 0;
+	}
+
+	:global([data-theme="light"]) .artwork--light {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.artwork {
+			transition: none;
+		}
 	}
 
 	.footer__main {
