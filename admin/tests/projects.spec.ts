@@ -34,10 +34,13 @@ describe("projects", () => {
 			project("client", "intake", "2027-03-01", client, done),
 			project("nothing left", "review", "2027-02-01", done),
 			project("paused", "paused", "2027-01-01", me),
-			project("live", "live", "2027-01-01", me)
+			project("live", "live", "2026-01-01", me),
+			project("managed", "managed", null, client),
+			project("managed, all done", "managed", null, done)
 		]);
-		expect(names(groups.me)).toEqual(["nothing left", "both"]);
-		expect(names(groups.client)).toEqual(["client", "both"]);
+		// Launched sites come last, and only while there's something to do
+		expect(names(groups.me)).toEqual(["nothing left", "both", "live"]);
+		expect(names(groups.client)).toEqual(["client", "both", "managed"]);
 		expect(names(groups.launches)).toEqual(["nothing left", "client"]);
 	});
 

@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { fail } from "@sveltejs/kit";
 import { z } from "zod";
 import { dev } from "$app/env";
+import { ADDED, ANSWERS, canAskFor } from "#lib/forms/follow-up.ts";
 import { questionsToAsk } from "#lib/forms/progress.ts";
 import { formatPhone } from "#lib/phone.ts";
 import {
 	BUSINESSES,
-	isActive,
+	isOpen,
 	isWebsite,
 	keysOf,
 	PACKAGES,
@@ -25,6 +26,7 @@ import {
 } from "#lib/projects.ts";
 import {
 	cancelForm,
+	createFollowUp,
 	createForm,
 	FORM_COLUMNS,
 	openForm,
@@ -93,9 +95,12 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 			.toSorted((a, b) => b.created_at.localeCompare(a.created_at))
 			.map((f) => viewForm(f, url.origin)),
 		toAsk:
-			isWebsite(project.package) && isActive(project)
+			isWebsite(project.package) && isOpen(project)
 				? questionsToAsk(project.items, project.known).length
 				: 0,
+		// Things Jacob added, which he writes the questions for
+		added: isOpen(project) ? project.items.filter(canAskFor) : [],
+		website: isWebsite(project.package),
 		// Links made here point at this computer
 		local: dev
 	};
@@ -125,6 +130,15 @@ const NewItem = z.object({
 	waiting_on: z.enum(keysOf(WAITING))
 });
 const ContactId = z.object({ contact: z.uuid("Choose who it's for.") });
+const Picks = z
+	.array(
+		z.object({
+			item: z.uuid(),
+			ask: required("Write each question."),
+			answer: z.enum(keysOf(ANSWERS))
+		})
+	)
+	.min(1, "Tick something to ask for.");
 const FormId = z.object({ form: z.uuid() });
 const ItemId = z.object({ item: z.uuid() });
 const ItemChange = ItemId.extend({
@@ -186,6 +200,21 @@ export const actions: Actions = {
 		return invalid ?? (await createForm(supabase, params.id, fields.contact)) ?? undefined;
 	},
 
+	createFollowUp: async ({ request, params, locals: { supabase } }) => {
+		const form = await request.formData();
+		const picks = Picks.safeParse(
+			form.getAll("item").map((item) => ({
+				item,
+				ask: form.get(`ask-${item}`),
+				answer: form.get(`answer-${item}`)
+			}))
+		);
+		if (!picks.success) return fail(400, { problem: picks.error.issues[0].message });
+		const { data, error } = ContactId.safeParse({ contact: form.get("contact") });
+		if (error) return fail(400, { problem: error.issues[0].message });
+		return (await createFollowUp(supabase, params.id, data.contact, picks.data)) ?? undefined;
+	},
+
 	openForm: async ({ request, params, locals: { supabase } }) => {
 		const { fields, invalid } = await read(request, FormId);
 		return invalid ?? (await openForm(supabase, params.id, fields.form)) ?? undefined;
@@ -202,7 +231,7 @@ export const actions: Actions = {
 		const problem = refused(
 			await supabase
 				.from("project_items")
-				.insert({ ...fields, project_id: params.id, key: `added-${randomUUID()}` })
+				.insert({ ...fields, project_id: params.id, key: `${ADDED}${randomUUID()}` })
 		);
 		if (problem) return problem;
 		await recordItem(supabase, params.id, "item_added", { label: fields.label });

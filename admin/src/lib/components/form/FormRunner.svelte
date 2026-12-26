@@ -3,7 +3,7 @@
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import Logo from "#lib/components/Logo.svelte";
-	import { minutes } from "#lib/forms/messages.ts";
+	import { minutes, topic } from "#lib/forms/messages.ts";
 	import {
 		plainValues,
 		visibleQuestions,
@@ -25,9 +25,19 @@
 		host: FormHost;
 		// They came back to a form that's already been sent
 		finished?: boolean;
+		// Whether the questions are about a website
+		website?: boolean;
 	}
 
-	let { name, questions, saved = {}, known = {}, host, finished = false }: Props = $props();
+	let {
+		name,
+		questions,
+		saved = {},
+		known = {},
+		host,
+		finished = false,
+		website = true
+	}: Props = $props();
 
 	let answers = $state<Answers>(untrack(() => $state.snapshot(saved) as Answers));
 	// A finished form can't be changed, so Back stays on the thank you
@@ -102,8 +112,8 @@
 				{#if returning}
 					Welcome back. {left} quick {left === 1 ? "question" : "questions"} left.
 				{:else}
-					{shown.length} quick {shown.length === 1 ? "question" : "questions"} about your website. It
-					takes about {minutes(shown.length)}
+					{shown.length} quick {shown.length === 1 ? "question" : "questions"}
+					{topic(website)}. It takes about {minutes(shown.length)}
 					{minutes(shown.length) === 1 ? "minute" : "minutes"}.
 				{/if}
 			</p>

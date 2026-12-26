@@ -9,7 +9,7 @@
 	import ConfirmDelete from "./ConfirmDelete.svelte";
 
 	// One form: who it's for, how far they've got, and what they said
-	let { form }: { form: FormView } = $props();
+	let { form, website }: { form: FormView; website: boolean } = $props();
 
 	const name = $derived(form.contact?.name ?? "Someone");
 	const asked = $derived(visibleQuestions(form.questions, plainValues(form.answers)));
@@ -26,7 +26,10 @@
 	const text = $derived.by(() => {
 		if (!form.link || !form.contact?.phone) return null;
 		const message = { name, count: Math.max(1, left), url: form.link };
-		return textLink(form.contact.phone, answered ? reminder(message) : invite(message));
+		return textLink(
+			form.contact.phone,
+			answered ? reminder(message) : invite({ ...message, website })
+		);
 	});
 
 	async function copy() {

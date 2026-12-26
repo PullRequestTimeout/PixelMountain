@@ -15,14 +15,13 @@ export type RequestStatus = "draft" | "sent" | "started" | "done" | "cancelled";
 
 type Progress = Pick<Item, "status" | "waiting_on">;
 
-// Only what the client still has to provide. Anything Jacob took on, has already asked for or removed
-// from the list is left out
+// Still has to come from the client. Anything Jacob took on, has already asked for or has is left out
+export const isWanted = ({ status, waiting_on }: Progress) =>
+	["needed", "stand_in"].includes(status) && waiting_on === "client";
+
+// What the first form still has to ask
 export function questionsToAsk(items: (Progress & Pick<Item, "key">)[], known: Known): Question[] {
-	const wanted = new Set(
-		items
-			.filter((i) => ["needed", "stand_in"].includes(i.status) && i.waiting_on === "client")
-			.map((i) => i.key)
-	);
+	const wanted = new Set(items.filter(isWanted).map((i) => i.key));
 	// Within what an answer can hold
 	const services = (known.services ?? []).map((s) => s.slice(0, 300)).slice(0, 40);
 	return websiteIntake(known.business ?? "other", services).questions.filter((q) =>

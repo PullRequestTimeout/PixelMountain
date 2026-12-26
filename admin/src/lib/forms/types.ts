@@ -42,7 +42,8 @@ export function templateProblems(template: FormTemplate): string[] {
 		if (seen.has(q.id)) problems.push(`"${q.id}" is used twice.`);
 		if (q.when && !seen.has(q.when.question))
 			problems.push(`"${q.ask}" depends on a question that isn't before it.`);
-		if (countWords(q.ask) > MAX_ASK_WORDS) problems.push(`Shorten "${q.ask}"`);
+		if (countWords(q.ask) > MAX_ASK_WORDS)
+			problems.push(`Keep "${q.ask}" to ${MAX_ASK_WORDS} words.`);
 		seen.add(q.id);
 	}
 	return problems;

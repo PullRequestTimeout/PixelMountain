@@ -24,7 +24,7 @@
 
 {#if !data.me.length && !data.client.length}
 	<div class="empty">
-		<p class="lede">No active projects.</p>
+		<p class="lede">Nothing needs doing right now.</p>
 		<a class="btn" href="/clients/new">Add client</a>
 	</div>
 {:else}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ActionForm from "#lib/components/ActionForm.svelte";
+	import FollowUpForm from "#lib/components/FollowUpForm.svelte";
 	import FormCard from "#lib/components/FormCard.svelte";
 	import ItemGroup from "#lib/components/ItemGroup.svelte";
 	import { formatPhone } from "#lib/phone.ts";
@@ -13,6 +14,7 @@
 		isLaunched,
 		keysOf,
 		PACKAGES,
+		prioritiesFor,
 		PRIORITIES,
 		STAGES,
 		WAITING
@@ -22,6 +24,7 @@
 	let { data }: PageProps = $props();
 	const project = $derived(data.project);
 
+	const priorities = $derived(prioritiesFor(project));
 	const groups = $derived(
 		keysOf(PRIORITIES).map((priority) => ({
 			priority,
@@ -113,7 +116,7 @@
 	{#key project.id}
 		{#each groups as { priority, items } (priority)}
 			{#if items.length}
-				<ItemGroup title={PRIORITIES[priority]} {items} />
+				<ItemGroup title={priorities[priority]} {items} />
 			{/if}
 		{/each}
 	{/key}
@@ -129,7 +132,7 @@
 					id="priority"
 					name="priority"
 					label="Priority"
-					options={PRIORITIES}
+					options={priorities}
 					value="launch"
 				/>
 				<SelectField
@@ -144,16 +147,24 @@
 	</details>
 </section>
 
-{#if data.forms.length || data.toAsk}
+{#if data.forms.length || data.toAsk || data.added.length}
 	<section aria-labelledby="forms">
 		<div>
 			<h2 id="forms" class="title">Client forms</h2>
 			{#if data.local}
-				<p class="mute">Links made here only work on this computer, until the admin is online.</p>
+				<p class="mute">
+					Links made here only work on this computer. Make client links on the live admin.
+				</p>
 			{/if}
 		</div>
-		{#if data.toAsk}
-			{#if project.client.contacts.length}
+		{#if !project.client.contacts.length}
+			{#if data.toAsk || data.added.length}
+				<p>
+					<a class="lnk" href="/clients/{project.client.id}">Add a contact</a> to send this client a form.
+				</p>
+			{/if}
+		{:else}
+			{#if data.toAsk}
 				<ActionForm action="?/createForm" button="Make a form link" done="Link ready">
 					<p>
 						Asks {data.toAsk === 1 ? "1 question" : `${data.toAsk} questions`}: everything on the
@@ -169,13 +180,12 @@
 						/>
 					</div>
 				</ActionForm>
-			{:else}
-				<p>
-					<a class="lnk" href="/clients/{project.client.id}">Add a contact</a> to send this client a form.
-				</p>
+			{/if}
+			{#if data.added.length}
+				<FollowUpForm items={data.added} contacts={project.client.contacts} />
 			{/if}
 		{/if}
-		{#each data.forms as form (form.id)}<FormCard {form} />{/each}
+		{#each data.forms as form (form.id)}<FormCard {form} website={data.website} />{/each}
 	</section>
 {/if}
 

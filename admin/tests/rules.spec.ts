@@ -131,7 +131,12 @@ describe("client forms stay easy", () => {
 	it("keeps messages under the word limit", () => {
 		for (const make of [invite, reminder])
 			for (const count of [1, 3, 8]) {
-				const message = make({ name: "Sam Smith", count, url: "https://example.com/f/x" });
+				const message = make({
+					name: "Sam Smith",
+					count,
+					url: "https://example.com/f/x",
+					website: true
+				});
 				expect(countWords(message.body)).toBeLessThan(MAX_MESSAGE_WORDS);
 				expect(message.body).toMatch(/^Hi Sam,/);
 			}

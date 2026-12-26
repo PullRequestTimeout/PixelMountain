@@ -4,9 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail } from "@sveltejs/kit";
 import { FORM_LINK_SECRET } from "$app/env/private";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
+import { canAskFor, followUpQuestion, type AnswerKind } from "#lib/forms/follow-up.ts";
 import { questionsToAsk, type RequestStatus } from "#lib/forms/progress.ts";
-import type { Question } from "#lib/forms/types.ts";
-import { isActive, isWebsite, type Item, type Known, type Stage } from "#lib/projects.ts";
+import { templateProblems, type Question } from "#lib/forms/types.ts";
+import { isOpen, isWebsite, type Item, type Known, type Stage } from "#lib/projects.ts";
 import { record, refused, unsaved } from "./records.ts";
 import { createToken, hashToken, isLinkOpen, newExpiry } from "./tokens.ts";
 
@@ -41,11 +42,12 @@ export type FormView = ReturnType<typeof viewForm>;
 
 const GONE = "This isn't here any more. Refresh the page.";
 
-export async function createForm(supabase: SupabaseClient, project_id: string, contact_id: string) {
+// The project a new form is for, and who it goes to
+async function prepare(supabase: SupabaseClient, project_id: string, contact_id: string) {
 	const project = await supabase
 		.from("projects")
 		.select(
-			`package, stage, known, client_id, items:project_items(key, status, waiting_on),
+			`package, stage, known, client_id, items:project_items(id, key, status, waiting_on),
 			client:clients(contacts(id, name))`
 		)
 		.eq("id", project_id)
@@ -56,27 +58,70 @@ export async function createForm(supabase: SupabaseClient, project_id: string, c
 				stage: Stage;
 				known: Known;
 				client_id: string;
-				items: Pick<Item, "key" | "status" | "waiting_on">[];
+				items: Pick<Item, "id" | "key" | "status" | "waiting_on">[];
 				client: { contacts: { id: string; name: string }[] };
 			},
 			{ merge: false }
 		>();
 	const problem = refused(project);
-	if (problem) return problem;
+	if (problem) return { problem };
 	const contact = project.data?.client.contacts.find((c) => c.id === contact_id);
-	if (!project.data || !contact) return fail(404, { problem: GONE });
-	const { known, items, client_id } = project.data;
-	const questions =
-		isWebsite(project.data.package) && isActive(project.data) ? questionsToAsk(items, known) : [];
+	if (!project.data || !contact) return { problem: fail(404, { problem: GONE }) };
+	if (!isOpen(project.data))
+		return { problem: fail(400, { problem: "This project is paused or closed." }) };
+	return { project: project.data, contact };
+}
+
+type Contact = { id: string; name: string };
+
+// The first form: everything from the starting list that's still needed
+export async function createForm(supabase: SupabaseClient, project_id: string, contact_id: string) {
+	const { project, contact, problem } = await prepare(supabase, project_id, contact_id);
+	if (problem) return problem;
+	const questions = isWebsite(project.package) ? questionsToAsk(project.items, project.known) : [];
 	if (!questions.length)
 		return fail(400, { problem: "There's nothing left on the list to ask for." });
+	return save(supabase, project_id, project.client_id, contact, "Getting started", questions);
+}
 
+export type Picks = { item: string; ask: string; answer: AnswerKind }[];
+
+// A short form for things Jacob added to the list
+export async function createFollowUp(
+	supabase: SupabaseClient,
+	project_id: string,
+	contact_id: string,
+	picks: Picks
+) {
+	const { project, contact, problem } = await prepare(supabase, project_id, contact_id);
+	if (problem) return problem;
+	const questions: Question[] = [];
+	for (const { item, ask, answer } of picks) {
+		const found = project.items.find((i) => i.id === item);
+		if (!found || !canAskFor(found))
+			return fail(400, { problem: "One of these can't be asked for any more. Refresh the page." });
+		questions.push(followUpQuestion(found.key, ask, answer));
+	}
+	const title = "Follow-up";
+	const [wrong] = templateProblems({ key: "follow-up", title, questions });
+	if (wrong) return fail(400, { problem: wrong });
+	return save(supabase, project_id, project.client_id, contact, title, questions);
+}
+
+async function save(
+	supabase: SupabaseClient,
+	project_id: string,
+	client_id: string,
+	contact: Contact,
+	title: string,
+	questions: Question[]
+) {
 	const id = randomUUID();
 	const added = await supabase.from("form_requests").insert({
 		id,
 		project_id,
-		contact_id,
-		title: "Getting started",
+		contact_id: contact.id,
+		title,
 		questions,
 		...sent(id)
 	});

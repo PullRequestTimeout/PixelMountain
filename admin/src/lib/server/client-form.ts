@@ -29,7 +29,7 @@ type Form = {
 	questions: Question[];
 	project_id: string;
 	contact: { name: string } | null;
-	project: { client_id: string; known: Known };
+	project: { client_id: string; package: string | null; known: Known };
 	answers: AnswerRow[];
 };
 
@@ -50,7 +50,7 @@ export async function findForm(token: string): Promise<Form> {
 			.from("form_requests")
 			.select(
 				`id, status, expires_at, questions, project_id, contact:contacts(name),
-				project:projects(client_id, known), answers:form_answers(question_id, value, skipped)`
+				project:projects(client_id, package, known), answers:form_answers(question_id, value, skipped)`
 			)
 			.eq("token_hash", hashToken(token))
 			.maybeSingle()

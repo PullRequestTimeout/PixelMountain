@@ -29,6 +29,14 @@ export const PRIORITIES = {
 	nice: "Nice to have"
 } as const;
 export type Priority = keyof typeof PRIORITIES;
+// The same three, for a site that's already up
+const UPDATES: Record<Priority, string> = {
+	start: "Urgent",
+	launch: "Needed",
+	nice: "Nice to have"
+};
+export const prioritiesFor = (project: { stage: Stage }) =>
+	isLaunched(project) ? UPDATES : PRIORITIES;
 
 export const WAITING = { client: "Client", me: "Me" } as const;
 export type Waiting = keyof typeof WAITING;
@@ -116,7 +124,10 @@ export function waitingAfter(status: Status, current: Waiting): Waiting {
 
 export const ACTIVE: Stage[] = ["intake", "building", "review", "launching"];
 export const isActive = ({ stage }: { stage: Stage }) => ACTIVE.includes(stage);
-export const isLaunched = ({ stage }: { stage: Stage }) => stage === "live" || stage === "managed";
+export const LAUNCHED: Stage[] = ["live", "managed"];
+export const isLaunched = ({ stage }: { stage: Stage }) => LAUNCHED.includes(stage);
+// Clients can be asked for things at any stage but these two
+export const isOpen = ({ stage }: { stage: Stage }) => stage !== "paused" && stage !== "closed";
 
 type Counted = {
 	stage: Stage;
@@ -127,12 +138,14 @@ type Counted = {
 export const countWaiting = ({ items }: Pick<Counted, "items">, on: Waiting) =>
 	items.filter((i) => isOutstanding(i) && i.waiting_on === on).length;
 
-// A project waiting on both is in both lists. With nothing outstanding, the next move is Jacob's
+// A project waiting on both is in both lists. With nothing outstanding, the next move is Jacob's,
+// except on a launched site, which only shows while it has updates to do. Those come last
 export function groupForToday<T extends Counted>(projects: T[]) {
 	const active = projects.filter(isActive).toSorted(byLaunch);
+	const all = [...active, ...projects.filter(isLaunched)];
 	return {
-		me: active.filter((p) => countWaiting(p, "me") || !p.items.some(isOutstanding)),
-		client: active.filter((p) => countWaiting(p, "client")),
+		me: all.filter((p) => countWaiting(p, "me") || (isActive(p) && !p.items.some(isOutstanding))),
+		client: all.filter((p) => countWaiting(p, "client")),
 		launches: active.filter((p) => p.launch_on)
 	};
 }

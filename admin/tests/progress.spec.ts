@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { canAskFor, followUpQuestion } from "../src/lib/forms/follow-up.ts";
+import { templateProblems } from "../src/lib/forms/types.ts";
 import { describeAnswer, itemAfter, questionsToAsk } from "../src/lib/forms/progress.ts";
 import { websiteIntake } from "../src/lib/forms/website-intake.ts";
 import { startingItems, type Item } from "../src/lib/projects.ts";
@@ -27,6 +29,34 @@ describe("what a form asks", () => {
 		const asked = questionsToAsk(items, { business: "food", services: ["Bread"] });
 		expect(JSON.stringify(asked)).toContain("Menu");
 		expect(asked.find((q) => q.id === "services")?.type).toBe("choices");
+	});
+});
+
+describe("a form for things Jacob added", () => {
+	it("only asks for his own items that still have to come from the client", () => {
+		expect(canAskFor({ ...needed, key: "added-1" })).toBe(true);
+		expect(canAskFor({ ...needed, key: "logo" })).toBe(false);
+		expect(canAskFor({ ...needed, key: "added-1", status: "asked" })).toBe(false);
+		expect(canAskFor({ ...needed, key: "added-1", waiting_on: "me" })).toBe(false);
+	});
+
+	it("keeps them short", () => {
+		const of = (count: number, ask: string) =>
+			templateProblems({
+				key: "x",
+				title: "x",
+				questions: Array.from({ length: count }, (_, i) =>
+					followUpQuestion(`added-${i}`, ask, "words")
+				)
+			});
+		expect(of(3, "Can you send the new menu?")).toEqual([]);
+		expect(of(4, "Can you send the new menu?")).toEqual(["Keep it to 3 questions."]);
+		expect(of(1, "word ".repeat(15).trim())[0]).toContain("14 words");
+	});
+
+	it("passes a no to Jacob as well as a yes", () => {
+		const q = followUpQuestion("added-1", "Can we use this review?", "yesno");
+		expect(itemAfter(q, { value: "No", skipped: false }, needed)?.status).toBe("received");
 	});
 });
 

@@ -23,6 +23,8 @@
 	};
 </script>
 
-<svelte:head><title>Your website | Pixel Mountain</title></svelte:head>
+<svelte:head>
+	<title>{data.website ? "Your website" : "A few questions"} | Pixel Mountain</title>
+</svelte:head>
 
 <FormRunner {...data} {host} />

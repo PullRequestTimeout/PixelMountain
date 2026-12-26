@@ -1,5 +1,5 @@
 import type { Item, Stage } from "#lib/projects.ts";
-import { ACTIVE, groupForToday } from "#lib/projects.ts";
+import { ACTIVE, groupForToday, LAUNCHED } from "#lib/projects.ts";
 import { must } from "#lib/server/records.ts";
 import type { PageServerLoad } from "./$types";
 
@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.select(
 				"id, name, stage, launch_on, client:clients(name), items:project_items(status, waiting_on)"
 			)
-			.in("stage", ACTIVE)
+			.in("stage", [...ACTIVE, ...LAUNCHED])
 			.order("created_at")
 			.overrideTypes<Row[], { merge: false }>()
 	);
