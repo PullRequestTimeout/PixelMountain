@@ -273,6 +273,7 @@
 	/* Offer accordion --------------------------------------------------------------- */
 
 	.offers {
+		container-type: inline-size;
 		display: flex;
 		gap: 10px;
 		height: 68vh;
@@ -296,26 +297,21 @@
 
 	.offer img {
 		position: absolute;
-		inset: 0;
-		width: 100%;
+		top: 0;
+		left: 50%;
+		/* Always as wide as the open panel (1.5 of 2.5 shares, less the gap), so the photo is
+		   uncovered as the panel widens instead of being rescaled by object-fit */
+		width: calc((100cqw - 10px) * 0.6);
+		max-width: none;
 		height: 100%;
 		object-fit: cover;
+		translate: -50% 0;
 		filter: grayscale(0.85) brightness(0.7);
-		scale: 1;
-		transition:
-			filter 1.1s var(--ease-out),
-			scale 1.1s var(--ease-out);
+		transition: filter 1.1s var(--ease-out);
 	}
 
 	.offer.active img {
 		filter: none;
-		animation: offer-zoom 1.1s var(--ease-out);
-	}
-
-	@keyframes offer-zoom {
-		from {
-			scale: 1.08;
-		}
 	}
 
 	.offer__label {
@@ -510,6 +506,10 @@
 			height: 380px;
 		}
 
+		.offer img {
+			width: 100%;
+		}
+
 		.offer-section {
 			grid-template-columns: 1fr;
 			gap: 48px;
@@ -533,10 +533,6 @@
 		.offer,
 		.offer img {
 			transition: none;
-		}
-
-		.offer.active img {
-			animation: none;
 		}
 	}
 </style>
