@@ -1,10 +1,17 @@
 // Stands in for Supabase in the browser tests, so they never touch the real project. Accounts are made
 // as they sign in, and the start of the email sets one up: "ready" has two-factor, "stale" has too and
-// its codes count as 13 hours old, and "stranger" isn't the owner.
+// its codes count as 13 hours old, and "stranger" isn't the owner. Tables are a real Postgres in memory
+// with the real migrations, so the access rules and checks are the live ones.
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { createServer } from "node:http";
+import { createDatabase } from "../tests/local-database.ts";
+import { answer } from "./fake-rest.ts";
 
 const PORT = 5199;
+// Every account but a stranger's counts as the owner, because the database allows only one
+const OWNER = randomUUID();
+const db = await createDatabase();
+await db.query("insert into private.owner (user_id) values ($1)", [OWNER]);
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "test", alg: "ES256", use: "sig" };
 
@@ -91,10 +98,11 @@ createServer(async (req, res) => {
 				sessions.delete(key);
 		return reply(204);
 	}
-	if (pathname === "/rest/v1/activity")
-		return user.email.startsWith("stranger") || session.aal !== "aal2"
-			? reply(403, { code: "42501", message: "row-level security" })
-			: reply(201);
+	if (pathname.startsWith("/rest/v1/")) {
+		const sub = user.email.startsWith("stranger") ? user.id : OWNER;
+		const { status, value } = await answer(db, { sub, aal: session.aal }, req, searchParams, body);
+		return reply(status, value);
+	}
 	if (pathname === "/auth/v1/factors") {
 		const factor = newFactor("unverified");
 		user.factors.push(factor);

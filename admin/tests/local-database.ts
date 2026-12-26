@@ -1,0 +1,38 @@
+// A Postgres in memory with the real migrations, for tests. Nothing here can reach Supabase.
+import { PGlite } from "@electric-sql/pglite";
+import { readdirSync, readFileSync } from "node:fs";
+
+const dir = new URL("../supabase/migrations/", import.meta.url);
+
+export async function createDatabase() {
+	const db = new PGlite();
+	// The parts of Supabase the migrations rely on
+	await db.exec(`
+		create role anon; create role authenticated; create role service_role bypassrls;
+		create schema auth;
+		create function auth.jwt() returns jsonb language sql stable as
+			$$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+		create function auth.uid() returns uuid language sql stable as
+			$$ select (auth.jwt() ->> 'sub')::uuid $$;
+		grant usage on schema auth, public to anon, authenticated, service_role;
+		grant execute on all functions in schema auth to anon, authenticated, service_role;
+	`);
+	for (const file of readdirSync(dir).sort())
+		await db.exec(readFileSync(new URL(file, dir), "utf8"));
+	return db;
+}
+
+// Runs a query the way Supabase would for a signed-in (or signed-out) visitor
+export function queryAs<T>(
+	db: PGlite,
+	role: string,
+	claims: object,
+	sql: string,
+	values: unknown[] = []
+) {
+	return db.transaction(async (tx) => {
+		await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+		await tx.exec(`set local role ${role}`);
+		return tx.query<T>(sql, values);
+	});
+}
