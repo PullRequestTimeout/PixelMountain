@@ -4,6 +4,7 @@ import { error, type RequestEvent } from "@sveltejs/kit";
 import { dev } from "$app/env";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "$app/env/private";
 import { accessFor } from "./access.ts";
+import { clearAttempts, refuseAttempt } from "./attempts.ts";
 
 const WEEK = 7 * 24 * 60 * 60;
 
@@ -48,7 +49,10 @@ export async function confirmCode(
 	const code = String(entered ?? "").replace(/\s/g, "");
 	if (!/^\d{6}$/.test(code)) return "Enter the 6 digits from your authenticator app.";
 
-	const { supabase } = locals;
+	const { supabase, user } = locals;
+	if (!user) return "Please sign in again.";
+	const blocked = await refuseAttempt("code", user.id);
+	if (blocked) return blocked;
 	const { error: problem } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
 	if (problem) {
 		if (problem.status === 429) return TOO_MANY;
@@ -57,6 +61,8 @@ export async function confirmCode(
 		console.error("Two-factor check failed:", problem.code ?? problem.name);
 		return "Something went wrong. Please try again.";
 	}
+
+	await clearAttempts("code", user.id);
 
 	// Only the owner can write to the log, so this also turns away any other account
 	const { error: refused } = await supabase.from("activity").insert({
@@ -71,4 +77,5 @@ export async function confirmCode(
 		: "Something went wrong. Please sign in again.";
 }
 
+// When Supabase's own limit is reached
 export const TOO_MANY = "Too many tries. Wait a few minutes, then try again.";

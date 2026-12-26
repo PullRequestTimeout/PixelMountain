@@ -73,6 +73,49 @@ describe("database access", () => {
 		).rejects.toThrow(/permission denied/);
 	});
 
+	it("limits tries, then allows them again once the time is up or they're cleared", async () => {
+		const attempt = async (key: string) => {
+			const { rows } = await as(
+				"service_role",
+				{},
+				`select count_attempt('${key}', 3, 15) as allowed`
+			);
+			return (rows[0] as { allowed: boolean }).allowed;
+		};
+		const four = async () => [
+			await attempt("a"),
+			await attempt("a"),
+			await attempt("a"),
+			await attempt("a")
+		];
+		expect(await four()).toEqual([true, true, true, false]);
+		expect(await attempt("b")).toBe(true);
+
+		await db.exec("update private.attempts set since = now() - interval '14 minutes'");
+		expect(await attempt("a")).toBe(false);
+		await db.exec("update private.attempts set since = now() - interval '15 minutes'");
+		expect(await four()).toEqual([true, true, true, false]);
+		await as("service_role", {}, "select clear_attempts('a')");
+		expect(await attempt("a")).toBe(true);
+
+		await db.exec("update private.attempts set since = now() - interval '2 days'");
+		await attempt("c");
+		expect((await db.query("select key from private.attempts")).rows).toEqual([{ key: "c" }]);
+	});
+
+	it("only lets server code count or clear tries", async () => {
+		const owner = { sub: OWNER, aal: "aal2" };
+		for (const [role, claims] of [
+			["anon", {}],
+			["authenticated", owner]
+		] as const)
+			for (const call of ["count_attempt('a', 3, 15)", "clear_attempts('a')"])
+				await expect(as(role, claims, `select ${call}`)).rejects.toThrow(/permission denied/);
+		await expect(as("authenticated", owner, "select * from private.attempts")).rejects.toThrow(
+			/permission denied/
+		);
+	});
+
 	it("deletes everything that belongs to a client, including their part of the log", async () => {
 		const owner = { sub: OWNER, aal: "aal2" };
 		await db.exec(`

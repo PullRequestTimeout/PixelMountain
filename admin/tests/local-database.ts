@@ -15,6 +15,7 @@ export async function createDatabase() {
 		create function auth.uid() returns uuid language sql stable as
 			$$ select (auth.jwt() ->> 'sub')::uuid $$;
 		grant usage on schema auth, public to anon, authenticated, service_role;
+		alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 		grant execute on all functions in schema auth to anon, authenticated, service_role;
 	`);
 	for (const file of readdirSync(dir).sort())

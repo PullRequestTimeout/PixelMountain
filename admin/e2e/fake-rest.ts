@@ -41,6 +41,7 @@ export async function answer(
 		columns.some((r) => r.table_name === t && r.column_name === c);
 	const values: unknown[] = [];
 	const bind = (value: unknown) => `$${values.push(value)}`;
+	const isFunction = new URL(req.url!, "http://localhost").pathname.includes("/rpc/");
 
 	// Columns, and related tables written as alias:table(columns)
 	const select = (from: string, list: string): string =>
@@ -83,7 +84,10 @@ export async function answer(
 	const list = params.get("select") ?? "*";
 	const t = name(table);
 	let sql: string;
-	if (req.method === "GET") {
+	if (isFunction) {
+		const given = Object.entries(body).map(([key, value]) => `${name(key)} => ${bind(value)}`);
+		sql = `select public.${t}(${given.join(", ")}) as result`;
+	} else if (req.method === "GET") {
 		const order = params.get("order")?.match(/^(\w+)\.(asc|desc)$/);
 		sql = `select ${select(table, list)} from ${t} ${where()}
 			${order ? `order by ${name(order[1])} ${order[2]}` : ""}
@@ -117,6 +121,7 @@ export async function answer(
 		// Through JSON, so dates and numbers arrive the way Supabase sends them
 		const wrapped = req.method === "GET" ? `select to_json(r) as row from (${sql}) r` : sql;
 		const { rows } = await queryAs<Record<string, unknown>>(db, role, claims, wrapped, values);
+		if (isFunction) return { status: 200, value: rows[0].result as object };
 		const found = req.method === "GET" ? rows.map((r) => r.row as object) : rows;
 		if (req.headers.accept?.includes("vnd.pgrst.object")) {
 			if (found.length !== 1)

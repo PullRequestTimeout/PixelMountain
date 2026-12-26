@@ -23,7 +23,13 @@ export default defineConfig({
 		baseURL: "http://localhost:5181"
 	},
 	projects: [
-		{ name: "phone", use: { ...devices["Pixel 7"] } },
-		{ name: "desktop", use: { viewport: { width: 1280, height: 800 } } }
+		{ name: "phone", testIgnore: "limit.e2e.ts", use: { ...devices["Pixel 7"] } },
+		{
+			name: "desktop",
+			testIgnore: "limit.e2e.ts",
+			use: { viewport: { width: 1280, height: 800 } }
+		},
+		// Uses up the sign-in tries, so it has to be last
+		{ name: "limit", testMatch: "limit.e2e.ts", dependencies: ["phone", "desktop"] }
 	]
 });

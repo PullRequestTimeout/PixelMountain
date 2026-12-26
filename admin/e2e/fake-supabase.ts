@@ -60,7 +60,7 @@ createServer(async (req, res) => {
 	const { pathname, searchParams } = new URL(req.url!, "http://localhost");
 	const reply = (status: number, value?: object) => {
 		res.writeHead(status, { "content-type": "application/json" });
-		res.end(value && JSON.stringify(value));
+		res.end(value === undefined ? undefined : JSON.stringify(value));
 	};
 	const refuse = (status: number, code: string) =>
 		reply(status, { code, error_code: code, msg: code });

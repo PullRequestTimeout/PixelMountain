@@ -97,6 +97,28 @@ test("a password alone isn't enough, and the session stays out of scripts", asyn
 	expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
 });
 
+test("too many wrong codes are refused, even after signing in again", async ({ page }) => {
+	const email = account("ready");
+	await password(page, email);
+	await heading(page, "Enter your code");
+	await page.waitForLoadState("networkidle");
+	for (let tries = 0; tries < 10; tries++) {
+		const reply = page.waitForResponse((r) => r.request().method() === "POST");
+		await code(page, "000000");
+		await reply;
+		await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+	}
+	await code(page, "123456");
+	await expect(page.getByRole("alert")).toHaveText("Too many tries. Wait an hour, then try again.");
+	await page.getByRole("button", { name: "Use another account" }).click();
+	await expect(page).toHaveURL("/sign-in");
+	await password(page, email);
+	await heading(page, "Enter your code");
+	await page.waitForLoadState("networkidle");
+	await code(page, "123456");
+	await expect(page.getByRole("alert")).toContainText("Too many tries");
+});
+
 test("the password can be shown, and is hidden again when it's sent", async ({ page }) => {
 	await page.goto("/sign-in", { waitUntil: "networkidle" });
 	const field = page.getByLabel("Password", { exact: true });

@@ -10,7 +10,8 @@ export const variables = defineEnvVars({
 	},
 	SUPABASE_SECRET_KEY: {
 		schema: z.string().min(1),
-		description: "Bypasses the database rules. Only for client form links"
+		description:
+			"Bypasses the database rules. Only for client form links and counting sign-in tries"
 	},
 	FORM_LINK_SECRET: {
 		schema: z.string().min(32),
