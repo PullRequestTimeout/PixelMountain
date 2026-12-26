@@ -567,23 +567,31 @@
 		}
 	}
 
-	/* The photos fade into the page colour behind the text: a pool that hugs the statement
-	   (.pitch::before) and a low band across the bottom for the clock and motion button. Both are a
-	   masked --bg fill rather than gradients of it, because gradients can't ease between themes. */
+	/* The photos fade into the page colour behind the text: a pool behind the statement
+	   (.pitch::before) and a smaller one in the corner for the clock and motion button. Each is a
+	   blurred, rounded --bg shape rather than a gradient, because gradients can't ease between themes.
+	   They run past the screen edges so only their inner sides fade.
+	   They take the pointer, so tiles under them can't be hovered or opened. The blur doesn't change
+	   the hit area, which ends halfway through the fade. */
 	.stage::after,
 	.pitch::before {
+		--blur: 40px;
+		--overrun: calc(-3 * var(--blur));
 		content: "";
 		position: absolute;
 		background-color: var(--bg);
+		filter: blur(var(--blur));
 		transition: background-color 0.7s var(--ease-io);
 	}
 
-	/* Takes the pointer, so tiles under it can't be hovered or opened */
+	/* On the stage rather than .corner, so it stays under the statement where the two are close */
 	.stage::after {
-		inset: auto 0 0;
+		right: var(--overrun);
+		bottom: var(--overrun);
 		z-index: 2;
-		height: calc(162px + var(--cookie-space, 0px));
-		mask-image: linear-gradient(to top, #000 calc(100% - 62px), transparent);
+		width: calc(var(--gutter) + 270px - var(--overrun));
+		height: calc(172px + var(--cookie-space, 0px) - var(--overrun));
+		border-top-left-radius: 140px;
 	}
 
 	.pitch,
@@ -606,29 +614,11 @@
 		max-width: clamp(480px, 48%, 600px);
 	}
 
-	.pitch::before,
-	.pitch::after {
-		position: absolute;
-		z-index: -1;
-		inset: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x))
-			calc(-1 * (var(--bottom) + var(--cookie-space, 0px))) calc(-1 * var(--gutter));
-	}
-
 	.pitch::before {
-		--fade-x: 200px;
-		--fade-y: 120px;
-		mask-image:
-			linear-gradient(to top, #000 calc(100% - 104px), transparent),
-			linear-gradient(to right, #000 calc(100% - 176px), transparent);
-		mask-composite: intersect;
-	}
-
-	/* Takes the pointer, so tiles under the pool can't be hovered or opened. It stops halfway through
-	   the fade, so tiles that are still clearly visible at its edge keep working. */
-	.pitch::after {
-		--fade-x: 112px;
-		--fade-y: 68px;
-		content: "";
+		z-index: -1;
+		inset: -70px -90px calc(var(--overrun) - var(--bottom) - var(--cookie-space, 0px))
+			calc(var(--overrun) - var(--gutter));
+		border-top-right-radius: 180px;
 		pointer-events: auto;
 	}
 
@@ -831,6 +821,12 @@
 			right: var(--gutter);
 			--bottom: 72px;
 			max-width: none;
+		}
+
+		/* The text reaches the right edge here, so the curve mostly happens off screen */
+		.pitch::before {
+			right: -140px;
+			border-top-right-radius: 140px;
 		}
 
 		.corner {
