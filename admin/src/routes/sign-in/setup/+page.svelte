@@ -11,7 +11,7 @@
 	const problem = $derived(form && "problem" in form ? form.problem : "");
 </script>
 
-<svelte:head><title>Set up two-factor · Pixel Mountain admin</title></svelte:head>
+<svelte:head><title>Set up two-factor | Pixel Mountain Admin</title></svelte:head>
 
 <h1 class="h2">Set up two-factor</h1>
 {#if shown?.qr}

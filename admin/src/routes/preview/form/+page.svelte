@@ -35,6 +35,6 @@
 	};
 </script>
 
-<svelte:head><title>Form preview</title></svelte:head>
+<svelte:head><title>Form preview | Pixel Mountain Admin</title></svelte:head>
 
 <FormRunner name="Sam Sample" {questions} {known} {host} />

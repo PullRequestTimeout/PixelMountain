@@ -5,7 +5,7 @@
 	let { form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Enter your code · Pixel Mountain admin</title></svelte:head>
+<svelte:head><title>Enter your code | Pixel Mountain Admin</title></svelte:head>
 
 <h1 class="h2">Enter your code</h1>
 <p>Open your authenticator app and enter the code for Pixel Mountain admin.</p>

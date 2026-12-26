@@ -6,7 +6,7 @@
 	let busy = $state(false);
 </script>
 
-<svelte:head><title>Sign in · Pixel Mountain admin</title></svelte:head>
+<svelte:head><title>Sign in | Pixel Mountain Admin</title></svelte:head>
 
 <h1 class="h2">Sign in</h1>
 <form
