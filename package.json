@@ -25,10 +25,6 @@
 	},
 	"type": "module",
 	"dependencies": {
-		"@googlemaps/js-api-loader": "^1.16.8",
-		"embla-carousel-autoplay": "^8.6.0",
-		"embla-carousel-class-names": "^8.6.0",
-		"embla-carousel-svelte": "^8.6.0",
 		"firebase": "^10.12.5",
 		"resend": "^4.0.0"
 	}

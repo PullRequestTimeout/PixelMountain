@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Mountain — Websites</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Josefin+Sans:wght@700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300,0,0&amp;icon_names=close,dark_mode,light_mode&amp;display=block">
+<style>
+body{margin:0;background:#111111}
+*{box-sizing:border-box}
+.pm{--accent:#0070d5;--accent-deep:#005cb2;--ease:cubic-bezier(.16,1,.3,1);--ease-io:cubic-bezier(.65,0,.35,1);position:relative;min-height:100vh;background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background-color .7s var(--ease-io),color .7s var(--ease-io);overflow-x:clip}
+.pm.dark{--bg:#111111;--bg-2:#151515;--surface:#1c1c1c;--line:#313131;--ink:#ffffff;--ink-2:#dddddd;--mute:#9a9a9a;--link:#5aa9ff;color-scheme:dark}
+.pm.light{--bg:#f2f1ed;--bg-2:#eae9e4;--surface:#e2e1db;--line:#cdccc6;--ink:#111111;--ink-2:#313131;--mute:#5b5b5b;--link:#005cb2;color-scheme:light}
+.pm a{color:inherit;text-decoration:none}
+.pm button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.pm h1,.pm h2,.pm h3,.pm p{margin:0}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;line-height:1.45;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.mute{color:var(--mute)}
+.only-light{display:none}.pm.light .only-light{display:block}.pm.light .only-dark{display:none}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+.hd{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:22px 28px;color:#fff;mix-blend-mode:difference;pointer-events:none}
+.hd > *{pointer-events:auto}
+.logo{display:flex;align-items:center;gap:10px}
+.logo svg{width:34px;height:auto;display:block}
+.wm{font-family:'Josefin Sans',sans-serif;font-weight:700;letter-spacing:-.1em;line-height:1}
+.logo .wm{font-size:24px;padding-top:4px}
+.nav{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-size:15px;font-weight:500;letter-spacing:-.01em}
+.nav a,.nav .navbtn{display:inline-flex;align-items:center;gap:6px;opacity:.55;transition:opacity .35s var(--ease)}
+.nav a:hover,.nav a.on,.nav .navbtn:hover{opacity:1}
+.nav a.on::before{content:'';width:7px;height:7px;border-radius:1.5px;background:currentColor}
+.roll{display:inline-block;overflow:hidden;height:1.3em;line-height:1.3em;vertical-align:top}
+.roll > span{display:block;transition:transform .55s var(--ease)}
+.roll > span::after{content:attr(data-t);display:block}
+a:hover .roll > span,button:hover .roll > span{transform:translateY(-1.3em)}
+.tog{display:inline-grid;place-items:center;width:36px;height:36px;margin-left:8px;border-radius:50%;transition:transform .7s var(--ease)}
+.tog:hover{transform:rotate(-35deg)}
+.msym{font-family:'Material Symbols Outlined';font-weight:300;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 20}
+.rise{animation:rise 1s var(--ease) both;animation-delay:calc(.15s + var(--i,0) * 90ms)}
+.ft-lnk{display:block;padding:3px 0;text-align:left}.ft-lnk:hover{color:var(--link)}
+.dw{position:fixed;inset:0;z-index:300}
+.dw-back{position:absolute;inset:0;width:100%;background:rgba(0,0,0,.55);animation:dwfade .5s var(--ease-io) both;cursor:pointer}
+.dw-panel{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);color:var(--ink);border-left:1px solid var(--line);overflow-y:auto;padding:24px 36px 36px;display:flex;flex-direction:column;gap:24px;animation:dwin .8s var(--ease) both;box-shadow:-40px 0 80px -40px rgba(0,0,0,.5)}
+.dw.out .dw-back{animation:dwfadeout .45s var(--ease-io) both}
+.dw.out .dw-panel{animation:dwout .45s var(--ease-io) both}
+@keyframes dwin{from{transform:translateX(100%)}}
+@keyframes dwout{to{transform:translateX(100%)}}
+@keyframes dwfade{from{opacity:0}}
+@keyframes dwfadeout{to{opacity:0}}
+.dw-c{animation:rise .9s var(--ease) both;animation-delay:calc(.2s + var(--i,0) * 70ms)}
+.dw-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.dw-x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:transform .6s var(--ease),border-color .3s}
+.dw-x:hover{transform:rotate(90deg);border-color:var(--ink)}
+.dw-h{font-size:clamp(32px,3.4vw,46px);letter-spacing:-.045em;line-height:1;font-weight:500;margin:0}
+.dw-mail{font-size:22px;letter-spacing:-.02em;font-weight:500;position:relative;align-self:flex-start;padding-bottom:4px}
+.dw-mail::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent);transform:scaleX(.2);transform-origin:left;transition:transform .8s var(--ease)}
+.dw-mail:hover::after{transform:scaleX(1)}
+.dw-form{display:flex;flex-direction:column;gap:20px;padding-top:20px;border-top:1px solid var(--line)}
+.dw-fld{display:flex;flex-direction:column;gap:6px;border:0;padding:0;margin:0}
+.dw-fld input,.dw-fld textarea{font:inherit;font-size:17px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 0;border-radius:0;outline:none;transition:border-color .3s;min-height:44px}
+.dw-fld textarea{resize:vertical;min-height:96px}
+.dw-fld input:focus,.dw-fld textarea:focus{border-color:var(--accent)}
+.dw-fld input::placeholder,.dw-fld textarea::placeholder{color:var(--mute)}
+.dw-chips{display:flex;flex-wrap:wrap;gap:8px}
+.dw-chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:4px;display:inline-flex;align-items:center;gap:8px;font-size:14px;transition:border-color .3s,background-color .3s,color .3s}
+.dw-chip:hover{border-color:var(--ink)}
+.dw-chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dw-chip i{width:7px;height:7px;border-radius:1.5px;background:currentColor;opacity:.35}
+.dw-chip.on i{opacity:1;background:var(--accent)}
+.dw-sent{display:flex;flex-direction:column;gap:18px;padding:28px 0;border-top:1px solid var(--line);animation:rise .9s var(--ease) both}
+.dw-card-wrap{perspective:1200px;width:min(100%,320px);margin-top:auto}
+.dw-card{position:relative;display:block;width:100%;aspect-ratio:3.5/2;transform-style:preserve-3d;transition:transform 1.1s var(--ease);border-radius:7px}
+.dw-card-wrap:hover .dw-card,.dw-card.flip{transform:rotateY(180deg) rotateZ(-1deg)}
+.dw-face{position:absolute;inset:0;border-radius:7px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 24px 48px -28px rgba(0,0,0,.6)}
+.dw-front{background:#111111;color:#fff}
+.dw-front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.dw-front .mk{position:absolute;left:18px;top:16px;display:flex;align-items:center;gap:7px;z-index:1}
+.dw-front .mk svg{width:22px}.dw-front .mk .wm{font-size:16px;padding-top:2px}
+.dw-back-face{background:#f2f1ed;color:#111111;transform:rotateY(180deg);padding:18px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:13px}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}}
+.media{position:relative;overflow:hidden;border-radius:2px;background:var(--surface)}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:0 22px;border-radius:4px;background:var(--accent);color:#fff;font-weight:500;transition:background-color .3s var(--ease),transform .5s var(--ease)}
+.btn:hover{background:var(--accent-deep)}
+.btn svg{transition:transform .5s var(--ease)}.btn:hover svg{transform:translateX(4px)}
+.lnk{display:inline-flex;align-items:center;gap:10px;font-weight:500;border-bottom:1px solid var(--line);padding:6px 0;min-height:44px;transition:border-color .3s}
+.lnk:hover{border-color:var(--ink)}
+@supports (animation-timeline: view()){
+.rv{animation:rv linear both;animation-timeline:view();animation-range:entry 5% entry 80%}
+@keyframes rv{from{opacity:0;transform:translateY(70px)}}
+.rv-img{animation:rvimg linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
+@keyframes rvimg{from{clip-path:inset(24% 5% 0 5%)}to{clip-path:inset(0 0 0 0)}}
+.par{animation:par linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+@keyframes par{from{transform:scale(1.14) translateY(-5%)}to{transform:scale(1.14) translateY(5%)}}
+.ft-ridge{animation:ftr linear both;animation-timeline:view();animation-range:entry 0% cover 60%}
+@keyframes ftr{from{transform:translateY(38%);opacity:.15}}
+}
+/* footer */
+.ft{position:relative;min-height:720px;overflow:hidden;border-top:1px solid var(--line);display:flex;flex-direction:column}
+.ft-art{position:absolute;left:0;right:0;bottom:0;height:62%;pointer-events:none}
+.ft-ridge{position:absolute;inset:0}
+.ft-ridge img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.ft-in{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;width:100%;padding-top:96px;padding-bottom:28px}
+.ft-cta{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;padding-bottom:56px}
+.ft-cta h2{font-size:clamp(36px,5vw,72px);line-height:1;letter-spacing:-.04em;font-weight:500;max-width:12ch}
+.ft-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-top:28px;border-top:1px solid var(--line)}
+.ft-cols a{display:block;padding:3px 0}.ft-cols a:hover{color:var(--link)}
+.ft-base{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:28px}
+.ft-base a,.ft-base button{min-height:32px;display:inline-flex;align-items:center}
+/* websites */
+.stage{min-height:100vh;display:grid;place-items:center;padding:120px 28px 72px;position:relative}
+.cluster{display:grid;grid-template-columns:minmax(0,380px) minmax(0,640px);gap:56px;align-items:center;width:100%;max-width:1076px}
+.prev{aspect-ratio:3/4}
+.prev img{clip-path:inset(100% 0 0 0);transform:scale(1.12);transition:clip-path 1s var(--ease),transform 1.4s var(--ease)}
+.prev img.on{clip-path:inset(0 0 0 0);transform:scale(1);z-index:1}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);opacity:.38;transition:opacity .45s var(--ease)}
+.row:first-child{border-top:1px solid var(--line)}
+.row.on{opacity:1}
+.row .ttl{font-size:clamp(24px,2.6vw,36px);letter-spacing:-.03em;font-weight:500;line-height:1.15;display:inline-flex;align-items:center;gap:12px;transition:transform .6s var(--ease)}
+.row .ttl::before{content:'';width:0;height:11px;border-radius:2px;background:var(--accent);transition:width .5s var(--ease)}
+.row.on .ttl{transform:translateX(2px)}
+.row.on .ttl::before{width:11px}
+.spread{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:28px;align-items:end;padding:72px 0}
+.spread .img{grid-column:1 / span 7;aspect-ratio:4/3}
+.spread .txt{grid-column:9 / span 4;display:flex;flex-direction:column;gap:22px}
+.spread.flip .img{grid-column:6 / span 7;grid-row:1}
+.spread.flip .txt{grid-column:1 / span 4;grid-row:1}
+.spread h2{font-size:clamp(32px,3.6vw,52px);line-height:1.02;letter-spacing:-.04em;font-weight:500}
+.spread dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;margin:0;padding-top:16px;border-top:1px solid var(--line)}
+.spread dd{margin:0;font-size:14px}
+.quote{padding:120px 0;text-align:center}
+.quote blockquote{margin:0 auto;max-width:28ch;font-size:clamp(26px,3vw,42px);line-height:1.18;letter-spacing:-.025em;font-weight:500}
+.svc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;padding:96px 0 120px;border-top:1px solid var(--line)}
+.svc .h{grid-column:1 / span 4}
+.svc .it{grid-column:span 4;display:flex;flex-direction:column;gap:14px}
+.svc h3{font-size:24px;letter-spacing:-.02em;font-weight:500;line-height:1.2}
+@media (max-width:860px){
+.hd{padding:16px}.logo .wm{font-size:20px}.nav{font-size:14px}.tog{margin-left:6px}
+.cluster{grid-template-columns:1fr;gap:28px}.prev{aspect-ratio:4/3}
+.row{grid-template-columns:28px minmax(0,1fr)}.row .yr{display:none}
+.spread .img,.spread.flip .img,.spread .txt,.spread.flip .txt{grid-column:1 / -1;grid-row:auto}
+.svc .h,.svc .it{grid-column:1 / -1}
+.ft-cols{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.pm *{animation-duration:.01ms!important;animation-delay:0s!important}}
+</style>
+</helmet>
+<div class="pm {{mode}}">
+
+<header class="hd">
+  <a class="logo" href="Main.dc.html" aria-label="Pixel Mountain — home">
+    <svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg>
+    <span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="Main.dc.html"><span class="roll"><span data-t="home,">home,</span></span></a>
+    <a class="on" href="Websites.dc.html" aria-current="page"><span class="roll"><span data-t="websites,">websites,</span></span></a>
+    <a href="Photos.dc.html"><span class="roll"><span data-t="photos,">photos,</span></span></a>
+    <a href="About.dc.html"><span class="roll"><span data-t="about,">about,</span></span></a>
+    <button class="navbtn" onClick="{{openContact}}" aria-haspopup="dialog"><span class="roll"><span data-t="contact.">contact.</span></span></button>
+    <button class="tog" onClick="{{toggle}}" aria-label="{{togLabel}}" title="{{togLabel}}"><span class="msym" aria-hidden="true">{{togIcon}}</span></button>
+  </nav>
+</header>
+
+<main>
+  <section class="stage" aria-labelledby="idx-h">
+    <div class="cluster">
+      <div class="rise" style="--i: 0">
+        <div class="media prev">
+          <sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+            <img class="{{p.on}}" src="{{p.src}}" alt="{{p.alt}}">
+          </sc-for>
+        </div>
+        <div class="mono mute" style="display: flex; justify-content: space-between; margin-top: 12px"><span>{{active.num}} / 04</span><span>{{active.kind}}</span></div>
+      </div>
+      <div>
+        <div class="mono mute rise" style="--i: 1; display: flex; justify-content: space-between; margin-bottom: 18px">
+          <h1 id="idx-h" class="mono" style="color: var(--ink)">Websites — selected work</h1>
+          <span>2023 — 2025</span>
+        </div>
+        <div class="rise" style="--i: 2">
+          <sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+            <a class="row {{p.on}}" href="{{p.href}}" onMouseEnter="{{p.enter}}" onFocus="{{p.enter}}">
+              <span class="mono mute">{{p.num}}</span>
+              <span class="ttl">{{p.title}}</span>
+              <span class="mono mute yr">{{p.tags}} · {{p.year}}</span>
+            </a>
+          </sc-for>
+        </div>
+        <p class="rise" style="--i: 3; margin-top: 26px; max-width: 46ch; color: var(--ink-2)">Custom websites and eCommerce for small businesses in the Kootenays — designed, built and looked after from concept to launch and beyond.</p>
+      </div>
+    </div>
+    <a class="mono mute" href="#work" style="position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); min-height: 44px; display: inline-flex; align-items: center; gap: 8px">Scroll for the work <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 1v10M1 7l4 4 4-4"></path></svg></a>
+  </section>
+
+  <div class="wrap" id="work">
+    <article class="spread">
+      <a class="media img rv-img" href="Website-Case.dc.html" aria-label="Bialkowski Gallery case study"><img class="par" src="/_blob/916959440a077fa5824c59a660588fba" alt="Bialkowski Gallery website on a laptop"></a>
+      <div class="txt rv">
+        <span class="mono mute">01 — eCommerce</span>
+        <h2>Bialkowski Gallery</h2>
+        <p style="color: var(--ink-2); font-size: 18px">A rebuilt online showcase for Morgan Bialkowski’s artwork — a professional portfolio and an online store in one, with a streamlined checkout.</p>
+        <dl><dt class="mono mute">Services</dt><dd>Redesign, eCommerce, photo &amp; video, brand assets</dd><dt class="mono mute">Year</dt><dd>2025</dd><dt class="mono mute">Live</dt><dd>bialkowskigallery.ca</dd></dl>
+        <a class="lnk" href="Website-Case.dc.html"><span class="roll"><span data-t="Read the case study">Read the case study</span></span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></a>
+      </div>
+    </article>
+
+    <article class="spread flip">
+      <a class="media img rv-img" href="Website-Case.dc.html" aria-label="B&amp;T’s Hard Knock Cafe case study"><img class="par" src="/_blob/f7da49fc40d38727c92fc49a81577b40" alt="B&amp;T’s Hard Knock Cafe website on a laptop"></a>
+      <div class="txt rv">
+        <span class="mono mute">02 — Hospitality</span>
+        <h2>B&amp;T’s Hard Knock Cafe</h2>
+        <p style="color: var(--ink-2); font-size: 18px">A site for Jonny and Tyler’s venue — now one of the most popular spots in Rossland.</p>
+        <dl><dt class="mono mute">Services</dt><dd>UI/UX design, development, digital media</dd><dt class="mono mute">Year</dt><dd>2025</dd></dl>
+        <a class="lnk" href="Website-Case.dc.html"><span class="roll"><span data-t="Read the case study">Read the case study</span></span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></a>
+      </div>
+    </article>
+
+    <section class="quote" aria-label="Client testimonial">
+      <p class="mono mute rv" style="margin-bottom: 28px">Client words</p>
+      <blockquote class="rv">“The website Pixel Mountain created for my business was beyond expectations! … The increase in business since the launch more than pays for the cost of the services.”</blockquote>
+      <p class="mono mute rv" style="margin-top: 28px">Michelle — rootedinmotion.ca</p>
+    </section>
+
+    <article class="spread">
+      <a class="media img rv-img" href="Website-Case.dc.html" aria-label="Rooted In Motion case study"><img class="par" src="/_blob/927a244c7f13f409ec66d31ced3ed39b" alt="Rooted In Motion website on a laptop"></a>
+      <div class="txt rv">
+        <span class="mono mute">03 — Health &amp; wellness</span>
+        <h2>Rooted In Motion</h2>
+        <p style="color: var(--ink-2); font-size: 18px">A sleek, high-performance website for an osteopathy practice in Rossland, BC — with booking built in.</p>
+        <dl><dt class="mono mute">Services</dt><dd>Development, digital media</dd><dt class="mono mute">Year</dt><dd>2023</dd><dt class="mono mute">Live</dt><dd>rootedinmotion.ca</dd></dl>
+        <a class="lnk" href="Website-Case.dc.html"><span class="roll"><span data-t="Read the case study">Read the case study</span></span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></a>
+      </div>
+    </article>
+
+    <article class="spread flip">
+      <a class="media img rv-img" href="Website-Case.dc.html" aria-label="Secret Spots case study"><img class="par" src="/_blob/53d404dff51656ddb302e1f4f75aef39" alt="Secret Spots web app on a phone and laptop"></a>
+      <div class="txt rv">
+        <span class="mono mute">04 — Web app</span>
+        <h2>Secret Spots</h2>
+        <p style="color: var(--ink-2); font-size: 18px">A web app built with SvelteKit and Firebase that lets users keep a personal log.</p>
+        <dl><dt class="mono mute">Stack</dt><dd>SvelteKit, Firebase</dd><dt class="mono mute">Year</dt><dd>2024</dd></dl>
+        <a class="lnk" href="Website-Case.dc.html"><span class="roll"><span data-t="Read the case study">Read the case study</span></span><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></a>
+      </div>
+    </article>
+
+    <section class="svc" aria-labelledby="svc-h">
+      <div class="h rv"><h2 id="svc-h" class="mono mute">How we work</h2></div>
+      <div class="it rv">
+        <span class="mono" style="color: var(--link)">01.</span>
+        <h3>End to end website creation</h3>
+        <p style="color: var(--ink-2)">Sites tailored to your business, from concept to launch, without requiring any technical input from you.</p>
+      </div>
+      <div class="it rv">
+        <span class="mono" style="color: var(--link)">02.</span>
+        <h3>Ongoing management</h3>
+        <p style="color: var(--ink-2)">Updates, security and speed taken care of after launch — so you can concentrate on running your business.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="ft">
+  <div class="ft-art" aria-hidden="true"><div class="ft-ridge"><img class="only-dark" src="/_blob/3dfcf69e7b80c89e2822727eb72b9bd5" alt=""><img class="only-light" src="/_blob/8aca01f02939577134ea7fdfec49ea58" alt=""></div></div>
+  <div class="ft-in wrap">
+    <div class="ft-cta">
+      <div style="display: flex; flex-direction: column; gap: 18px"><span class="mono mute">Start a project</span><h2>We’d love to hear from you!</h2></div>
+      <button class="btn" onClick="{{openContact}}" aria-haspopup="dialog">Get in touch <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></button>
+    </div>
+    <div class="ft-cols">
+      <div><p class="mono mute" style="margin-bottom: 12px">Sitemap</p><a href="Main.dc.html">Home</a><a href="Websites.dc.html">Websites</a><a href="Photos.dc.html">Photos</a><a href="About.dc.html">About</a><button class="ft-lnk" onClick="{{openContact}}" aria-haspopup="dialog">Contact</button></div>
+      <div><p class="mono mute" style="margin-bottom: 12px">Say hello</p><a href="mailto:hello@pixelmountain.ca">hello@pixelmountain.ca</a><a href="https://www.instagram.com/pixelmountaincreative/">@pixelmountaincreative</a></div>
+      <div><p class="mono mute" style="margin-bottom: 12px">Studio</p><p style="max-width: 30ch">Based in the West Kootenays of Beautiful British Columbia</p></div>
+    </div>
+    <div class="ft-base mono">
+      <span>© 2026 Pixel Mountain Creative</span>
+      <span style="display: flex; gap: 20px"><a href="#">Privacy policy</a><button>Cookie settings</button></span>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </div>
+</footer>
+
+<sc-if value="{{contactOn}}" hint-placeholder-val="{{false}}">
+  <div class="dw {{dwState}}" onKeyDown="{{dwKey}}">
+    <button class="dw-back" onClick="{{closeContact}}" aria-label="Close contact panel" tabindex="-1"></button>
+    <aside class="dw-panel" role="dialog" aria-modal="true" aria-labelledby="dw-h">
+      <div class="dw-top dw-c" style="--i: 0"><span class="mono mute">Contact — start a project</span><button class="dw-x" onClick="{{closeContact}}" aria-label="Close contact panel"><span class="msym" aria-hidden="true">close</span></button></div>
+      <h2 id="dw-h" class="dw-h dw-c" style="--i: 1">We’d love to hear from you!</h2>
+      <a class="dw-mail dw-c" style="--i: 2" href="mailto:hello@pixelmountain.ca">hello@pixelmountain.ca</a>
+      <div class="mono mute dw-c" style="--i: 3; display: flex; gap: 18px; flex-wrap: wrap"><a href="https://www.instagram.com/pixelmountaincreative/">@pixelmountaincreative</a><span>West Kootenays, BC</span></div>
+      <sc-if value="{{notSent}}" hint-placeholder-val="{{true}}">
+        <form class="dw-form dw-c" style="--i: 4" onSubmit="{{submit}}">
+          <div class="dw-fld"><label class="mono mute" for="dw-name">Your name</label><input id="dw-name" name="name" type="text" autocomplete="name" placeholder="Jane Smith"></div>
+          <div class="dw-fld"><label class="mono mute" for="dw-mail">Email</label><input id="dw-mail" name="email" type="email" autocomplete="email" placeholder="jane@business.ca"></div>
+          <fieldset class="dw-fld"><legend class="mono mute" style="margin-bottom: 8px">What can we help with?</legend><div class="dw-chips"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button type="button" class="dw-chip {{c.on}}" onClick="{{c.pick}}" aria-pressed="{{c.pressed}}"><i></i>{{c.label}}</button></sc-for></div></fieldset>
+          <div class="dw-fld"><label class="mono mute" for="dw-msg">Tell us a little about it</label><textarea id="dw-msg" name="message" placeholder="What you do, what you need, and any timing."></textarea></div>
+          <button class="btn" type="submit" style="align-self: flex-start">Send message <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5"></path></svg></button>
+        </form>
+      </sc-if>
+      <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+        <div class="dw-sent" role="status"><h3 style="margin: 0; font-size: 30px; letter-spacing: -.035em; line-height: 1.05; font-weight: 500">Thanks — message received.</h3><p style="margin: 0; color: var(--ink-2)">We’ll get back to you at the email you gave us. [Expected reply time]</p><button class="mono" onClick="{{reset}}" style="align-self: flex-start; min-height: 44px; border-bottom: 1px solid var(--line)">Send another</button></div>
+      </sc-if>
+      <div class="dw-card-wrap dw-c" style="--i: 5">
+        <button class="dw-card {{flipCls}}" onClick="{{flipCard}}" aria-label="Flip the business card" aria-pressed="{{flipPressed}}">
+          <span class="dw-face dw-front"><img src="/_blob/3dfcf69e7b80c89e2822727eb72b9bd5" alt=""><span class="mk"><svg viewBox="0 0 79 68" aria-hidden="true"><g fill="currentColor"><rect x="1.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="9.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="17.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="24.5" y="1.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="12.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="31.5" y="56.5" width="10" height="10" rx="1.5"></rect><rect x="38.5" y="45.5" width="10" height="10" rx="1.5"></rect><rect x="45.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="52.5" y="23.5" width="10" height="10" rx="1.5"></rect><rect x="60.5" y="34.5" width="10" height="10" rx="1.5"></rect><rect x="67.5" y="45.5" width="10" height="10" rx="1.5"></rect></g></svg><span class="wm">PixelMountain<span style="margin-left: 2px">.</span></span></span></span>
+          <span class="dw-face dw-back-face"><span style="display: flex; justify-content: space-between; align-items: center"><span class="mono">Pixel Mountain Creative</span><span style="width: 8px; height: 8px; border-radius: 2px; background: #0070d5"></span></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">hello@pixelmountain.ca</span><span>@pixelmountaincreative</span><span>pixelmountain.ca</span></span><span class="mono" style="color: #5b5b5b">West Kootenays · British Columbia</span></span>
+        </button>
+      </div>
+    </aside>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"contact":{"editor":"boolean","default":false,"section":"States"},"$preview":{"width":1440,"height":5600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, active: 0 };
+    this.initContact();
+    this.list = [
+      { num: '01', title: 'Bialkowski Gallery', tags: 'eCommerce', year: '2025', kind: 'Portfolio + store', src: '/_blob/916959440a077fa5824c59a660588fba', alt: 'Bialkowski Gallery website', href: 'Website-Case.dc.html' },
+      { num: '02', title: 'B&T’s Hard Knock Cafe', tags: 'Hospitality', year: '2025', kind: 'Venue site', src: '/_blob/f7da49fc40d38727c92fc49a81577b40', alt: 'Hard Knock Cafe website', href: 'Website-Case.dc.html' },
+      { num: '03', title: 'Rooted In Motion', tags: 'Wellness', year: '2023', kind: 'Booking site', src: '/_blob/927a244c7f13f409ec66d31ced3ed39b', alt: 'Rooted In Motion website', href: 'Website-Case.dc.html' },
+      { num: '04', title: 'Secret Spots', tags: 'Web app', year: '2024', kind: 'SvelteKit + Firebase', src: '/_blob/53d404dff51656ddb302e1f4f75aef39', alt: 'Secret Spots web app', href: 'Website-Case.dc.html' }
+    ];
+    this.toggle = () => this.setState({ dark: !this.isDark() });
+  }
+  isDark() { return this.state.dark === null ? (this.props.theme ?? 'dark') !== 'light' : this.state.dark; }
+  initContact() {
+    Object.assign(this.state, { contact: !!this.props.contact, out: false, picked: { web: true }, sent: false, flip: false });
+    this.opts = [['web', 'A new website'], ['mgmt', 'Ongoing management'], ['media', 'Photography & video'], ['other', 'Not sure yet']];
+    this.openContact = () => { clearTimeout(this.dwT); this.setState({ contact: true, out: false }); };
+    this.closeContact = () => { clearTimeout(this.dwT); this.setState({ out: true }); this.dwT = setTimeout(() => this.setState({ contact: false, out: false }), 440); };
+    this.dwKey = (e) => { if (e.key === 'Escape') this.closeContact(); };
+    this.submit = (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ sent: true }); };
+    this.reset = () => this.setState({ sent: false });
+    this.flipCard = () => this.setState({ flip: !this.state.flip });
+  }
+  contactVals(dark) {
+    const p = this.state.picked;
+    return {
+      contactOn: this.state.contact, dwState: this.state.out ? 'out' : '', openContact: this.openContact, closeContact: this.closeContact, dwKey: this.dwKey,
+      chips: this.opts.map(([id, label]) => ({ label, on: p[id] ? 'on' : '', pressed: p[id] ? 'true' : 'false', pick: () => this.setState({ picked: Object.assign({}, this.state.picked, { [id]: !this.state.picked[id] }) }) })),
+      submit: this.submit, reset: this.reset, sent: this.state.sent, notSent: !this.state.sent,
+      flipCard: this.flipCard, flipCls: this.state.flip ? 'flip' : '', flipPressed: this.state.flip ? 'true' : 'false',
+      togIcon: dark ? 'light_mode' : 'dark_mode', togLabel: dark ? 'Switch to light mode' : 'Switch to dark mode'
+    };
+  }
+  renderVals() {
+    const dark = this.isDark();
+    const a = this.state.active;
+    const projects = this.list.map((p, i) => Object.assign({}, p, { on: i === a ? 'on' : '', enter: () => { if (this.state.active !== i) this.setState({ active: i }); } }));
+    return { mode: dark ? 'dark' : 'light', darkOn: dark ? 'on' : '', lightOn: dark ? '' : 'on', toggle: this.toggle, projects, active: this.list[a], ...this.contactVals(dark) };
+  }
+}
+</script>
+</body>
+</html>

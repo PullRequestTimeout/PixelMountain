@@ -24,3 +24,12 @@ vite.config.ts.timestamp-*
 #Dev
 /TO-DO.md
 script.tagged-events.js
+# Local Claude skills
+/.claude/skills/
+/skills-lock.json
+
+# Original photos waiting to be picked for the site
+/photo-selects/
+
+# Device images, logos and script used to build the website mockups
+/mockup-sources/

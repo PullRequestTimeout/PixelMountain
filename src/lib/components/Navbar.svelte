@@ -1,184 +1,262 @@
 <script lang="ts">
 	import Logo from "$lib/components/Logo.svelte";
-	import { onMount } from "svelte";
+	import ThemeToggle from "$lib/components/ThemeToggle.svelte";
+	import { openContact } from "$lib/stores/contact";
+	import { page } from "$app/state";
 	import { slide } from "svelte/transition";
-	import Icon from "$lib/components/Icon.svelte";
 
-	// import LangToggle from "$lib/components/LangToggle.svelte";
+	const links = [
+		{ href: "/websites", label: "Websites" },
+		{ href: "/photography", label: "Photography" },
+		{ href: "/about", label: "About" }
+	];
+
+	// /websites/[slug] keeps "Websites" active. Home is reached through the logo.
+	const isCurrent = (href: string) => page.url.pathname.startsWith(href);
 
 	//Hamburger menu logic
 	let isOpen = $state(false);
+	// The links fade out quickly before the drawer slides away
+	let closing = $state(false);
+	let hamburger: HTMLButtonElement;
+
+	// The drawer is modal: the page behind it can't be scrolled or tabbed into.
+	// Released as soon as closing starts, so the contact panel can set its own inert state.
+	function lockPage(locked: boolean) {
+		document
+			.querySelectorAll<HTMLElement>("main, .site-cta, .site-footer")
+			.forEach((el) => (el.inert = locked));
+		document.documentElement.style.overflow = locked ? "hidden" : "";
+	}
+
+	function closeMenu() {
+		if (!isOpen || closing) return;
+		lockPage(false);
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			isOpen = false;
+			return;
+		}
+		closing = true;
+		setTimeout(() => {
+			isOpen = false;
+			closing = false;
+		}, 150);
+	}
+
 	const handleMenu = () => {
-		isOpen = !isOpen;
+		if (isOpen) closeMenu();
+		else {
+			isOpen = true;
+			lockPage(true);
+		}
 	};
 
-	// Show navbar only when at the top of the page or scrolling back up
-	let scrolling = $state(true);
-	let lastScroll = 0;
-	onMount(() => {
-		const handleScroll = () => {
-			const currentScroll = window.scrollY;
-			if (currentScroll <= 0) {
-				scrolling = true;
-			} else if (currentScroll > lastScroll) {
-				scrolling = false;
-			} else {
-				scrolling = true;
-			}
-			lastScroll = currentScroll;
-		};
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key !== "Escape" || !isOpen) return;
+		closeMenu();
+		hamburger.focus();
+	}
 
-		window.addEventListener("scroll", handleScroll);
-		return () => window.removeEventListener("scroll", handleScroll);
-	});
+	function handleContact() {
+		closeMenu();
+		openContact();
+	}
 </script>
 
-{#if scrolling}
-	<nav class="navbar" class:blur={scrolling} transition:slide={{ duration: 300, axis: "y" }}>
-		<a
-			href="/"
-			class="navbar__logo"
-			onclick={() => {
-				isOpen = false;
-			}}
-		>
-			<Logo />
-		</a>
-		<button aria-label="menu button" onclick={handleMenu} class="hamburger">
-			<div class:active={isOpen}></div>
+<svelte:window onkeydown={handleKeydown} />
+
+{#snippet navLinks()}
+	{#each links as link, i}
+		<li style:--i={i}>
+			<a
+				href={link.href}
+				class="navbar__link"
+				aria-current={isCurrent(link.href) ? "page" : undefined}
+				onclick={closeMenu}
+			>
+				<span class="roll"><span data-t={link.label}>{link.label}</span></span>
+			</a>
+		</li>
+	{/each}
+	<li style:--i={links.length}>
+		<button class="navbar__link" aria-haspopup="dialog" onclick={handleContact}>
+			<span class="roll"><span data-t="Contact">Contact</span></span>
 		</button>
-		{#if isOpen}
-			<ul transition:slide={{ duration: 400, axis: "x" }} class="navbar__link-list small-screens">
-				<li class="navbar__link" class:open={isOpen}>
-					<a href="/services" onclick={handleMenu}>Services</a>
-				</li>
-				<li class="navbar__divider-line" class:open={isOpen} role="separator"></li>
-				<li class="navbar__link" class:open={isOpen}>
-					<a href="/our-work" onclick={handleMenu}>Our&nbsp;Work</a>
-				</li>
-				<li class="navbar__divider-line" class:open={isOpen} role="separator"></li>
-				<li class="navbar__link" class:open={isOpen}>
-					<a href="/about-us" onclick={handleMenu}>About&nbsp;Us</a>
-				</li>
-				<li class="navbar__divider-line" class:open={isOpen} role="separator"></li>
-				<li class="navbar__link button button-primary" class:open={isOpen}>
-					<a href="/contact" onclick={handleMenu}
-						><span>Contact</span><Icon name="arrow-right" color="#fff" /></a
-					>
-				</li>
-			</ul>
-		{/if}
+	</li>
+{/snippet}
+
+<header class="navbar">
+	<a href="/" class="navbar__logo" aria-label="Pixel Mountain home" onclick={closeMenu}>
+		<Logo scale={0.5} />
+	</a>
+	<nav class="navbar__nav" aria-label="Main">
 		<ul class="navbar__link-list big-screens">
-			<li class="navbar__link">
-				<a href="/services">Services</a>
-			</li>
-			<li class="navbar__link">
-				<a href="/our-work">Our Work</a>
-			</li>
-			<li class="navbar__link">
-				<a href="/about-us">About Us</a>
-			</li>
-			<li class="navbar__link">
-				<a href="/contact" class="button button-primary"
-					><span>Contact</span><Icon name="arrow-right" color="#fff" /></a
-				>
-			</li>
+			{@render navLinks()}
 		</ul>
 	</nav>
-{/if}
+	<div class="navbar__controls">
+		<ThemeToggle />
+		<button
+			aria-label="Menu"
+			aria-expanded={isOpen}
+			aria-controls="mobile-menu"
+			onclick={handleMenu}
+			bind:this={hamburger}
+			class="hamburger"
+		>
+			<div class:active={isOpen}></div>
+		</button>
+	</div>
+	{#if isOpen}
+		<nav
+			id="mobile-menu"
+			class="navbar__drawer"
+			class:closing
+			aria-label="Main"
+			transition:slide={{ duration: 400, axis: "x" }}
+		>
+			<ul class="navbar__link-list">
+				{@render navLinks()}
+			</ul>
+		</nav>
+	{/if}
+</header>
 
 <style>
 	.navbar {
 		position: fixed;
-		z-index: 500;
+		z-index: 50;
+		top: 0;
+		left: 0;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 0 1rem;
-		background-color: #15151548;
-		backdrop-filter: blur(3px);
-		color: white;
-		width: 100vw;
-		transition: 0.5s;
-	}
-
-	/* Fix svelte transition removing the blur filter */
-	.navbar.blur {
-		backdrop-filter: blur(3px);
+		gap: 1rem;
+		width: 100%;
+		min-height: 72px;
+		padding: 0 var(--gutter);
+		background-color: color-mix(in srgb, var(--bg) 75%, transparent);
+		backdrop-filter: blur(12px);
+		color: var(--ink);
+		transition:
+			background-color 0.7s var(--ease-io),
+			color 0.7s var(--ease-io);
 	}
 
 	.navbar__logo {
-		transform: scale(0.5);
-		transform-origin: left;
-		width: 11rem;
-		z-index: 600;
+		position: relative;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		min-height: 44px;
 	}
 
 	ul {
 		display: flex;
+		align-items: center;
+		gap: 20px;
 		list-style-type: none;
-		gap: 1rem;
-		overflow-x: hidden;
 	}
 
-	ul li {
+	.navbar__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 6px;
+		font-size: 15px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		opacity: 0.75;
+		transition: opacity 0.35s var(--ease-out);
+	}
+
+	.navbar__link[aria-current="page"] {
+		opacity: 1;
 		font-weight: 700;
+	}
+
+	@media (hover: hover) {
+		.navbar__link:hover {
+			opacity: 1;
+		}
+	}
+
+	.navbar__nav {
+		margin-left: auto;
+	}
+
+	.navbar__controls {
 		position: relative;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: 12px;
 	}
 
 	ul.big-screens {
 		display: none;
 	}
 
-	ul.small-screens {
+	.navbar__drawer {
 		position: absolute;
 		top: 0;
 		right: 0;
-		width: 100vw;
-		height: 100svh;
-		max-width: 375px;
-		flex-direction: column;
+		z-index: 1;
+		display: flex;
 		justify-content: center;
 		align-items: center;
-		background-color: #1e1e1e;
-		touch-action: none;
+		width: 100vw;
+		max-width: 375px;
+		height: 100svh;
+		background-color: var(--bg-2);
+		border-left: 1px solid var(--line);
 	}
 
-	.navbar__divider-line {
-		width: 10rem;
-		border-bottom: 2px solid var(--color-white);
+	.navbar__drawer ul {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0;
+		width: min(240px, 70%);
 	}
 
-	ul.small-screens li,
-	.navbar__divider-line {
-		opacity: 0;
-	}
-
-	ul.small-screens li a {
+	/* Links fade in one after another once the drawer has slid open */
+	.navbar__drawer li {
 		display: flex;
-		gap: 0.25rem;
-		align-items: center;
+		justify-content: center;
+		padding: 10px 0;
+		animation: drawer-fade 0.5s var(--ease-io) both;
+		animation-delay: calc(250ms + var(--i) * 80ms);
 	}
 
-	ul li a span {
-		translate: 0 -0.05rem;
+	.navbar__drawer.closing li {
+		animation: drawer-fade-out 0.15s var(--ease-io) forwards;
 	}
 
-	ul.small-screens li.open,
-	.navbar__divider-line.open {
-		animation: fadeIn 0.2s forwards;
-		animation-delay: 0.3s;
-	}
-
-	@keyframes fadeIn {
+	@keyframes drawer-fade-out {
 		to {
-			opacity: 1;
+			opacity: 0;
 		}
 	}
 
-	@keyframes fadeOut {
-		to {
+	.navbar__drawer li + li {
+		border-top: 1px solid var(--line);
+	}
+
+	@keyframes drawer-fade {
+		from {
 			opacity: 0;
+		}
+	}
+
+	.navbar__drawer .navbar__link {
+		font-size: 24px;
+		letter-spacing: -0.03em;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.navbar__drawer li {
+			animation: none;
 		}
 	}
 
@@ -187,16 +265,11 @@
 		justify-content: center;
 		align-items: center;
 		position: relative;
-		border: none;
 		border-radius: 50%;
-		width: 3rem;
+		width: 44px;
 		aspect-ratio: 1;
-		background-color: transparent;
-		z-index: 600;
-	}
-
-	button.hamburger:hover {
-		cursor: pointer;
+		/* Keeps the 44px touch target but lines the visible icon up with the gutter */
+		margin-right: -11px;
 	}
 
 	button.hamburger div {
@@ -204,13 +277,13 @@
 		justify-content: center;
 		align-items: center;
 		position: relative;
-		width: 60%;
+		width: 50%;
 	}
 
 	button.hamburger div,
 	button.hamburger div::after,
 	button.hamburger div::before {
-		background-color: var(--color-white);
+		background-color: currentColor;
 		height: 3px;
 		border-radius: 2px;
 		transition-duration: 200ms;
@@ -224,11 +297,11 @@
 	}
 
 	button.hamburger div::after {
-		transform: translateY(-0.5rem);
+		transform: translateY(-0.4rem);
 	}
 
 	button.hamburger div::before {
-		transform: translateY(0.5rem);
+		transform: translateY(0.4rem);
 	}
 
 	button.hamburger div.active {
@@ -237,8 +310,7 @@
 
 	button.hamburger div.active::before,
 	button.hamburger div.active::after {
-		background-color: var(--color-white);
-		height: 3px;
+		background-color: currentColor;
 	}
 
 	button.hamburger div.active::before {
@@ -250,71 +322,18 @@
 	}
 
 	@media (min-width: 768px) {
-		.navbar {
-			padding: 0 var(--padding-inline);
+		/* Multiplies the Logo's own scale: 20% bigger on larger screens */
+		.navbar__logo {
+			zoom: 1.2;
 		}
 
-		ul.small-screens {
-			display: none;
-		}
-
+		.navbar__drawer,
 		button.hamburger {
 			display: none;
 		}
 
 		ul.big-screens {
 			display: flex;
-			align-items: center;
-		}
-	}
-
-	@media (min-width: 1440px) {
-		.navbar {
-			padding: 0 var(--padding-inline);
-		}
-
-		ul {
-			gap: 2rem;
-		}
-	}
-
-	@media (hover: hover) {
-		.navbar__link:not(:last-child)::after {
-			content: "";
-			position: absolute;
-			z-index: -1;
-			top: 0;
-			width: 0;
-			height: 100%;
-			background-color: var(--color-primary-transparent);
-			transition: 0.2s;
-			animation: out 0.2s forwards;
-		}
-
-		.navbar__link:not(:last-child):hover::after {
-			animation: in 0.2s forwards;
-		}
-
-		@keyframes in {
-			from {
-				width: 0;
-				left: 0;
-			}
-			to {
-				left: 0;
-				width: 100%;
-			}
-		}
-
-		@keyframes out {
-			from {
-				width: 100%;
-				right: 0;
-			}
-			to {
-				width: 0;
-				right: 0;
-			}
 		}
 	}
 </style>

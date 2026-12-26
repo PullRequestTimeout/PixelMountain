@@ -1,2 +1,18 @@
+# Old routes from before the redesign
+/services                        /websites#packages        301
+/our-work                        /websites                 301
+/about-us                        /about                    301
+/gallery                         /photography              301
+/contact                         /?contact=1               301
+/contact/*                       /?contact=1               301
+/blog                            /websites                 301
+/blog/bialkowski-gallery         /websites/bialkowski-gallery 301
+/blog/hard-knock-cafe            /websites/hard-knock-cafe 301
+/blog/rooted-in-motion           /websites/rooted-in-motion 301
+/blog/secret-spots               /websites/secret-spots    301
+/blog/joe-and-jana-wedding       /photography#weddings     301
+/blog/treehugger-hare-scramble   /photography#weddings     301
+
+# Plausible analytics proxy
 /js/script.tagged-events.js https://plausible.io/js/script.tagged-events.js 200
 /api/event https://plausible.io/api/event 200

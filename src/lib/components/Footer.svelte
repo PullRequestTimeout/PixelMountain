@@ -1,6 +1,16 @@
 <script lang="ts">
 	import Logo from "$lib/components/Logo.svelte";
+	import Icon from "$lib/components/Icon.svelte";
 	import { cookieBanner } from "$lib/stores/uiStore";
+	import { openContact } from "$lib/stores/contact";
+	import { page } from "$app/state";
+
+	const links = [
+		{ href: "/websites", label: "Websites" },
+		{ href: "/photography", label: "Photography" },
+		{ href: "/about", label: "About" }
+	];
+	const isCurrent = (href: string) => page.url.pathname.startsWith(href);
 
 	let year = new Date().getFullYear();
 	function showCookieBanner() {
@@ -9,170 +19,191 @@
 	}
 </script>
 
-<footer>
+<footer class="site-footer">
 	<div class="footer__main">
 		<div class="heading">
-			<a href="/"><div class="logo-container"><Logo /></div></a>
-			<p><em>Based in the West Kootenays of Beautiful British Columbia</em></p>
+			<a href="/" class="logo-link" aria-label="Pixel Mountain home">
+				<div class="logo-container"><Logo /></div>
+			</a>
+			<p class="tagline"><em>Based in the West Kootenays of Beautiful British Columbia</em></p>
 		</div>
-		<div class="quick-links">
-			<h3>Quick Links</h3>
+		<nav class="quick-links" aria-labelledby="footer-quick-links">
+			<h3 id="footer-quick-links" class="label mute">Quick Links</h3>
 			<div class="quick-links__links">
-				<a href="/services">Services</a>
-				<a href="/about-us">About Us</a>
-				<a href="/our-work">Our Work</a>
-				<a href="/contact">Contact</a>
+				{#each links as link}
+					<a href={link.href} aria-current={isCurrent(link.href) ? "page" : undefined}
+						>{link.label}</a
+					>
+				{/each}
+				<button aria-haspopup="dialog" onclick={() => openContact()}>Contact</button>
 			</div>
-		</div>
+		</nav>
 		<div class="socials">
-			<div class="socials__link">
-				<img src="/assets/vectors/mail.svg" alt="email icon" /><a
-					href="mailto:hello@pixelmountain.ca">hello@pixelmountain.ca</a
-				>
-			</div>
-			<div class="socials__link">
-				<img src="/assets/vectors/insta.svg" alt="insta icon" /><a
-					href="https://www.instagram.com/pixelmountaincreative/">@pixelmountaincreative</a
-				>
-			</div>
+			<!-- Icons sit inside the links so they share the hover colour -->
+			<a class="socials__link" href="mailto:hello@pixelmountain.ca">
+				<Icon name="mail" color="currentColor" size="16" />hello@pixelmountain.ca
+			</a>
+			<a class="socials__link" href="https://www.instagram.com/pixelmountaincreative/">
+				<Icon name="insta" color="currentColor" size="16" />@pixelmountaincreative
+			</a>
 		</div>
 	</div>
 	<div class="divider-line"></div>
-	<div class="footer__secondary">
+	<div class="footer__secondary label">
 		<div class="legal">
-			<a href="/privacy-policy">Privacy Policy</a>
+			<a href="/privacy-policy" aria-current={isCurrent("/privacy-policy") ? "page" : undefined}
+				>Privacy Policy</a
+			>
 			<button onclick={showCookieBanner}>Cookie Disclaimer</button>
 		</div>
-		<div class="copy">
-			<p>&copy; {year} Pixel Mountain Creative</p>
-		</div>
+		<p class="copy">&copy; {year} Pixel Mountain Creative</p>
 	</div>
 </footer>
 
 <style>
+	/* The pre-redesign footer layout, on the redesign's type scale, spacing and theme colours */
 	footer {
-		color: var(--color-white);
-		background: url("/assets/vectors/mountain-wireframe.svg") no-repeat center;
-		background-size: cover;
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: 28px;
+		/* --cookie-space keeps the legal row clear of the cookie banner while it shows */
+		padding: clamp(64px, 9vw, 120px) var(--gutter) calc(28px + var(--cookie-space, 0px));
+		color: var(--ink);
+		background: url("/assets/vectors/mountain-wireframe.svg") no-repeat center;
+		background-size: cover;
 	}
 
-	footer p,
-	footer a,
-	footer button,
-	footer em {
-		font-size: var(--font-body-m);
+	/* Only the active theme's artwork is downloaded */
+	:global([data-theme="light"]) footer {
+		background-image: url("/assets/vectors/mountain-wireframe-light.svg");
 	}
 
 	.footer__main {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: 32px;
 	}
 
 	footer a,
 	footer button {
-		transition: 0.2s;
+		text-align: left;
+		transition: color 0.3s;
 	}
 
 	@media (hover: hover) {
 		footer a:hover,
 		footer button:hover {
-			color: var(--color-primary);
+			color: var(--link);
 		}
 	}
 
 	.divider-line {
 		width: 100%;
-		border-bottom: 2px solid var(--color-white);
+		border-bottom: 2px solid var(--ink);
 	}
 
 	.heading {
 		display: flex;
 		flex-direction: column;
-		gap: 0;
+		gap: 12px;
 	}
 
-	.heading p {
-		font-size: var(--font-body-m);
-		margin-top: -1rem;
+	.logo-link {
+		align-self: flex-start;
+	}
+
+	/* zoom (not scale) so the layout box shrinks too and never overflows small screens */
+	.logo-container {
+		zoom: 0.75;
+	}
+
+	.tagline {
+		max-width: 34ch;
+		color: var(--ink-2);
+	}
+
+	.quick-links {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 	}
 
 	.quick-links h3 {
-		font-family: var(--system-font);
+		letter-spacing: 0.06em;
 	}
 
 	.quick-links__links {
 		display: flex;
-		gap: 0.5rem;
+		flex-wrap: wrap;
+		gap: 6px 24px;
 	}
 
-	.legal {
-		display: flex;
-		width: 100%;
-		justify-content: space-between;
-	}
-
-	.legal button {
-		background: none;
-		border: none;
-		color: var(--color-white);
-		cursor: pointer;
+	.quick-links__links a,
+	.quick-links__links button,
+	.socials__link {
+		font-weight: 500;
 	}
 
 	.socials {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		align-items: flex-start;
+		gap: 8px;
 	}
 
 	.socials__link {
 		display: flex;
-		gap: 0.5rem;
-	}
-
-	.socials__link img {
-		width: 1rem;
-	}
-
-	.socials__link a {
-		font-weight: bold;
-	}
-
-	.logo-container {
-		scale: 0.75;
-		transform-origin: left;
-	}
-
-	.copy {
-		text-align: center;
+		align-items: center;
+		gap: 10px;
 	}
 
 	.footer__secondary {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 12px;
+	}
+
+	.legal {
+		display: flex;
+		justify-content: space-between;
+		gap: 20px;
+	}
+
+	.footer__secondary a,
+	.footer__secondary button {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		font: inherit;
+		letter-spacing: inherit;
+		text-transform: inherit;
+	}
+
+	/* Full-size touch targets on touch screens; the rows space out to match */
+	@media (pointer: coarse) {
+		.quick-links__links a,
+		.quick-links__links button,
+		.socials__link,
+		.footer__secondary a,
+		.footer__secondary button {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+
+		.quick-links__links,
+		.socials {
+			row-gap: 0;
+		}
 	}
 
 	@media (min-width: 640px) {
-		.heading p {
-			margin-top: 0;
-		}
-
 		.logo-container {
-			scale: 1;
-		}
-
-		.quick-links {
-			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
+			zoom: 1;
 		}
 
 		.quick-links__links {
-			gap: 2rem;
+			gap: 6px 32px;
 		}
 
 		.socials {
@@ -181,39 +212,26 @@
 		}
 	}
 
-	@media screen and (min-width: 768px) {
+	@media (min-width: 768px) {
 		.heading {
 			flex-direction: row;
 			justify-content: space-between;
 			align-items: center;
-			gap: 2rem;
+			gap: 32px;
 		}
 
 		.footer__secondary {
-			display: flex;
 			flex-direction: row-reverse;
 			justify-content: space-between;
-		}
-
-		.copy {
-			text-align: left;
-			min-width: fit-content;
+			align-items: center;
 		}
 
 		.legal {
 			justify-content: flex-end;
-			gap: 1rem;
 		}
 	}
 
-	@media screen and (min-width: 1024px) {
-		footer p,
-		footer a,
-		footer button,
-		footer em {
-			font-size: var(--font-body-s);
-		}
-
+	@media (min-width: 1024px) {
 		.footer__main {
 			flex-direction: row;
 			justify-content: space-between;
@@ -222,24 +240,20 @@
 		.heading {
 			flex-direction: column;
 			align-items: flex-start;
-			justify-content: flex-start;
-			gap: 0rem;
+			gap: 12px;
 		}
 
 		.quick-links__links {
 			display: grid;
-			grid-template-columns: repeat(2, 1fr);
-			gap: 1rem 2rem;
+			grid-template-columns: repeat(2, auto);
+			gap: 8px 32px;
 		}
 
 		.socials {
 			flex-direction: column;
 			justify-content: flex-start;
-		}
-
-		.quick-links,
-		.socials {
-			margin-top: 1rem;
+			/* Lines the first link up with the first Quick Links row */
+			padding-top: 28px;
 		}
 	}
 </style>
