@@ -519,7 +519,7 @@
 	.center {
 		position: absolute;
 		inset: 0;
-		z-index: 3;
+		z-index: 5;
 		display: grid;
 		place-items: center;
 		padding: 0 24px;
@@ -536,16 +536,23 @@
 		animation: cap-in 0.55s var(--ease-out) both;
 	}
 
-	.center__title {
-		font-size: clamp(34px, 5vw, 68px);
-		font-weight: 500;
+	/* The project name matches the size of the statement it replaces */
+	.center__title,
+	.pitch__title {
+		font-size: clamp(28px, 2.8vw, 40px);
 		letter-spacing: -0.035em;
-		line-height: 1;
+		line-height: 1.08;
+		text-wrap: balance;
+	}
+
+	.center__title {
+		font-weight: 500;
 	}
 
 	.center__meta,
 	.corner__dim {
 		color: var(--ink-2);
+		transition: color 0.7s var(--ease-io);
 	}
 
 	@keyframes cap-in {
@@ -556,35 +563,31 @@
 		}
 	}
 
-	/* The photos fade into the page colour behind the text: a pool under the statement on the left,
-	   and a low band across the bottom for the clock and motion button */
-	.stage::after {
+	/* The photos fade into the page colour behind the text: a pool that hugs the statement
+	   (.pitch::before) and a low band across the bottom for the clock and motion button. Both are a
+	   masked --bg fill rather than gradients of it, because gradients can't ease between themes. */
+	.stage::after,
+	.pitch::before {
 		content: "";
 		position: absolute;
+		background-color: var(--bg);
+		transition: background-color 0.7s var(--ease-io);
+	}
+
+	/* Takes the pointer, so tiles under it can't be hovered or opened */
+	.stage::after {
 		inset: auto 0 0;
 		z-index: 2;
-		height: calc(min(80%, 640px) + var(--cookie-space, 0px));
-		background:
-			linear-gradient(
-				to top,
-				var(--bg) calc(90px + var(--cookie-space, 0px)),
-				transparent calc(190px + var(--cookie-space, 0px))
-			),
-			radial-gradient(
-				ellipse 80% 100% at 12% 100%,
-				var(--bg) 58%,
-				color-mix(in srgb, var(--bg) 80%, transparent) 74%,
-				transparent
-			);
-		pointer-events: none;
+		height: calc(162px + var(--cookie-space, 0px));
+		mask-image: linear-gradient(to top, #000 calc(100% - 62px), transparent);
 	}
 
 	.pitch,
 	.corner {
+		--bottom: 28px;
 		position: absolute;
 		z-index: 4;
-		bottom: calc(28px + var(--cookie-space, 0px));
-		color: var(--ink);
+		bottom: calc(var(--bottom) + var(--cookie-space, 0px));
 		pointer-events: none;
 		animation: fade-in 1s var(--ease-out) 0.4s both;
 	}
@@ -596,7 +599,33 @@
 
 	.pitch {
 		left: var(--gutter);
-		max-width: min(820px, 66%);
+		max-width: clamp(480px, 48%, 600px);
+	}
+
+	.pitch::before,
+	.pitch::after {
+		position: absolute;
+		z-index: -1;
+		inset: calc(-1 * var(--fade-y)) calc(-1 * var(--fade-x))
+			calc(-1 * (var(--bottom) + var(--cookie-space, 0px))) calc(-1 * var(--gutter));
+	}
+
+	.pitch::before {
+		--fade-x: 200px;
+		--fade-y: 120px;
+		mask-image:
+			linear-gradient(to top, #000 calc(100% - 104px), transparent),
+			linear-gradient(to right, #000 calc(100% - 176px), transparent);
+		mask-composite: intersect;
+	}
+
+	/* Takes the pointer, so tiles under the pool can't be hovered or opened. It stops halfway through
+	   the fade, so tiles that are still clearly visible at its edge keep working. */
+	.pitch::after {
+		--fade-x: 112px;
+		--fade-y: 68px;
+		content: "";
+		pointer-events: auto;
 	}
 
 	/* Gives way to the title of the hovered or focused project; the actions stay put */
@@ -609,17 +638,11 @@
 		opacity: 0;
 	}
 
-	.pitch__title {
-		font-size: clamp(34px, 4.4vw, 64px);
-		letter-spacing: -0.04em;
-		line-height: 1.02;
-		text-wrap: balance;
-	}
-
 	.pitch__sub {
-		margin-top: 16px;
-		font-size: 18px;
+		margin-top: 12px;
+		font-size: 17px;
 		color: var(--ink-2);
+		transition: color 0.7s var(--ease-io);
 	}
 
 	.pitch__actions {
@@ -802,23 +825,13 @@
 		/* The motion button and clock become one row under the statement */
 		.pitch {
 			right: var(--gutter);
-			bottom: calc(72px + var(--cookie-space, 0px));
+			--bottom: 72px;
 			max-width: none;
-		}
-
-		.stage::after {
-			height: calc(min(74%, 560px) + var(--cookie-space, 0px));
-			background: linear-gradient(
-				to top,
-				var(--bg) 62%,
-				color-mix(in srgb, var(--bg) 80%, transparent) 78%,
-				transparent
-			);
 		}
 
 		.corner {
 			left: var(--gutter);
-			bottom: calc(12px + var(--cookie-space, 0px));
+			--bottom: 12px;
 			display: flex;
 			justify-content: space-between;
 			align-items: center;
