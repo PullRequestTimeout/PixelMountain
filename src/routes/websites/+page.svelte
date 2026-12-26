@@ -31,7 +31,7 @@
 	<title>Websites | Pixel Mountain Creative</title>
 	<meta
 		name="description"
-		content="Custom websites and eCommerce for small businesses in the Kootenays, designed, built and looked after by Pixel Mountain Creative in Rossland, BC."
+		content="Custom websites and eCommerce for businesses in the West Kootenays, designed, built and looked after by Pixel Mountain Creative in Rossland, BC."
 	/>
 </svelte:head>
 
@@ -58,7 +58,7 @@
 				<div class="index__head" data-rise style="--i: 1">
 					<h1 id="index-title" class="page-title">Websites</h1>
 					<p class="index__intro">
-						Custom websites and eCommerce for small businesses in the Kootenays. We design them,
+						Custom websites and eCommerce for businesses in the West Kootenays. We design them,
 						build them and look after them once they're live.
 					</p>
 				</div>

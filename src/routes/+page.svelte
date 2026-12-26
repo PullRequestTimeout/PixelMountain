@@ -284,7 +284,7 @@
 	<title>Pixel Mountain Creative | Websites & photography in British Columbia</title>
 	<meta
 		name="description"
-		content="Pixel Mountain Creative is a boutique digital agency in Rossland, British Columbia, making custom websites, eCommerce and photography for small businesses in the Kootenays."
+		content="Pixel Mountain Creative is a boutique digital agency in Rossland, British Columbia, making custom websites, eCommerce and photography for businesses in the West Kootenays."
 	/>
 	<!-- Hide the intro before first paint if it already played this session -->
 	{@html `<script>try{if((sessionStorage.getItem("pm-intro")==="1"&&!new URLSearchParams(location.search).has("intro"))||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-seen")}catch(e){}</script>`}
@@ -313,7 +313,7 @@
 	<!-- First in the page, so keyboard users reach the actions before the mosaic -->
 	<div class="pitch">
 		<div class="pitch__text">
-			<h1 class="pitch__title">Websites and photography for small businesses in the Kootenays</h1>
+			<h1 class="pitch__title">Websites and photography for businesses in the West Kootenays</h1>
 			<p class="pitch__sub">We're a small creative agency in Rossland, British Columbia.</p>
 		</div>
 		<div class="pitch__actions">
