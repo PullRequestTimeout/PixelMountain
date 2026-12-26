@@ -9,5 +9,5 @@
 
 <h1 class="h2">Enter your code</h1>
 <p>Open your authenticator app and enter the code for Pixel Mountain admin.</p>
-<CodeForm problem={form?.problem} label="Sign in" />
+<CodeForm problem={form?.problem} label="Sign in" focus />
 <form method="POST" action="/sign-out"><button class="lnk">Use another account</button></form>

@@ -25,10 +25,9 @@ async function linkIn(page: Page, index = 0) {
 test.beforeEach(async ({ page }) => {
 	await page.goto("/sign-in", { waitUntil: "networkidle" });
 	await page.getByLabel("Email").fill(`ready-${randomUUID()}@example.com`);
-	await page.getByLabel("Password").fill("right password");
+	await page.getByLabel("Password", { exact: true }).fill("right password");
 	await page.getByRole("button", { name: "Continue" }).click();
 	await page.getByLabel("6-digit code").fill("123456");
-	await page.getByRole("button", { name: "Sign in" }).click();
 	await ask(page, "Today");
 
 	await page.goto("/clients/new", { waitUntil: "networkidle" });

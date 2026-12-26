@@ -9,13 +9,21 @@ const heading = (page: Page, name: string) =>
 async function password(page: Page, email: string, value = "right password") {
 	await page.goto("/sign-in", { waitUntil: "networkidle" });
 	await page.getByLabel("Email").fill(email);
-	await page.getByLabel("Password").fill(value);
+	await page.getByLabel("Password", { exact: true }).fill(value);
 	await page.getByRole("button", { name: "Continue" }).click();
 }
 
-async function code(page: Page, value: string, button = "Sign in") {
-	await page.getByLabel("6-digit code").fill(value);
-	await page.getByRole("button", { name: button }).click();
+// It's sent once the last digit is in
+const code = (page: Page, value: string) => page.getByLabel("6-digit code").fill(value);
+
+async function paste(page: Page, text: string) {
+	await page.getByLabel("6-digit code").evaluate((input, text) => {
+		const clipboardData = new DataTransfer();
+		clipboardData.setData("text/plain", text);
+		input.dispatchEvent(
+			new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true })
+		);
+	}, text);
 }
 
 const noProblems = async (page: Page) =>
@@ -58,10 +66,10 @@ test("the first sign-in sets up two-factor", async ({ page }) => {
 	await noProblems(page);
 
 	// A wrong code keeps the QR code on screen
-	await code(page, "000000", "Finish");
+	await code(page, "000000");
 	await expect(page.getByRole("alert")).toContainText("didn't work");
 	await expect(qr).toBeVisible();
-	await code(page, "123 456", "Finish");
+	await paste(page, "123 456");
 	await heading(page, "Today");
 	expect(errors).toEqual([]);
 });
@@ -87,6 +95,45 @@ test("a password alone isn't enough, and the session stays out of scripts", asyn
 		expect(cookie.expires - Date.now() / 1000).toBeLessThan(8 * 24 * 60 * 60);
 	}
 	expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
+});
+
+test("the password can be shown, and is hidden again when it's sent", async ({ page }) => {
+	await page.goto("/sign-in", { waitUntil: "networkidle" });
+	const field = page.getByLabel("Password", { exact: true });
+	const toggle = page.getByRole("button", { name: "Show password" });
+	const email = account("ready");
+	await page.getByLabel("Email").fill(email);
+	await field.fill("wrong");
+	await expect(field).toHaveAttribute("type", "password");
+	await toggle.click();
+	await expect(field).toHaveAttribute("type", "text");
+	await expect(field).toHaveValue("wrong");
+	await expect(page.getByLabel("Email")).toHaveValue(email);
+	await expect(toggle).toHaveAttribute("aria-pressed", "true");
+	await noProblems(page);
+	await page.getByRole("button", { name: "Continue" }).click();
+	await expect(page.getByRole("alert")).toContainText("isn't right");
+	await expect(field).toHaveAttribute("type", "password");
+});
+
+test("a code can be typed straight away, and a wrong one clears for the next", async ({ page }) => {
+	let sent = 0;
+	page.on("request", (r) => r.method() === "POST" && r.url().endsWith("/sign-in/code") && sent++);
+	await password(page, account("ready"));
+	await heading(page, "Enter your code");
+	const field = page.getByLabel("6-digit code");
+	await expect(field).toBeFocused();
+	// Letters are ignored, and nothing is sent early
+	await page.keyboard.type("00a000");
+	await expect(field).toHaveValue("00000");
+	expect(sent).toBe(0);
+	await page.keyboard.type("0");
+	await expect(page.getByRole("alert")).toContainText("didn't work");
+	await expect(field).toHaveValue("");
+	await expect(field).toBeFocused();
+	await page.keyboard.type("123456");
+	await heading(page, "Today");
+	expect(sent).toBe(2);
 });
 
 test("a code from over 12 hours ago doesn't count", async ({ page }) => {
