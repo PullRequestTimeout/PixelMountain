@@ -1,0 +1,120 @@
+import AxeBuilder from "@axe-core/playwright";
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+const account = (kind: string) => `${kind}-${randomUUID()}@example.com`;
+const heading = (page: Page, name: string) =>
+	expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+async function password(page: Page, email: string, value = "right password") {
+	await page.goto("/sign-in", { waitUntil: "networkidle" });
+	await page.getByLabel("Email").fill(email);
+	await page.getByLabel("Password").fill(value);
+	await page.getByRole("button", { name: "Continue" }).click();
+}
+
+async function code(page: Page, value: string, button = "Sign in") {
+	await page.getByLabel("6-digit code").fill(value);
+	await page.getByRole("button", { name: button }).click();
+}
+
+const noProblems = async (page: Page) =>
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+test("signed-out visitors only reach the sign-in page", async ({ page, request }) => {
+	for (const path of ["/", "/sign-in/code", "/sign-in/setup", "/anything"]) {
+		await page.goto(path);
+		await expect(page).toHaveURL("/sign-in");
+	}
+	await heading(page, "Sign in");
+	await noProblems(page);
+	const data = await request.get("/__data.json");
+	expect(await data.json()).toMatchObject({ type: "redirect", location: "/sign-in" });
+});
+
+test("a wrong password is refused, and the email is kept", async ({ page }) => {
+	const email = account("ready");
+	await password(page, email, "wrong");
+	await expect(page.getByRole("alert")).toHaveText("That email or password isn't right.");
+	await expect(page.getByLabel("Email")).toHaveValue(email);
+});
+
+test("the first sign-in sets up two-factor", async ({ page }) => {
+	const errors: string[] = [];
+	page.on("console", (m) => /Content Security/.test(m.text()) && errors.push(m.text()));
+	await password(page, account("new"));
+	await heading(page, "Set up two-factor");
+	await page.goto("/");
+	await expect(page).toHaveURL("/sign-in/setup");
+
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("button", { name: "Start" }).click();
+	const qr = page.getByRole("img", { name: "QR code" });
+	await expect(qr).toBeVisible();
+	await expect
+		.poll(() => qr.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+		.toBe(true);
+	await expect(page.getByText("TESTSECRET")).toBeVisible();
+	await noProblems(page);
+
+	// A wrong code keeps the QR code on screen
+	await code(page, "000000", "Finish");
+	await expect(page.getByRole("alert")).toContainText("didn't work");
+	await expect(qr).toBeVisible();
+	await code(page, "123 456", "Finish");
+	await heading(page, "Admin");
+	expect(errors).toEqual([]);
+});
+
+test("a password alone isn't enough, and the session stays out of scripts", async ({ page }) => {
+	await password(page, account("ready"));
+	await heading(page, "Enter your code");
+	await noProblems(page);
+	await page.goto("/");
+	await expect(page).toHaveURL("/sign-in/code");
+
+	await page.waitForLoadState("networkidle");
+	await code(page, "000000");
+	await expect(page.getByRole("alert")).toContainText("didn't work");
+	await code(page, "123456");
+	await heading(page, "Admin");
+	await noProblems(page);
+
+	const cookies = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"));
+	expect(cookies.length).toBeGreaterThan(0);
+	for (const cookie of cookies) {
+		expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+		expect(cookie.expires - Date.now() / 1000).toBeLessThan(8 * 24 * 60 * 60);
+	}
+	expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
+});
+
+test("a code from over 12 hours ago doesn't count", async ({ page }) => {
+	await password(page, account("stale"));
+	await code(page, "123456");
+	await page.goto("/");
+	await expect(page).toHaveURL("/sign-in/code");
+});
+
+test("an account that isn't the owner's is turned away", async ({ page }) => {
+	await password(page, account("stranger"));
+	await code(page, "123456");
+	await expect(page.getByRole("alert")).toHaveText("This account isn't allowed in.");
+	await page.goto("/");
+	await expect(page).toHaveURL("/sign-in");
+});
+
+test("signing out everywhere ends other devices' sessions", async ({ page, browser }) => {
+	const email = account("ready");
+	const other = await (await browser.newContext()).newPage();
+	for (const device of [page, other]) {
+		await password(device, email);
+		await code(device, "123456");
+		await heading(device, "Admin");
+	}
+	await page.getByRole("button", { name: "Sign out everywhere" }).click();
+	await expect(page).toHaveURL("/sign-in");
+	await other.goto("/");
+	await expect(other).toHaveURL("/sign-in");
+	await other.context().close();
+});
