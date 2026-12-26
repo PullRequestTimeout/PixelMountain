@@ -41,6 +41,7 @@ export function websiteIntake(business: string, services: string[] = []): FormTe
 				type: "choices",
 				ask: "Which pages would you like?",
 				choices: choices(...pages),
+				ticked: pages,
 				max: 5,
 				addYourOwn: true
 			},
@@ -50,6 +51,7 @@ export function websiteIntake(business: string, services: string[] = []): FormTe
 						type: "choices",
 						ask: "What do you offer?",
 						choices: choices(...services),
+						ticked: services,
 						addYourOwn: true
 					}
 				: {
@@ -78,9 +80,14 @@ export function websiteIntake(business: string, services: string[] = []): FormTe
 				id: "domain",
 				type: "choice",
 				ask: "Do you have a website now?",
-				choices: choices("Yes", "No", "Not sure")
+				choices: choices("Yes", "No")
 			},
-			{ id: "deadline", type: "date", ask: "Is there a date you need it by?" }
+			{
+				id: "deadline",
+				type: "date",
+				ask: "Is there a date you need it by?",
+				skip: "No, there's no rush"
+			}
 		]
 	};
 }

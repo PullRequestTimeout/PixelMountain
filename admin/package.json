@@ -15,12 +15,15 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "prettier --check .",
 		"format": "prettier --write .",
-		"test": "vitest run"
+		"test": "vitest run",
+		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@electric-sql/pglite": "^0.6.4",
 		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.96.0",
+		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-netlify": "^7.1.2",
 		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
@@ -28,6 +31,7 @@
 		"@types/node": "^22.20.8",
 		"bits-ui": "^2.24.3",
 		"cn": "^0.5.2",
+		"playwright-core": "^1.65.1",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",
