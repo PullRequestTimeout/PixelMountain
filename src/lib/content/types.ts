@@ -14,10 +14,15 @@ export type Video = {
 	poster?: Img;
 	// Describes the video for screen readers
 	label: string;
+	// Has an audio track, so the player offers "Play with sound"
+	sound?: boolean;
 	caption?: string;
 };
 
 export type Media = Img | Video;
+
+// A short silent loop of a site on a device, for the home mosaic
+export type Clip = Video & { poster: Img };
 
 export type MediaBlock =
 	| { layout: "full"; item: Media }
@@ -47,6 +52,8 @@ export type WebsiteProject = {
 	// High-resolution image for the "wide" spread; falls back to the cover
 	wideCover?: Img;
 	blocks: MediaBlock[];
+	// Shown in the home mosaic instead of the cover
+	clips?: Clip[];
 	testimonial?: { quote: string; name: string; org?: string };
 	featuredOnHome?: boolean;
 	order: number;

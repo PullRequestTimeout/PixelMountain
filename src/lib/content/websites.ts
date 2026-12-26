@@ -1,5 +1,5 @@
 import type { WebsiteProject } from "./types";
-import { cloudinaryImg, cloudinaryVideo } from "./media";
+import { clip, cloudinaryImg, mockup } from "./media";
 
 const rootedInMotionLaptop = cloudinaryImg(
 	"v1729739660/RootedInMotionMockupLaptop_cpyjkl.jpg",
@@ -27,9 +27,9 @@ export const websites: WebsiteProject[] = [
 			"Ophir Mobile Saunas delivers a wood-fired, Western Red Cedar sauna to backyards, cabins and retreats across the West Kootenays, from Rossland and Trail to Castlegar, Nelson and Christina Lake. Pixel Mountain Creative designed and built a website that captures the calm of the sauna ritual, explains how a rental works in a few simple steps, and lets customers check availability and book without leaving the page.",
 		cover: {
 			src: "/assets/images/blogs/ophir-saunas-hero.jpg",
-			alt: "The Ophir Saunas home page, with the sauna on a riverbank",
-			width: 1200,
-			height: 900
+			alt: "The Ophir Saunas home page on a laptop and phone, on a pattern of their logo",
+			width: 1600,
+			height: 1200
 		},
 		preview: {
 			src: "/assets/images/blogs/ophir-saunas-card.jpg",
@@ -37,15 +37,18 @@ export const websites: WebsiteProject[] = [
 			width: 900,
 			height: 1200
 		},
+		clips: [
+			clip(
+				"ophir-saunas/desktop-how-it-works",
+				"tileLaptop",
+				"The Ophir Saunas home page scrolling to How it works, on a laptop"
+			),
+			clip("ophir-saunas/mobile-pricing", "tilePhone", "The Ophir Saunas pricing page on a phone")
+		],
 		blocks: [
 			{
 				layout: "full",
-				item: {
-					src: "/assets/images/blogs/ophir-saunas-how.jpg",
-					alt: "The 'How it works' section, showing three steps from booking to sauna",
-					width: 1200,
-					height: 900
-				}
+				item: mockup("ophir-saunas", "The Ophir Saunas home page on a laptop and phone")
 			},
 			{
 				layout: "note",
@@ -55,18 +58,18 @@ export const websites: WebsiteProject[] = [
 			{
 				layout: "pair",
 				items: [
+					clip(
+						"ophir-saunas/mobile-pricing",
+						"tall",
+						"Scrolling through the Ophir Saunas pricing page on a phone"
+					),
 					{
-						src: "/assets/images/blogs/ophir-saunas-pricing.jpg",
-						alt: "The Ophir Saunas pricing page on a phone",
-						width: 900,
-						height: 1200
-					},
-					{
-						src: "/assets/images/blogs/ophir-saunas-rates.jpg",
-						alt: "Rental rates, add-ons and delivery rates on the pricing page",
-						width: 1200,
-						height: 900,
-						caption: "Rentals, add-ons and delivery at a glance"
+						...clip(
+							"ophir-saunas/desktop-faq",
+							"wide",
+							"Opening questions in the Ophir Saunas FAQ"
+						),
+						caption: "Common questions answered next to the prices"
 					}
 				],
 				offsetSecond: 140
@@ -83,12 +86,11 @@ export const websites: WebsiteProject[] = [
 			},
 			{
 				layout: "full",
-				item: {
-					src: "/assets/images/blogs/ophir-saunas-made.jpg",
-					alt: "The Canada-Made section, with photos of the sauna and its wood-fired heater",
-					width: 1200,
-					height: 900
-				}
+				item: clip(
+					"ophir-saunas/desktop-how-it-works",
+					"full",
+					"The three booking steps appearing as the Ophir Saunas home page scrolls"
+				)
 			}
 		],
 		featuredOnHome: true,
@@ -121,15 +123,22 @@ export const websites: WebsiteProject[] = [
 			width: 899,
 			height: 1200
 		},
+		clips: [
+			clip(
+				"bialkowski-gallery/desktop-product-hover",
+				"tileLaptop",
+				"Best-selling prints on the Bialkowski Gallery home page, on a laptop"
+			),
+			clip(
+				"bialkowski-gallery/mobile-product",
+				"tilePhone",
+				"A Bialkowski Gallery print on a phone"
+			)
+		],
 		blocks: [
 			{
 				layout: "full",
-				item: {
-					src: "/assets/images/blogs/bialkowski-gallery-mockup.png",
-					alt: "The Bialkowski Gallery home page on desktop and mobile",
-					width: 959,
-					height: 746
-				}
+				item: mockup("bialkowski-gallery", "The Bialkowski Gallery home page on a laptop and phone")
 			},
 			{
 				layout: "note",
@@ -139,18 +148,18 @@ export const websites: WebsiteProject[] = [
 			{
 				layout: "pair",
 				items: [
+					clip(
+						"bialkowski-gallery/mobile-product",
+						"tall",
+						"Swiping through photos of a Bialkowski Gallery print on a phone"
+					),
 					{
-						src: "/assets/images/blogs/bialkowski-gallery-card.jpg",
-						alt: "A Bialkowski Gallery page on a phone",
-						width: 899,
-						height: 1200
-					},
-					{
-						src: "/assets/images/blogs/bialkowski-gallery-hero.jpg",
-						alt: "Bialkowski Gallery website shown on a laptop",
-						width: 1199,
-						height: 900,
-						caption: "Portfolio and shop in one place"
+						...clip(
+							"bialkowski-gallery/desktop-product-hover",
+							"wide",
+							"Prints switching to a photo of them on a wall as the cursor passes over"
+						),
+						caption: "Hover over a print to see it on a wall"
 					}
 				],
 				offsetSecond: 140
@@ -167,16 +176,11 @@ export const websites: WebsiteProject[] = [
 			},
 			{
 				layout: "full",
-				item: {
-					video: cloudinaryVideo("v1743126333/BialkowskiGalleryMockup_f4sb6w.mp4"),
-					label: "Scrolling through the Bialkowski Gallery website",
-					poster: {
-						src: "/assets/images/blogs/bialkowski-gallery-hero.jpg",
-						alt: "",
-						width: 1199,
-						height: 900
-					}
-				}
+				item: clip(
+					"bialkowski-gallery/desktop-quick-add",
+					"full",
+					"Choosing a print's size from the Bialkowski Gallery home page"
+				)
 			},
 			{
 				layout: "note",
@@ -213,19 +217,22 @@ export const websites: WebsiteProject[] = [
 			width: 900,
 			height: 1200
 		},
+		clips: [
+			clip(
+				"hard-knock-cafe/desktop-hero-carousel",
+				"tileLaptop",
+				"The Hard Knock Cafe home page on a laptop"
+			),
+			clip(
+				"hard-knock-cafe/mobile-events",
+				"tilePhone",
+				"The Hard Knock Cafe events page on a phone"
+			)
+		],
 		blocks: [
 			{
 				layout: "full",
-				item: {
-					video: cloudinaryVideo("v1743125398/HardKnockMockup_dmygps.mp4"),
-					label: "Scrolling through the Hard Knock Cafe website",
-					poster: {
-						src: "/assets/images/blogs/hard-knock-cafe-hero.jpg",
-						alt: "",
-						width: 1200,
-						height: 900
-					}
-				}
+				item: mockup("hard-knock-cafe", "The Hard Knock Cafe home page on a laptop and phone")
 			},
 			{
 				layout: "note",
@@ -238,13 +245,31 @@ export const websites: WebsiteProject[] = [
 				]
 			},
 			{
-				layout: "offset-end",
-				item: {
-					src: "/assets/images/blogs/hard-knock-cafe-card.jpg",
-					alt: "A Hard Knock Cafe page on a phone",
-					width: 900,
-					height: 1200
-				}
+				layout: "pair",
+				items: [
+					clip(
+						"hard-knock-cafe/mobile-events",
+						"tall",
+						"Scrolling through upcoming events at the Hard Knock Cafe on a phone"
+					),
+					{
+						...clip(
+							"hard-knock-cafe/desktop-menu-tabs",
+							"wide",
+							"Switching between the breakfast, lunch and dinner menus"
+						),
+						caption: "Every menu on one page"
+					}
+				],
+				offsetSecond: 140
+			},
+			{
+				layout: "full",
+				item: clip(
+					"hard-knock-cafe/desktop-hero-carousel",
+					"full",
+					"Photos of the cafe changing on the Hard Knock Cafe home page"
+				)
 			},
 			{
 				layout: "note",
@@ -283,11 +308,16 @@ export const websites: WebsiteProject[] = [
 			width: 900,
 			height: 1200
 		},
+		clips: [
+			clip(
+				"rooted-in-motion/desktop-services-modal",
+				"tileLaptop",
+				"The Rooted In Motion services page on a laptop"
+			),
+			clip("rooted-in-motion/mobile-home", "tilePhone", "The Rooted In Motion home page on a phone")
+		],
 		blocks: [
-			{
-				layout: "full",
-				item: rootedInMotionLaptop
-			},
+			{ layout: "full", item: rootedInMotionLaptop },
 			{
 				layout: "note",
 				heading: "What we did",
@@ -299,13 +329,31 @@ export const websites: WebsiteProject[] = [
 				]
 			},
 			{
-				layout: "offset-start",
-				item: {
-					src: "/assets/images/blogs/rooted-in-motion-card.jpg",
-					alt: "A Rooted In Motion page on a phone",
-					width: 900,
-					height: 1200
-				}
+				layout: "pair",
+				items: [
+					clip(
+						"rooted-in-motion/mobile-home",
+						"tall",
+						"Scrolling through the Rooted In Motion home page on a phone"
+					),
+					{
+						...clip(
+							"rooted-in-motion/desktop-services-modal",
+							"wide",
+							"Opening the details of a treatment on the Rooted In Motion services page"
+						),
+						caption: "Each reason for a visit opens its own details"
+					}
+				],
+				offsetSecond: 140
+			},
+			{
+				layout: "full",
+				item: clip(
+					"rooted-in-motion/desktop-testimonials",
+					"full",
+					"Client testimonials changing on the Rooted In Motion about page"
+				)
 			},
 			{
 				layout: "note",
@@ -348,14 +396,22 @@ export const websites: WebsiteProject[] = [
 			width: 900,
 			height: 1200
 		},
+		clips: [
+			clip(
+				"secret-spots/desktop-register",
+				"tileLaptop",
+				"The Secret Spots sign-up page on a laptop"
+			),
+			clip("secret-spots/mobile-login", "tilePhone", "The Secret Spots login page on a phone")
+		],
 		blocks: [
 			{
 				layout: "full",
 				item: {
-					src: "/assets/images/blogs/secret-spots-mockup.png",
-					alt: "Secret Spots on desktop and mobile",
-					width: 958,
-					height: 758
+					src: "/assets/images/blogs/secret-spots-hero.jpg",
+					alt: "The Secret Spots map on a laptop and phone",
+					width: 1200,
+					height: 900
 				}
 			},
 			{
@@ -369,13 +425,19 @@ export const websites: WebsiteProject[] = [
 				]
 			},
 			{
-				layout: "offset-end",
-				item: {
-					src: "/assets/images/blogs/secret-spots-card.jpg",
-					alt: "Secret Spots on a phone",
-					width: 900,
-					height: 1200
-				}
+				layout: "pair",
+				items: [
+					clip("secret-spots/mobile-login", "tall", "Logging in to Secret Spots on a phone"),
+					{
+						...clip(
+							"secret-spots/desktop-register",
+							"wide",
+							"Filling in the Secret Spots sign-up form"
+						),
+						caption: "User accounts built on Firebase"
+					}
+				],
+				offsetSecond: 140
 			}
 		],
 		featuredOnHome: true,

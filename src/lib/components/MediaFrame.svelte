@@ -93,7 +93,8 @@
 				onplay={() => (playing = true)}
 				onpause={() => (playing = false)}
 			></video>
-			<!-- The muted loop can be paused; "Play with sound" hands over to the native controls -->
+			<!-- The muted loop can be paused; "Play with sound" (only for videos that have any) hands over
+			     to the native controls -->
 			{#if !controls}
 				<div class="media__controls">
 					<button
@@ -109,13 +110,19 @@
 							{/if}
 						</svg>
 					</button>
-					<button class="media__btn media__sound" onclick={playWithControls}>
-						<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-							<path d="M1.5 5h2.5l3.5-3v10L4 9H1.5z" fill="currentColor" />
-							<path d="M10 4.5a3.5 3.5 0 0 1 0 5M11.8 2.7a6 6 0 0 1 0 8.6" stroke="currentColor" stroke-width="1.3" />
-						</svg>
-						Play with sound
-					</button>
+					{#if media.sound}
+						<button class="media__btn media__sound" onclick={playWithControls}>
+							<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+								<path d="M1.5 5h2.5l3.5-3v10L4 9H1.5z" fill="currentColor" />
+								<path
+									d="M10 4.5a3.5 3.5 0 0 1 0 5M11.8 2.7a6 6 0 0 1 0 8.6"
+									stroke="currentColor"
+									stroke-width="1.3"
+								/>
+							</svg>
+							Play with sound
+						</button>
+					{/if}
 				</div>
 			{/if}
 		</div>
