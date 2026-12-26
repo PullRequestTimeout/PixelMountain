@@ -40,7 +40,12 @@
 		}));
 	// Spread by position: each tile sits at its fraction of the way through its own list
 	const spread = (list: Tile[]) => list.map((tile, i) => ({ tile, at: (i + 0.5) / list.length }));
-	const tiles: Tile[] = [...spread(siteTiles), ...spread(photoTiles)]
+	// Photos from the same shoot are spread out separately, so they don't sit together
+	const shoots = [...new Set(photoTiles.map((p) => p.title))].map((title) =>
+		photoTiles.filter((p) => p.title === title)
+	);
+	const tiles: Tile[] = [siteTiles, ...shoots]
+		.flatMap(spread)
 		.sort((a, b) => a.at - b.at)
 		.map(({ tile }) => tile);
 
@@ -53,13 +58,16 @@
 		{ left: 75, width: 11.5, speed: 0.62 },
 		{ left: 89.5, width: 9, speed: 0.78 }
 	];
-	// Every lane gets at least this many tiles so one set is taller than the screen
+	// The fewest tiles that make a lane's set taller than the screen, so a tile and its looped copy are
+	// never both in view
 	const PER_LANE = 5;
 
-	// Tiles go round-robin across lanes, reusing tiles when there aren't enough.
+	// Tiles go round-robin across lanes, each in one lane only so nothing shows twice at once. They're
+	// reused only if there aren't enough to fill every lane.
 	// Gaps (vh) and nudges (px) vary deterministically so server and client render the same.
 	const lanes = LANES.map((lane, l) => {
-		const count = Math.max(PER_LANE, Math.ceil(tiles.length / LANES.length));
+		const own = Math.ceil((tiles.length - l) / LANES.length);
+		const count = Math.max(PER_LANE, own);
 		const laneTiles = Array.from({ length: count }, (_, i) => {
 			const tile = tiles[(i * LANES.length + l) % tiles.length];
 			return {
