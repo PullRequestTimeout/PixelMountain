@@ -144,6 +144,47 @@
 		display: none !important;
 	}
 
+	/* Section headings on working pages */
+	.title {
+		font-size: clamp(28px, 2.6vw, 34px);
+	}
+
+	/* One block per group, so where it starts and ends is clear at a glance. Its rows are li */
+	.panel {
+		--inset: 20px;
+		min-width: 0;
+		padding: 0 var(--inset) 12px;
+		background: var(--surface);
+		border-radius: 4px;
+	}
+
+	.panel-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0 20px;
+		padding: 20px 0;
+	}
+
+	.panel-title {
+		font-size: 22px;
+		letter-spacing: -0.02em;
+	}
+
+	.panel li,
+	.panel-empty {
+		padding: 14px 0;
+		border-top: 1px solid var(--line);
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 720px) {
+		.panel {
+			--inset: 28px;
+		}
+	}
+
 	/* Controls --------------------------------------------------------------------- */
 
 	.btn {
@@ -309,6 +350,16 @@
 	border-color: var(--brand);
 	outline: none;
 	box-shadow: 0 1px 0 0 var(--brand);
+}
+
+.field label {
+	font-size: 15px;
+	color: var(--mute);
+}
+
+.field textarea {
+	field-sizing: content;
+	min-height: 96px;
 }
 
 .field [aria-invalid="true"] {

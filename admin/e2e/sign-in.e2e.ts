@@ -62,7 +62,7 @@ test("the first sign-in sets up two-factor", async ({ page }) => {
 	await expect(page.getByRole("alert")).toContainText("didn't work");
 	await expect(qr).toBeVisible();
 	await code(page, "123 456", "Finish");
-	await heading(page, "Admin");
+	await heading(page, "Today");
 	expect(errors).toEqual([]);
 });
 
@@ -77,7 +77,7 @@ test("a password alone isn't enough, and the session stays out of scripts", asyn
 	await code(page, "000000");
 	await expect(page.getByRole("alert")).toContainText("didn't work");
 	await code(page, "123456");
-	await heading(page, "Admin");
+	await heading(page, "Today");
 	await noProblems(page);
 
 	const cookies = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"));
@@ -110,8 +110,9 @@ test("signing out everywhere ends other devices' sessions", async ({ page, brows
 	for (const device of [page, other]) {
 		await password(device, email);
 		await code(device, "123456");
-		await heading(device, "Admin");
+		await heading(device, "Today");
 	}
+	await page.getByRole("button", { name: "Account" }).click();
 	await page.getByRole("button", { name: "Sign out everywhere" }).click();
 	await expect(page).toHaveURL("/sign-in");
 	await other.goto("/");

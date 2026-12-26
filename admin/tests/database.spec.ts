@@ -1,36 +1,16 @@
-import { PGlite } from "@electric-sql/pglite";
-import { readdirSync, readFileSync } from "node:fs";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { keysOf, STAGES } from "../src/lib/projects.ts";
+import { createDatabase, queryAs } from "./local-database.ts";
 
 const OWNER = "00000000-0000-0000-0000-000000000001";
 const STRANGER = "00000000-0000-0000-0000-000000000002";
-const dir = new URL("../supabase/migrations/", import.meta.url);
 let db: PGlite;
 
-// Runs a query the way Supabase would for a signed-in (or signed-out) visitor
-async function as(role: string, claims: object, sql: string) {
-	return db.transaction(async (tx) => {
-		await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
-		await tx.exec(`set local role ${role}`);
-		return tx.query(sql);
-	});
-}
+const as = (role: string, claims: object, sql: string) => queryAs(db, role, claims, sql);
 
 beforeAll(async () => {
-	db = new PGlite();
-	// The parts of Supabase the migrations rely on
-	await db.exec(`
-		create role anon; create role authenticated; create role service_role bypassrls;
-		create schema auth;
-		create function auth.jwt() returns jsonb language sql stable as
-			$$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
-		create function auth.uid() returns uuid language sql stable as
-			$$ select (auth.jwt() ->> 'sub')::uuid $$;
-		grant usage on schema auth, public to anon, authenticated, service_role;
-		grant execute on all functions in schema auth to anon, authenticated, service_role;
-	`);
-	for (const file of readdirSync(dir).sort())
-		await db.exec(readFileSync(new URL(file, dir), "utf8"));
+	db = await createDatabase();
 	await db.query("insert into private.owner (user_id) values ($1)", [OWNER]);
 	await db.exec("insert into public.clients (name) values ('Test client')");
 });
@@ -91,6 +71,25 @@ describe("database access", () => {
 		await expect(
 			as("authenticated", { sub: OWNER, aal: "aal2" }, "delete from activity")
 		).rejects.toThrow(/permission denied/);
+	});
+
+	it("deletes everything that belongs to a client, including their part of the log", async () => {
+		const owner = { sub: OWNER, aal: "aal2" };
+		await db.exec(`
+			with c as (insert into clients (name) values ('Leaving') returning id),
+				p as (insert into projects (client_id, name) select id, 'Site' from c returning id, client_id),
+				i as (insert into project_items (project_id, key, label) select id, 'logo', 'Logo' from p)
+			insert into activity (client_id, project_id, kind) select client_id, id, 'project_added' from p`);
+		await as("authenticated", owner, "delete from clients where name = 'Leaving'");
+		for (const table of ["projects", "project_items", "activity"])
+			expect((await db.query(`select * from ${table}`)).rows).toEqual([]);
+	});
+
+	it("has the same stages as the app, in the same order", async () => {
+		const { rows } = await db.query<{ stage: string }>(
+			"select unnest(enum_range(null::project_stage))::text as stage"
+		);
+		expect(rows.map((r) => r.stage)).toEqual(keysOf(STAGES));
 	});
 
 	it("refuses a login that isn't encrypted, or that would be kept over 30 days", async () => {

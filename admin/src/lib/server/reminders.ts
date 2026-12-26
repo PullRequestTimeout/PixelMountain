@@ -1,7 +1,8 @@
 // Decides what should happen to an unanswered form. Pure, so every rule can be tested; the scheduled
 // job does the sending.
 
-export const TIME_ZONE = "America/Vancouver";
+import { TIME_ZONE } from "#lib/time.ts";
+
 const OPENS = 9;
 const CLOSES = 17;
 const DAY = 86_400_000;
