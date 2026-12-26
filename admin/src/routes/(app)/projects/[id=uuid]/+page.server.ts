@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { fail } from "@sveltejs/kit";
 import { z } from "zod";
+import { dev } from "$app/env";
+import { questionsToAsk } from "#lib/forms/progress.ts";
 import { formatPhone } from "#lib/phone.ts";
 import {
 	BUSINESSES,
+	isActive,
+	isWebsite,
 	keysOf,
 	PACKAGES,
 	PRIORITIES,
@@ -19,6 +23,14 @@ import {
 	type Status,
 	type Waiting
 } from "#lib/projects.ts";
+import {
+	cancelForm,
+	createForm,
+	FORM_COLUMNS,
+	openForm,
+	viewForm,
+	type FormRow
+} from "#lib/server/forms.ts";
 import {
 	blankIsNull,
 	must,
@@ -39,17 +51,19 @@ type Row = {
 	launch_on: string | null;
 	known: Known;
 	notes: string;
-	client: { id: string; name: string };
+	client: { id: string; name: string; contacts: { id: string; name: string; is_main: boolean }[] };
 	items: Item[];
+	forms: FormRow[];
 };
 
-export const load: PageServerLoad = async ({ locals: { supabase }, params }) => {
-	const project = must(
+export const load: PageServerLoad = async ({ locals: { supabase }, params, url }) => {
+	const { forms, ...project } = must(
 		await supabase
 			.from("projects")
 			.select(
-				`id, name, package, stage, launch_on, known, notes, client:clients(id, name),
-				items:project_items(id, key, label, priority, status, waiting_on)`
+				`id, name, package, stage, launch_on, known, notes, client:clients(id, name, contacts(id, name, is_main)),
+				items:project_items(id, key, label, priority, status, waiting_on),
+				forms:form_requests(${FORM_COLUMNS})`
 			)
 			.eq("id", params.id)
 			.maybeSingle()
@@ -67,7 +81,24 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params }) => 
 			.limit(30)
 			.overrideTypes<Activity[], { merge: false }>()
 	);
-	return { project, activity };
+	project.client.contacts.sort(
+		(a, b) => Number(b.is_main) - Number(a.is_main) || a.name.localeCompare(b.name)
+	);
+	return {
+		project,
+		activity,
+		// Newest first. A cancelled one is only worth showing for its answers
+		forms: forms
+			.filter((f) => f.status !== "cancelled" || f.answers.length)
+			.toSorted((a, b) => b.created_at.localeCompare(a.created_at))
+			.map((f) => viewForm(f, url.origin)),
+		toAsk:
+			isWebsite(project.package) && isActive(project)
+				? questionsToAsk(project.items, project.known).length
+				: 0,
+		// Links made here point at this computer
+		local: dev
+	};
 };
 
 const Details = z.object({
@@ -93,6 +124,8 @@ const NewItem = z.object({
 	priority: z.enum(keysOf(PRIORITIES)),
 	waiting_on: z.enum(keysOf(WAITING))
 });
+const ContactId = z.object({ contact: z.uuid("Choose who it's for.") });
+const FormId = z.object({ form: z.uuid() });
 const ItemId = z.object({ item: z.uuid() });
 const ItemChange = ItemId.extend({
 	status: z.enum(keysOf(STATUSES)),
@@ -146,6 +179,21 @@ export const actions: Actions = {
 			unsaved(await supabase.from("projects").update(fields).eq("id", params.id).select("id")) ??
 			undefined
 		);
+	},
+
+	createForm: async ({ request, params, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, ContactId);
+		return invalid ?? (await createForm(supabase, params.id, fields.contact)) ?? undefined;
+	},
+
+	openForm: async ({ request, params, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, FormId);
+		return invalid ?? (await openForm(supabase, params.id, fields.form)) ?? undefined;
+	},
+
+	cancelForm: async ({ request, params, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, FormId);
+		return invalid ?? (await cancelForm(supabase, params.id, fields.form)) ?? undefined;
 	},
 
 	addItem: async ({ request, params, locals: { supabase } }) => {

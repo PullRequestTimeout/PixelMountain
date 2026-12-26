@@ -46,6 +46,7 @@ export const PACKAGES = {
 } as const;
 export type Package = keyof typeof PACKAGES;
 const WEBSITES: string[] = ["essential", "pro", "elite", "ecommerce", "website"];
+export const isWebsite = (chosen: string | null) => !!chosen && WEBSITES.includes(chosen);
 
 // The keys are the ones suggestedPages uses in forms/website-intake.ts
 export const BUSINESSES = {
@@ -92,7 +93,7 @@ const WEBSITE_ITEMS = [
 
 // Nothing for a site that's already launched
 export const startingItems = (chosen: string | null, stage: Stage = "intake"): NewItem[] =>
-	chosen && WEBSITES.includes(chosen) && isActive({ stage }) ? WEBSITE_ITEMS : [];
+	isWebsite(chosen) && isActive({ stage }) ? WEBSITE_ITEMS : [];
 
 // Checklist order first, then the ones Jacob added
 export function sortItems<T extends Pick<Item, "key" | "label">>(items: T[]): T[] {
@@ -158,6 +159,7 @@ export type Activity = {
 const label = (labels: Record<string, string>, key: string) => labels[key] ?? key;
 
 export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "detail">): string {
+	const who = detail.name || "someone";
 	switch (kind) {
 		case "client_added":
 			return "Client added";
@@ -175,6 +177,14 @@ export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "deta
 			return `Added to the list: ${detail.label}`;
 		case "item_removed":
 			return `Removed from the list: ${detail.label}`;
+		case "form_sent":
+			return `Form link made for ${who}`;
+		case "form_done":
+			return `Form finished by ${who}`;
+		case "form_cancelled":
+			return `Form for ${who} cancelled`;
+		case "form_passed_on":
+			return `Passed to ${detail.name}: ${detail.ask}`;
 		default:
 			return kind.replaceAll("_", " ");
 	}

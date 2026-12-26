@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ActionForm from "#lib/components/ActionForm.svelte";
+	import FormCard from "#lib/components/FormCard.svelte";
 	import ItemGroup from "#lib/components/ItemGroup.svelte";
 	import { formatPhone } from "#lib/phone.ts";
 	import EditPanel from "#lib/components/EditPanel.svelte";
@@ -142,6 +143,41 @@
 		</ActionForm>
 	</details>
 </section>
+
+{#if data.forms.length || data.toAsk}
+	<section aria-labelledby="forms">
+		<div>
+			<h2 id="forms" class="title">Client forms</h2>
+			{#if data.local}
+				<p class="mute">Links made here only work on this computer, until the admin is online.</p>
+			{/if}
+		</div>
+		{#if data.toAsk}
+			{#if project.client.contacts.length}
+				<ActionForm action="?/createForm" button="Make a form link" done="Link ready">
+					<p>
+						Asks {data.toAsk === 1 ? "1 question" : `${data.toAsk} questions`}: everything on the
+						first form that's still needed from the client.
+					</p>
+					<div class="row">
+						<SelectField
+							id="contact"
+							name="contact"
+							label="Who it's for"
+							options={Object.fromEntries(project.client.contacts.map((c) => [c.id, c.name]))}
+							value={project.client.contacts[0].id}
+						/>
+					</div>
+				</ActionForm>
+			{:else}
+				<p>
+					<a class="lnk" href="/clients/{project.client.id}">Add a contact</a> to send this client a form.
+				</p>
+			{/if}
+		{/if}
+		{#each data.forms as form (form.id)}<FormCard {form} />{/each}
+	</section>
+{/if}
 
 <div class="columns">
 	<section aria-labelledby="known">

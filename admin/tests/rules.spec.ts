@@ -82,12 +82,13 @@ describe("reminders", () => {
 });
 
 describe("form links", () => {
-	it("are long, random and stored only as a hash", () => {
-		const { token, hash } = createToken();
+	it("can be made again, but only with the secret", () => {
+		const token = createToken("form-1", "secret");
 		expect(isTokenShaped(token)).toBe(true);
-		expect(hash).toBe(hashToken(token));
-		expect(hash).not.toContain(token);
-		expect(createToken().token).not.toBe(token);
+		expect(createToken("form-1", "secret")).toBe(token);
+		expect(createToken("form-2", "secret")).not.toBe(token);
+		expect(createToken("form-1", "another")).not.toBe(token);
+		expect(hashToken(token)).not.toContain(token);
 	});
 
 	it("close when finished, revoked, expired or given no expiry", () => {

@@ -22,10 +22,12 @@ function split(text: string): string[] {
 	return parts.map((p) => p.trim());
 }
 
-const foreignKey = (table: string) => `${table.replace(/s$/, "")}_id`;
+const foreignKey = (table: string) =>
+	table === "form_requests" ? "request_id" : `${table.replace(/s$/, "")}_id`;
 
 export async function answer(
 	db: PGlite,
+	role: string,
 	claims: object,
 	req: IncomingMessage,
 	params: URLSearchParams,
@@ -66,7 +68,7 @@ export async function answer(
 	};
 	const where = () => {
 		const tests = [...params]
-			.filter(([key]) => !["select", "order", "limit", "columns"].includes(key))
+			.filter(([key]) => !["select", "order", "limit", "columns", "on_conflict"].includes(key))
 			.map(([key, rule]) => {
 				if (key !== "or") return test(key, rule);
 				const any = split(rule.slice(1, -1)).map((part) => {
@@ -91,9 +93,15 @@ export async function answer(
 		const keys = Object.keys(rows[0] ?? {}).map(name);
 		const given = () =>
 			`select ${keys.join(", ")} from jsonb_populate_recordset(null::${t}, ${bind(JSON.stringify(rows))}::jsonb)`;
+		// An upsert
+		const merge = (all: string[]) =>
+			params.has("on_conflict")
+				? `on conflict (${split(params.get("on_conflict")!).map(name).join(", ")}) do update set
+					${all.map((k) => `${k} = excluded.${k}`).join(", ")}`
+				: "";
 		const change =
 			req.method === "POST"
-				? `insert into ${t} (${keys.join(", ")}) ${given()}`
+				? `insert into ${t} (${keys.join(", ")}) ${given()} ${merge(keys)}`
 				: req.method === "PATCH"
 					? `update ${t} set (${keys.join(", ")}) = row(${keys.map((k) => `new.${k}`).join(", ")}) from (${given()}) new ${where().replace(/"(\w+)"::text/g, `${t}."$1"::text`)}`
 					: `delete from ${t} ${where()}`;
@@ -108,13 +116,7 @@ export async function answer(
 	try {
 		// Through JSON, so dates and numbers arrive the way Supabase sends them
 		const wrapped = req.method === "GET" ? `select to_json(r) as row from (${sql}) r` : sql;
-		const { rows } = await queryAs<Record<string, unknown>>(
-			db,
-			"authenticated",
-			claims,
-			wrapped,
-			values
-		);
+		const { rows } = await queryAs<Record<string, unknown>>(db, role, claims, wrapped, values);
 		const found = req.method === "GET" ? rows.map((r) => r.row as object) : rows;
 		if (req.headers.accept?.includes("vnd.pgrst.object")) {
 			if (found.length !== 1)

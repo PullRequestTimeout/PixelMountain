@@ -48,6 +48,11 @@ describe("where visitors are sent", () => {
 		expect(redirectFor("/clients/[id]", "in")).toBeNull();
 	});
 
+	it("lets clients open a form link without signing in, and nothing near it", () => {
+		expect(redirectFor("/f/[token]", "signed_out")).toBeNull();
+		expect(redirectFor("/f", "signed_out")).toBe("/sign-in");
+	});
+
 	it("doesn't let a step be skipped or repeated", () => {
 		expect(redirectFor("/sign-in/setup", "code")).toBe("/sign-in/code");
 		expect(redirectFor("/sign-in/setup", "signed_out")).toBe("/sign-in");

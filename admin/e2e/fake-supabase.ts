@@ -85,6 +85,12 @@ createServer(async (req, res) => {
 		return reply(200, tokens(id));
 	}
 
+	// The key that bypasses the rules, for client form links
+	if (pathname.startsWith("/rest/v1/") && req.headers.apikey === "test-secret") {
+		const { status, value } = await answer(db, "service_role", {}, req, searchParams, body);
+		return reply(status, value);
+	}
+
 	const claims = req.headers.authorization?.split(".")[1];
 	const id = claims && JSON.parse(Buffer.from(claims, "base64url").toString()).session_id;
 	const session = sessions.get(id);
@@ -100,7 +106,14 @@ createServer(async (req, res) => {
 	}
 	if (pathname.startsWith("/rest/v1/")) {
 		const sub = user.email.startsWith("stranger") ? user.id : OWNER;
-		const { status, value } = await answer(db, { sub, aal: session.aal }, req, searchParams, body);
+		const { status, value } = await answer(
+			db,
+			"authenticated",
+			{ sub, aal: session.aal },
+			req,
+			searchParams,
+			body
+		);
 		return reply(status, value);
 	}
 	if (pathname === "/auth/v1/factors") {

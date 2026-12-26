@@ -32,10 +32,13 @@ const STEPS: Record<Access, string> = {
 	in: "/"
 };
 
+// A form link checks its own token
+const PUBLIC = ["/sign-out", "/preview/form", "/f/[token]"];
+
 // Where to send them instead, or null if they can stay. Everything is private unless it's listed
 // here, so a new page is protected without having to remember to do it
 export function redirectFor(route: string | null, access: Access): string | null {
-	if (route === "/sign-out" || route === "/preview/form") return null;
+	if (PUBLIC.includes(route ?? "")) return null;
 	const step = STEPS[access];
 	if (access === "in") return route?.startsWith("/sign-in") ? step : null;
 	return route === step ? null : step;

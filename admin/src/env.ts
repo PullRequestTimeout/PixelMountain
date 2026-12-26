@@ -7,5 +7,14 @@ export const variables = defineEnvVars({
 	SUPABASE_PUBLISHABLE_KEY: {
 		schema: z.string().min(1),
 		description: "Used with the owner's session, so the database rules apply"
+	},
+	SUPABASE_SECRET_KEY: {
+		schema: z.string().min(1),
+		description: "Bypasses the database rules. Only for client form links"
+	},
+	FORM_LINK_SECRET: {
+		schema: z.string().min(32),
+		description:
+			"Client form links are made from this. Changing it means links can't be shown again"
 	}
 });

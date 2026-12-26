@@ -11,14 +11,16 @@ export default defineConfig({
 		{
 			command: "npx vite dev --port 5181 --strictPort",
 			port: 5181,
-			env: { SUPABASE_URL: "http://localhost:5199", SUPABASE_PUBLISHABLE_KEY: "test" }
+			env: {
+				SUPABASE_URL: "http://localhost:5199",
+				SUPABASE_PUBLISHABLE_KEY: "test",
+				SUPABASE_SECRET_KEY: "test-secret",
+				FORM_LINK_SECRET: "only-for-the-browser-tests-0123456789"
+			}
 		}
 	],
 	use: {
-		baseURL: "http://localhost:5181",
-		launchOptions: {
-			args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]
-		}
+		baseURL: "http://localhost:5181"
 	},
 	projects: [
 		{ name: "phone", use: { ...devices["Pixel 7"] } },
