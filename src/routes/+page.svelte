@@ -307,8 +307,8 @@
 	onpointerdown={onPointerDown}
 	onclickcapture={onClickCapture}
 	onkeydown={onKeydown}
-	onfocusin={() => (focusInside = true)}
-	onfocusout={(e) => (focusInside = stage.contains(e.relatedTarget as Node | null))}
+	onfocusin={(e) => (focusInside = (e.target as Element).matches(":focus-visible"))}
+	onfocusout={() => (focusInside = false)}
 >
 	<!-- First in the page, so keyboard users reach the actions before the mosaic -->
 	<div class="pitch">
@@ -349,6 +349,8 @@
 							onmouseleave={() => (hovered = null)}
 							onfocus={(e) => {
 								hovered = tile;
+								// Pressing the mouse also focuses a tile; moving it then would lose the click
+								if (!e.currentTarget.matches(":focus-visible")) return;
 								focused = { tile: e.currentTarget, lane: l };
 								centreTile(e.currentTarget, l);
 							}}
