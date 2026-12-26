@@ -254,6 +254,16 @@ export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "deta
 export const formatDay = (day: string) =>
 	new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: "UTC" }).format(new Date(day));
 
+// Like "Mon, Jan 4", with the year unless it's this one
+export const formatShortDay = (day: string, now = new Date()) =>
+	new Intl.DateTimeFormat("en-CA", {
+		weekday: "short",
+		month: "short",
+		day: "numeric",
+		year: day.startsWith(String(now.getFullYear())) ? undefined : "numeric",
+		timeZone: "UTC"
+	}).format(new Date(day));
+
 export const formatMoment = (iso: string) =>
 	new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: TIME_ZONE }).format(
 		new Date(iso)

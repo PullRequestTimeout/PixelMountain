@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ActionForm from "#lib/components/ActionForm.svelte";
+	import DateField from "#lib/components/DateField.svelte";
 	import FollowUpForm from "#lib/components/FollowUpForm.svelte";
 	import FormCard from "#lib/components/FormCard.svelte";
 	import ItemGroup from "#lib/components/ItemGroup.svelte";
@@ -101,10 +102,12 @@
 					value={project.package ?? ""}
 					blank="None"
 				/>
-				<div class="field">
-					<label for="launch">Launch date</label>
-					<input id="launch" name="launch_on" type="date" value={project.launch_on ?? ""} />
-				</div>
+				<DateField
+					id="launch"
+					name="launch_on"
+					label="Launch date"
+					value={project.launch_on ?? ""}
+				/>
 			</div>
 		{/snippet}
 	</EditPanel>
@@ -142,10 +145,7 @@
 					options={WAITING}
 					value="client"
 				/>
-				<div class="field">
-					<label for="due">Due date, if it has one</label>
-					<input id="due" name="due_on" type="date" />
-				</div>
+				<DateField id="due" name="due_on" label="Due date, if it has one" quick />
 			</div>
 		</ActionForm>
 	</details>

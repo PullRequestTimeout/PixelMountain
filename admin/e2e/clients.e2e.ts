@@ -179,7 +179,14 @@ test("project details, what's known and notes are kept", async ({ page }) => {
 	await expect(page.getByLabel("Project name")).toBeFocused();
 	await check(page);
 	await page.getByLabel("Stage").selectOption("Building");
-	await page.getByLabel("Launch date").fill("2030-05-01");
+	await page.getByRole("button", { name: /^Launch date/ }).click();
+	const picker = page.getByRole("dialog", { name: "Launch date" });
+	await picker.getByLabel("Year").selectOption("2030");
+	await picker.getByLabel("Month", { exact: true }).selectOption("May");
+	await picker
+		.locator('[data-calendar-day][data-value="2030-05-01"]:not([data-outside-month])')
+		.click();
+	await expect(picker).toBeHidden();
 	await button(page, "Save").first().click();
 	await expect(section(page, "Timeline")).toContainText("Moved to Building");
 	await expect(section(page, "Timeline")).toContainText("Launch date set to May 1, 2030");

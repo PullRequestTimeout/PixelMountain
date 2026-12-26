@@ -15,6 +15,27 @@ const day = (days: number) =>
 		day: "2-digit"
 	}).format(Date.now() + days * 86_400_000);
 
+const trigger = (page: Page, item: string) =>
+	page.getByRole("button", { name: `Due date for ${item}` });
+// "2027-01-04" as the button shows it
+const shown = (date: string) =>
+	new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", timeZone: "UTC" }).format(
+		new Date(date)
+	);
+
+async function choose(page: Page, date: string) {
+	const picker = page.getByRole("dialog");
+	await picker.getByLabel("Year").selectOption(date.slice(0, 4));
+	await picker
+		.getByLabel("Month", { exact: true })
+		.selectOption({ index: Number(date.slice(5, 7)) - 1 });
+	const cell = picker.locator(
+		`[data-calendar-day][data-value="${date}"]:not([data-outside-month])`
+	);
+	await cell.click();
+	await expect(picker).toBeHidden();
+}
+
 test("due dates are saved, and Today shows what's coming up", async ({ page }) => {
 	await page.goto("/sign-in", { waitUntil: "networkidle" });
 	await page.getByLabel("Email").fill(`ready-${randomUUID()}@example.com`);
@@ -40,28 +61,39 @@ test("due dates are saved, and Today shows what's coming up", async ({ page }) =
 	const add = async (label: string, due = "") => {
 		await page.locator("#label").fill(label);
 		await page.locator("#waiting").selectOption("me");
-		await page.locator("#due").fill(due);
+		if (due) {
+			await page.locator("#due").click();
+			await choose(page, due);
+		}
 		await button(page, "Add").click();
 		await expect(page.getByLabel(`Status of ${label}`)).toBeVisible();
 	};
 	await add("Swap the photos", day(2));
-	await expect(page.locator("#due")).toHaveValue("");
+	await expect(page.locator("#due")).toHaveText("Choose a date");
 	await add("Fix the footer");
-	await expect(page.getByLabel("Due date for Swap the photos")).toHaveValue(day(2));
-	await button(page, "Add due date for Fix the footer").click();
-	const footer = page.getByLabel("Due date for Fix the footer");
-	await expect(footer).toBeFocused();
-	// Saves by itself once they stop typing
+	await expect(trigger(page, "Swap the photos")).toContainText(shown(day(2)));
+	const footer = trigger(page, "Fix the footer");
+	await expect(footer).toHaveText("Add due date");
+	await footer.click();
+	// Opens on today, and works from the keyboard
+	await expect(
+		page.locator(`[data-calendar-day][data-value="${day(0)}"]:not([data-outside-month])`)
+	).toBeFocused();
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	await page.keyboard.press("ArrowLeft");
 	const saved = page.waitForResponse((r) => r.url().includes("?/item"));
-	await footer.fill(day(-1));
+	await page.keyboard.press("Enter");
 	await saved;
+	await expect(footer).toBeFocused();
 	await expect(page.getByText("Saved", { exact: true }).first()).toBeVisible();
 	// Changing something else keeps the date
 	const kept = page.waitForResponse((r) => !!r.request().postData()?.includes("stand_in"));
 	await page.getByLabel("Status of Fix the footer").selectOption("stand_in");
 	await kept;
 	await page.reload({ waitUntil: "networkidle" });
-	await expect(footer).toHaveValue(day(-1));
+	await expect(footer).toContainText(`Due`);
+	await expect(footer).toContainText(shown(day(-1)));
 	await expect(page.getByLabel("Status of Fix the footer")).toHaveValue("stand_in");
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
@@ -81,12 +113,29 @@ test("due dates are saved, and Today shows what's coming up", async ({ page }) =
 
 	// Removing a date, and finishing the other
 	await page.goto(url, { waitUntil: "networkidle" });
-	await footer.fill("");
-	await footer.blur();
-	await expect(button(page, "Add due date for Fix the footer").or(footer)).toBeVisible();
+	await footer.evaluate((el) => el.scrollIntoView({ block: "center" }));
+	const scrolled = await page.evaluate(() => scrollY);
+	expect(scrolled).toBeGreaterThan(0);
+	await footer.click();
+	// All of it is on screen, and the page hasn't moved
+	const last = button(page, "Remove date");
+	await expect(last).toBeInViewport({ ratio: 1 });
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+	await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
+	expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+	const removed = page.waitForResponse((r) => r.url().includes("?/item"));
+	await button(page, "Remove date").click();
+	await removed;
+	await expect(footer).toHaveText("Add due date");
+	await footer.click();
+	const tomorrow = page.waitForResponse((r) => r.url().includes("?/item"));
+	await button(page, "Tomorrow").click();
+	await tomorrow;
+	await expect(footer).toContainText(shown(day(1)));
 	await page.getByLabel("Status of Swap the photos").selectOption("done");
-	await expect(page.getByLabel("Due date for Swap the photos")).toBeHidden();
+	await expect(trigger(page, "Swap the photos")).toBeHidden();
 	await page.goto("/", { waitUntil: "networkidle" });
-	await expect(due).toHaveCount(0);
+	await expect(due).toHaveCount(1);
+	await expect(due).toContainText("Due tomorrow");
 	await expect(mine).toContainText("Fix the footer");
 });

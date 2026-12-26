@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MonthCalendar from "#lib/components/MonthCalendar.svelte";
 	import { isAnswered } from "#lib/forms/answers.ts";
 	import type { AnswerValue, Question } from "#lib/forms/types.ts";
 	import { formatPhone } from "#lib/phone.ts";
@@ -176,12 +177,12 @@
 		</div>
 	{/if}
 {:else if question.type === "date"}
-	<div class="field">
-		<input
-			type="date"
-			aria-labelledby="ask"
+	<div class="calendar">
+		<MonthCalendar
+			label={question.ask}
 			value={typeof value === "string" ? value : ""}
-			oninput={(e) => (value = e.currentTarget.value || null)}
+			future
+			onpick={(day) => (value = day)}
 		/>
 	</div>
 {/if}
@@ -212,6 +213,11 @@
 	dd {
 		font-size: 18px;
 		overflow-wrap: anywhere;
+	}
+
+	.calendar {
+		--day: 48px;
+		max-width: 420px;
 	}
 
 	.lnk {

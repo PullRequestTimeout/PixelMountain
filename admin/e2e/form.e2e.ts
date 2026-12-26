@@ -54,7 +54,11 @@ test("a client can finish it, mostly by tapping", async ({ page }) => {
 	await page.getByRole("button", { name: "No", exact: true }).click();
 
 	await ask(page, "Is there a date you need it by?");
-	await skip(page);
+	await expect(page.getByRole("button", { name: "Previous month" })).toBeDisabled();
+	await page.getByRole("button", { name: "Next month" }).click();
+	await page.locator('[data-calendar-day][data-value$="-15"]:not([data-outside-month])').click();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await ask(page, "Thank you, that's everything");
 	expect(errors).toEqual([]);
 });
