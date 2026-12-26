@@ -1,7 +1,7 @@
 import type { Actions } from "./$types";
 import { Resend } from "resend";
 import { fail, redirect } from "@sveltejs/kit";
-import { escapeHtml } from "$lib/utils/escapeHtml";
+import { contactEmail } from "$lib/server/contactEmail";
 import { dev } from "$app/environment";
 import { packages, topics } from "$lib/content/contact";
 
@@ -40,9 +40,6 @@ export const actions = {
 			return fail(400, { contact: { errors, values } });
 		}
 
-		const name = escapeHtml(values.name);
-		const email = escapeHtml(values.email);
-		const message = escapeHtml(values.message);
 		const topicName = values.topic ? topics[values.topic as keyof typeof topics] : "";
 		const packageName = values.package ? packages[values.package as keyof typeof packages] : "";
 		// Name goes in a header, not HTML, so just strip line breaks
@@ -56,7 +53,14 @@ export const actions = {
 				to: ["hello@pixelmountain.ca"],
 				replyTo: values.email,
 				subject: `Pixel Mountain Contact Form: ${subjectName}`,
-				html: `<strong>New Contact Form Submission:</strong><br><br><strong>Name:</strong><p>${name}</p><br><strong>Email:</strong><p>${email}</p><br><strong>Help with:</strong><p>${escapeHtml(topicName || "Not specified")}</p><br><strong>Package:</strong><p>${escapeHtml(packageName || "None")}</p><br><strong>Message:</strong><br><p>${message}</p><br><strong>Sent from:</strong><p>${escapeHtml(values.page || "/")}</p>`
+				...contactEmail({
+					name: values.name,
+					email: values.email,
+					message: values.message,
+					topic: topicName,
+					package: packageName,
+					page: values.page
+				})
 			});
 			if (error) throw error;
 		} catch (error) {
