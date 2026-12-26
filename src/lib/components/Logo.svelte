@@ -27,7 +27,12 @@
 		<div class="logo-pixel {pixelClass}"></div>
 	</div>
 	{#if wordmark}
-		<span class="wordmark">PixelMountain<span>.</span></span>
+		<!-- The space is for screen readers and voice control. It ends an inline block, so it takes up
+		     no room -->
+		<span class="wordmark"
+			><span class="wordmark__first">{"Pixel "}</span>Mountain<span class="wordmark__dot">.</span
+			></span
+		>
 	{/if}
 </div>
 
@@ -134,7 +139,11 @@
 		white-space: nowrap;
 	}
 
-	.wordmark span {
+	.wordmark__first {
+		display: inline-block;
+	}
+
+	.wordmark__dot {
 		margin-left: 0.042em;
 	}
 </style>
