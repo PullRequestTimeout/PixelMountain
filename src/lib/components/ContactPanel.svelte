@@ -203,7 +203,7 @@
 					<p class="contact__sent-title" tabindex="-1" bind:this={sentTitle}>
 						Thanks — message received.
 					</p>
-					<p class="mute">[EXPECTED REPLY TIME]</p>
+					<p class="mute">We usually reply within two business days.</p>
 					<button class="lnk" onclick={sendAnother}>Send another</button>
 				</div>
 			{:else}
