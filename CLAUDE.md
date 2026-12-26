@@ -19,7 +19,7 @@ There is no test suite.
 
 ## Architecture
 
-The site was redesigned on the `redesign` branch; the spec is `redesign/SPEC.md` (prototypes in `redesign/reference/prototype/`), with these deliberate changes: system font stack instead of Instrument Sans / JetBrains Mono, the navbar keeps its backdrop blur and hamburger and stays fixed at the top (no hide-on-scroll), nav links are capitalised with no punctuation and no Home link, and pricing lives on `/websites#packages` and the Photography page.
+The site was redesigned in late 2026 (the `redesign` branch, since merged into `dev`); the spec is `redesign/SPEC.md` (prototypes in `redesign/reference/prototype/`), with these deliberate changes: system font stack instead of Instrument Sans / JetBrains Mono, the navbar keeps its backdrop blur and hamburger and stays fixed at the top (no hide-on-scroll), nav links are capitalised with no punctuation and no Home link, and pricing lives on `/websites#packages` and the Photography page.
 
 - **Routing** (`src/routes/`):
   - `/`: endless drifting mosaic of featured websites and photos, with a pixel loading screen once per session (`/?intro` replays it) and a Pause motion button. The headline and its two actions sit bottom left over a fade in `--bg` (`.stage::after`) that keeps photos from showing behind text; the headline hides while a tile is hovered or focused.
@@ -49,6 +49,6 @@ The site was redesigned on the `redesign` branch; the spec is `redesign/SPEC.md`
 ## Conventions
 
 - Commit messages use gitmoji shortcodes: `:lipstick:` styles, `:sparkles:` features, `:bug:` fixes, `:wheelchair:` accessibility, `:fire:` removals, `:memo:` docs, `:bento:` assets, `:construction:` WIP, `:pencil2:` typos, `:speech_balloon:` copy.
-- Work normally happens on `dev`; `master` is the main branch. The redesign is on `redesign`.
-- **Do not merge or push `redesign` to `master` until the Ophir Saunas images are replaced.** The `ophir-saunas-*.jpg` files in `static/assets/images/blogs/` are temporary raw screenshots of ophirsaunas.ca, not finished mockups like the other projects. Refuse or warn if asked to merge before they're swapped.
+- Work normally happens on `dev`; `master` is the main branch. The redesign is on `dev`, not yet on `master`.
+- **Do not merge or push `dev` (which contains the redesign) to `master` until the Ophir Saunas images are replaced.** The `ophir-saunas-*.jpg` files in `static/assets/images/blogs/` are temporary raw screenshots of ophirsaunas.ca, not finished mockups like the other projects. Refuse or warn if asked to merge before they're swapped.
 - `TO-DO.md` tracks prioritised outstanding work (pre-launch items such as og:images, recaptcha on the contact form, Cloudinary images).
