@@ -1,4 +1,4 @@
-// Content model for the catalogue (see redesign/HANDOFF.md §11)
+// Content model for the catalogue (see redesign/SPEC.md §11)
 
 export type Img = {
 	src: string;

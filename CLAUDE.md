@@ -19,7 +19,7 @@ There is no test suite.
 
 ## Architecture
 
-The site was redesigned on the `redesign` branch; the spec is `redesign/HANDOFF.md` (prototypes in `redesign/reference/prototype/`), with these deliberate changes: system font stack instead of Instrument Sans / JetBrains Mono, the navbar keeps its backdrop blur and hamburger and stays fixed at the top (no hide-on-scroll), nav links are capitalised with no punctuation and no Home link, and pricing lives on `/websites#packages` and the Photography page.
+The site was redesigned on the `redesign` branch; the spec is `redesign/SPEC.md` (prototypes in `redesign/reference/prototype/`), with these deliberate changes: system font stack instead of Instrument Sans / JetBrains Mono, the navbar keeps its backdrop blur and hamburger and stays fixed at the top (no hide-on-scroll), nav links are capitalised with no punctuation and no Home link, and pricing lives on `/websites#packages` and the Photography page.
 
 - **Routing** (`src/routes/`):
   - `/`: endless drifting mosaic of featured websites and photos, with a pixel loading screen once per session (`/?intro` replays it) and a Pause motion button. The headline and its two actions sit bottom left over a fade in `--bg` (`.stage::after`) that keeps photos from showing behind text; the headline hides while a tile is hovered or focused.
