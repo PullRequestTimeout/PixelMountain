@@ -362,7 +362,7 @@
 							<img
 								src={tile.src}
 								srcset={tile.srcset}
-								sizes="(max-width: 720px) 38vw, 16vw"
+								sizes="(max-width: 720px) 38vw, {lane.width}vw"
 								alt={repeat ? "" : `${tile.title}: ${tile.alt}`}
 								width={tile.width}
 								height={tile.height}

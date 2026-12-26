@@ -97,7 +97,7 @@
 			<img
 				src={item.src}
 				srcset={item.srcset}
-				sizes="100vw"
+				sizes="min(100vw, {Math.round((item.width / item.height) * 100)}vh)"
 				alt={item.alt}
 				width={item.width}
 				height={item.height}

@@ -1,0 +1,392 @@
+@font-face {
+	font-family: "Josefin Sans";
+	font-weight: 700;
+	src:
+		url("/fonts/JosefinSans-Bold.woff2") format("woff2"),
+		url("/fonts/JosefinSans-Bold.woff") format("woff");
+	font-display: swap;
+}
+
+/* Tokens ------------------------------------------------------------------------ */
+
+:root {
+	/* Brand */
+	--accent: #0070d5;
+	--accent-deep: #005cb2;
+
+	/* Fonts: Josefin Sans only for the logo and one display moment per page */
+	--system-font:
+		-apple-system, BlinkMacSystemFont, avenir next, avenir, segoe ui, helvetica neue, helvetica,
+		Cantarell, Ubuntu, roboto, noto, arial, sans-serif;
+	--display-font: "Josefin Sans", sans-serif;
+
+	/* Motion */
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+
+	/* Layout */
+	--gutter: 28px;
+	--container-narrow: 1136px;
+}
+
+:root,
+[data-theme="dark"] {
+	--bg: #111111;
+	--bg-2: #151515;
+	--surface: #1c1c1c;
+	--line: #313131;
+	/* At least 3:1 against --bg: input borders, control outlines and inactive indicators.
+	   --line is for decorative dividers only */
+	--line-strong: #767676;
+	--ink: #ffffff;
+	--ink-2: #dddddd;
+	--mute: #9a9a9a;
+	--link: #5aa9ff;
+	color-scheme: dark;
+}
+
+[data-theme="light"] {
+	--bg: #f2f1ed;
+	--bg-2: #eae9e4;
+	--surface: #e2e1db;
+	--line: #cdccc6;
+	--line-strong: #858480;
+	--ink: #111111;
+	--ink-2: #313131;
+	--mute: #5b5b5b;
+	--link: #005cb2;
+	color-scheme: light;
+}
+
+@media (max-width: 720px) {
+	:root {
+		--gutter: 16px;
+	}
+}
+
+@media (min-width: 1024px) {
+	:root {
+		--gutter: 56px;
+	}
+}
+
+/* Base ------------------------------------------------------------------------- */
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html {
+	overflow-x: clip;
+	/* Always reserve the scrollbar's space so fixed and centred content doesn't shift between pages */
+	scrollbar-gutter: stable;
+	/* Focused elements scroll clear of the cookie banner (see CookieBanner.svelte) */
+	scroll-padding-bottom: var(--cookie-space, 0px);
+	background-color: var(--bg);
+	color: var(--ink);
+	transition:
+		background-color 0.7s var(--ease-io),
+		color 0.7s var(--ease-io);
+}
+
+body {
+	font-family: var(--system-font);
+	font-size: 1rem;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.smoothscroll {
+		scroll-behavior: smooth;
+	}
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-weight: 500;
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+}
+
+a {
+	text-decoration: none;
+	color: inherit;
+}
+
+button {
+	font: inherit;
+	line-height: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+
+input,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+img,
+video {
+	display: block;
+	max-width: 100%;
+}
+
+::selection {
+	background-color: #0072d580;
+}
+
+:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 3px;
+}
+
+/* Layout and type utilities ---------------------------------------------------- */
+
+/* Full width with the same gutter as the nav, so content lines up with it */
+.wrap {
+	width: 100%;
+	margin-inline: auto;
+	padding-inline: var(--gutter);
+}
+
+.wrap.narrow {
+	max-width: calc(var(--container-narrow) + 2 * var(--gutter));
+}
+
+/* Small uppercase labels and meta: set apart by size, weight and tracking rather than a second typeface.
+   Tabular figures keep counters and numbering from jittering. */
+.label {
+	font-family: var(--system-font);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.4;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	font-variant-numeric: tabular-nums;
+}
+
+.mute {
+	color: var(--mute);
+}
+
+.page-title {
+	font-size: clamp(44px, 6vw, 88px);
+	letter-spacing: -0.05em;
+	line-height: 0.95;
+}
+
+.section-display {
+	font-size: clamp(36px, 5vw, 72px);
+	letter-spacing: -0.04em;
+	line-height: 1;
+}
+
+.h2 {
+	font-size: clamp(32px, 3.6vw, 52px);
+	letter-spacing: -0.04em;
+	line-height: 1.02;
+}
+
+.lede {
+	font-size: clamp(20px, 1.8vw, 26px);
+	letter-spacing: -0.015em;
+	line-height: 1.35;
+}
+
+.visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+[data-theme="light"] .only-dark,
+[data-theme="dark"] .only-light {
+	display: none !important;
+}
+
+/* Controls --------------------------------------------------------------------- */
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 48px;
+	padding: 0 22px;
+	border-radius: 4px;
+	background: var(--accent);
+	color: #fff;
+	font-weight: 500;
+	transition: background-color 0.3s var(--ease-out);
+}
+
+/* Outlined, for the second of two actions */
+.btn--line {
+	background: transparent;
+	color: var(--ink);
+	box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.btn svg {
+	transition: transform 0.5s var(--ease-out);
+}
+
+.lnk {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding: 6px 0;
+	font-weight: 500;
+	border-bottom: 1px solid var(--line);
+	transition: border-color 0.3s;
+}
+
+@media (hover: hover) {
+	.btn:hover {
+		background: var(--accent-deep);
+	}
+
+	.btn--line:hover {
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--ink);
+	}
+
+	.btn:hover svg {
+		transform: translateX(4px);
+	}
+
+	.lnk:hover {
+		border-color: var(--ink);
+	}
+}
+
+/* Text roll: ::after duplicates the label, which slides up on hover */
+.roll {
+	display: inline-block;
+	overflow: hidden;
+	height: 1.3em;
+	line-height: 1.3em;
+	vertical-align: top;
+}
+
+.roll > span {
+	display: block;
+	transition: transform 0.55s var(--ease-out);
+}
+
+.roll > span::after {
+	content: attr(data-t);
+	display: block;
+}
+
+@media (hover: hover) {
+	a:hover .roll > span,
+	button:hover .roll > span {
+		transform: translateY(-1.3em);
+	}
+}
+
+/* Motion ----------------------------------------------------------------------- */
+
+main,
+.site-cta,
+footer.site-footer {
+	transition: opacity 320ms var(--ease-io);
+}
+
+html.is-leaving main,
+html.is-leaving .site-cta,
+html.is-leaving footer.site-footer {
+	opacity: 0;
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(28px);
+	}
+}
+
+[data-rise] {
+	animation: rise 1s var(--ease-out) both;
+	animation-delay: calc(150ms + var(--i, 0) * 90ms);
+}
+
+/* Scroll reveals, toggled by the reveal action */
+.rv {
+	opacity: 0;
+	transform: translateY(70px);
+	transition:
+		opacity 1s var(--ease-out),
+		transform 1.1s var(--ease-out);
+}
+
+.rv.is-in {
+	opacity: 1;
+	transform: none;
+}
+
+.rv-img {
+	clip-path: inset(24% 5% 0 5%);
+	transition: clip-path 1.2s var(--ease-out);
+}
+
+.rv-img.is-in {
+	clip-path: inset(0);
+}
+
+@supports (animation-timeline: view()) {
+	.par {
+		animation: par linear both;
+		animation-timeline: view();
+		animation-range: cover 0% cover 100%;
+	}
+
+	@keyframes par {
+		from {
+			transform: scale(1.14) translateY(-5%);
+		}
+		to {
+			transform: scale(1.14) translateY(5%);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		transition: none;
+	}
+
+	[data-rise] {
+		animation: none;
+	}
+
+	.rv,
+	.rv-img {
+		opacity: 1;
+		transform: none;
+		clip-path: none;
+		transition: none;
+	}
+
+	.par {
+		animation: none !important;
+	}
+}

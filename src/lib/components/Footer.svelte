@@ -5,6 +5,9 @@
 	import { openContact } from "$lib/stores/contact";
 	import { page } from "$app/state";
 
+	// Made from the SVGs in static/assets/vectors by `npm run images`
+	const artwork = "/assets/optimized/vectors/mountain-wireframe";
+
 	const links = [
 		{ href: "/websites", label: "Websites" },
 		{ href: "/photography", label: "Photography" },
@@ -20,6 +23,22 @@
 </script>
 
 <footer class="site-footer">
+	<!-- Lazy images rather than a CSS background, so the artwork waits until the footer is near.
+	     Both themes' versions are there so they can fade into each other when the theme changes -->
+	{#each ["", "-light"] as variant}
+		<img
+			class="artwork"
+			class:artwork--light={variant}
+			src="{artwork}{variant}-1920.webp"
+			srcset={[1280, 1920, 2560].map((w) => `${artwork}${variant}-${w}.webp ${w}w`).join(", ")}
+			sizes="(max-width: 860px) 1400px, 100vw"
+			alt=""
+			width="765"
+			height="393"
+			loading="lazy"
+			decoding="async"
+		/>
+	{/each}
 	<div class="footer__main">
 		<div class="heading">
 			<a href="/" class="logo-link" aria-label="Pixel Mountain home">
@@ -69,13 +88,34 @@
 		/* --cookie-space keeps the legal row clear of the cookie banner while it shows */
 		padding: clamp(64px, 9vw, 120px) var(--gutter) calc(28px + var(--cookie-space, 0px));
 		color: var(--ink);
-		background: url("/assets/vectors/mountain-wireframe.svg") no-repeat center;
-		background-size: cover;
+		position: relative;
+		isolation: isolate;
 	}
 
-	/* Only the active theme's artwork is downloaded */
-	:global([data-theme="light"]) footer {
-		background-image: url("/assets/vectors/mountain-wireframe-light.svg");
+	.artwork {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		/* In step with the page's own colour change */
+		transition: opacity 0.7s var(--ease-io);
+	}
+
+	.artwork--light,
+	:global([data-theme="light"]) .artwork:not(.artwork--light) {
+		opacity: 0;
+	}
+
+	:global([data-theme="light"]) .artwork--light {
+		opacity: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.artwork {
+			transition: none;
+		}
 	}
 
 	.footer__main {

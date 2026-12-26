@@ -1,5 +1,5 @@
 import type { Img } from "./types";
-import { cloudinaryImg } from "./media";
+import { cloudinaryImg, localImg } from "./media";
 
 // Copy carried over from the previous site; the services copy is shortened and shared with /websites
 
@@ -7,17 +7,17 @@ export const services = [
 	{
 		title: "End-to-end website creation",
 		body: "We design and build a site tailored to your business, from concept to launch, with no technical input needed from you.",
-		image: "/assets/images/blogs/bialkowski-gallery-card.jpg"
+		image: localImg("images/blogs/bialkowski-gallery-card", "", 899, 1200)
 	},
 	{
 		title: "Ongoing management",
 		body: "Once you’re live, we look after updates, security and speed, so you can focus on running your business.",
-		image: "/assets/images/blogs/hard-knock-cafe-card.jpg"
+		image: localImg("images/blogs/hard-knock-cafe-card", "", 900, 1200)
 	},
 	{
 		title: "Multimedia services",
 		body: "Wedding and event photography, plus photo, video and graphics for your website, social media and promotion.",
-		image: "/assets/images/photos/kelly-alisa-recessional-640.jpg"
+		image: localImg("images/photos/kelly-alisa-recessional-2000", "", 2000, 1396)
 	}
 ];
 
@@ -56,12 +56,7 @@ export const testimonials: Testimonial[] = [
 		name: "Michelle",
 		org: "rootedinmotion.ca",
 		project: "rooted-in-motion",
-		image: {
-			src: "/assets/images/blogs/rooted-in-motion-card.jpg",
-			alt: "",
-			width: 900,
-			height: 1200
-		}
+		image: localImg("images/blogs/rooted-in-motion-card", "", 900, 1200)
 	},
 	{
 		quote:

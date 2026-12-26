@@ -1,7 +1,7 @@
 <script lang="ts">
 	import MediaFrame from "$lib/components/MediaFrame.svelte";
 	import { reveal } from "$lib/actions/reveal";
-	import type { Media, MediaBlock } from "$lib/content/types";
+	import type { Img, Media, MediaBlock } from "$lib/content/types";
 
 	interface Props {
 		blocks: MediaBlock[];
@@ -9,17 +9,38 @@
 		onopen?: (media: Media) => void;
 		// Narrower columns, like the Photos flow column
 		compact?: boolean;
+		// Loads the first block straight away, when it starts near the top of the page
+		priority?: boolean;
 	}
 
-	let { blocks, onopen, compact = false }: Props = $props();
+	let { blocks, onopen, compact = false, priority = false }: Props = $props();
+
+	// Rendered widths: about 55% of the screen in the Photography column, up to 1136px in a case study
+	let fullSizes = $derived(
+		`(max-width: 860px) 100vw, ${compact ? "55vw" : "(max-width: 1248px) 100vw, 1136px"}`
+	);
+	const pairSizes = "(max-width: 860px) 100vw, (max-width: 1248px) 50vw, 552px";
+
+	// A photo's share of its row follows its shape
+	function rowSizes(items: Img[], item: Img) {
+		const total = items.reduce((sum, { width, height }) => sum + width / height, 0);
+		const share = item.width / item.height / total;
+		return `(max-width: 860px) ${Math.round(share * 95)}vw, ${Math.round(share * 55)}vw`;
+	}
 
 	const open = (media: Media) => (onopen ? () => onopen(media) : undefined);
 </script>
 
 <div class="blocks" class:compact>
-	{#each blocks as block}
+	{#each blocks as block, i}
 		{#if block.layout === "full"}
-			<MediaFrame media={block.item} ratio="16 / 9" onopen={open(block.item)} />
+			<MediaFrame
+				media={block.item}
+				ratio="16 / 9"
+				sizes={fullSizes}
+				priority={priority && i === 0}
+				onopen={open(block.item)}
+			/>
 		{:else if block.layout === "row"}
 			<!-- Uncropped, and all the same height: each photo's width follows its shape -->
 			<div class="row">
@@ -28,7 +49,7 @@
 						<MediaFrame
 							media={item}
 							ratio="{item.width} / {item.height}"
-							sizes="(max-width: 860px) 60vw, 35vw"
+							sizes={rowSizes(block.items, item)}
 							onopen={open(item)}
 						/>
 					</div>
@@ -39,13 +60,13 @@
 				<MediaFrame
 					media={block.items[0]}
 					ratio="4 / 5"
-					sizes="(max-width: 860px) 100vw, 40vw"
+					sizes={pairSizes}
 					onopen={open(block.items[0])}
 				/>
 				<MediaFrame
 					media={block.items[1]}
 					ratio="3 / 2"
-					sizes="(max-width: 860px) 100vw, 40vw"
+					sizes={pairSizes}
 					onopen={open(block.items[1])}
 				/>
 			</div>

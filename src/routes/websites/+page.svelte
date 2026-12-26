@@ -40,11 +40,14 @@
 		<div class="index__cluster">
 			<div data-rise style="--i: 0">
 				<div class="index__preview">
+					<!-- Hidden on phones, where 1px picks the smallest file -->
 					{#each websites as site, i}
 						{@const preview = site.preview ?? site.cover}
 						<img
 							class:active={i === active}
 							src={preview.src}
+							srcset={preview.srcset}
+							sizes="(max-width: 860px) 1px, 380px"
 							alt=""
 							width={preview.width}
 							height={preview.height}
@@ -91,7 +94,7 @@
 	</section>
 
 	<div class="wrap" id="work">
-		{#each spreads as { site, flip, quote }}
+		{#each spreads as { site, flip, quote }, i}
 			{@const wide = site.spread === "wide"}
 			<article
 				class="spread"
@@ -103,7 +106,10 @@
 					<MediaFrame
 						media={{ ...((wide && site.wideCover) || site.cover), alt: "" }}
 						ratio={wide ? "2 / 1" : "4 / 3"}
-						sizes={wide ? "100vw" : undefined}
+						sizes={wide
+							? "(max-width: 1023px) 100vw, calc(100vw - 112px)"
+							: `(max-width: 860px) 100vw, ${site.spread === "large" ? 70 : 55}vw`}
+						priority={i === 0}
 					/>
 				</a>
 				<div class="spread__text rv" use:reveal>

@@ -71,7 +71,7 @@
 		</section>
 
 		{#key project.slug}
-			<MediaBlocks blocks={project.blocks} />
+			<MediaBlocks blocks={project.blocks} priority />
 		{/key}
 
 		{#if project.testimonial}
@@ -91,6 +91,8 @@
 			<span class="next__media">
 				<img
 					src={data.next.cover.src}
+					srcset={data.next.cover.srcset}
+					sizes="(max-width: 860px) 100vw, 340px"
 					alt=""
 					width={data.next.cover.width}
 					height={data.next.cover.height}

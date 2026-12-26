@@ -77,6 +77,10 @@
 		"Video & drone"
 	];
 
+	// Covers fill the open panel (380px tall on phones, 68vh above), whichever of its sides is longer
+	const coverSizes = (p: PhotoItem) =>
+		`(max-width: 860px) max(100vw, ${Math.round(380 * shape(p))}px), max(57vw, ${Math.round(68 * shape(p))}vh)`;
+
 	const inUseProject = getWebsite(inUse.project);
 
 	let activeOffer = $state(0);
@@ -117,11 +121,12 @@
 					<img
 						src={offer.cover.src}
 						srcset={offer.cover.srcset}
-						sizes="(max-width: 860px) 100vw, 70vw"
+						sizes={coverSizes(offer.cover)}
 						alt=""
 						width={offer.cover.width}
 						height={offer.cover.height}
 						loading="eager"
+						fetchpriority={i === 0 ? "high" : undefined}
 					/>
 					<span class="offer__label">
 						<span class="offer__title">{offer.title}</span>
@@ -207,6 +212,8 @@
 						<div class="in-use rv" use:reveal>
 							<img
 								src={inUse.image.src}
+								srcset={inUse.image.srcset}
+								sizes="(max-width: 860px) 100vw, 26vw"
 								alt={inUse.image.alt}
 								width={inUse.image.width}
 								height={inUse.image.height}
