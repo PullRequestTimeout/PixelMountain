@@ -39,6 +39,39 @@ export async function announce(
 	return push({ ...notice, unseen });
 }
 
+// Takes them off the list for good: one, or everything up to the newest one he was shown
+export async function clearNotifications(
+	database: SupabaseClient,
+	which: { until: string } | { id: string }
+): Promise<boolean> {
+	const found = database.from("notifications").select("id, key, url");
+	const { data, error } = await ("until" in which
+		? found.lte("created_at", which.until)
+		: found.eq("id", which.id));
+	if (error) {
+		console.error("Couldn't find notifications to clear:", error.code);
+		return false;
+	}
+	// A reminder that reached no device is tried again every hour, which would list it again. This is how
+	// the hourly check knows he's been asked. It still shows on Today
+	const asked = data.filter((n) => n.url.startsWith("/reminders/")).map(({ key }) => ({ key }));
+	if (asked.length) {
+		const { error: problem } = await database
+			.from("jobs")
+			.upsert(asked, { onConflict: "key", ignoreDuplicates: true });
+		if (problem) {
+			console.error("Couldn't record cleared reminders:", problem.code);
+			return false;
+		}
+	}
+	const change = database.from("notifications").delete();
+	const { error: kept } = await ("until" in which
+		? change.lte("created_at", which.until)
+		: change.eq("id", which.id));
+	if (kept) console.error("Couldn't clear notifications:", kept.code);
+	return !kept;
+}
+
 // Either everything up to the newest one he was shown, or the ones for a page he's opened
 export async function markSeen(
 	database: SupabaseClient,

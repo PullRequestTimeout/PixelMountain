@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { afterNavigate, invalidate } from "$app/navigation";
+	import { toast } from "svelte-sonner";
 	import { timeAgo } from "#lib/time.ts";
 	import type { Notification } from "#lib/server/notifications.ts";
 	import Icon from "./Icon.svelte";
@@ -9,6 +10,8 @@
 	let { notifications }: { notifications: Notification[] } = $props();
 
 	let list: HTMLElement;
+	let title: HTMLElement;
+	let clearing = $state(false);
 	let open = $state(false);
 	let now = $state(new Date());
 	// Which were new when it was opened, so they still stand out once they're marked
@@ -25,6 +28,21 @@
 		}).catch(() => null);
 		// If it didn't save, the badge stays and the next look tries again
 		if (response?.ok && !response.redirected) await refresh();
+	}
+
+	// Takes them off the list for good. Focus stays in the list, because the button that had it goes
+	async function clear(which: { until: string } | { id: string }) {
+		clearing = true;
+		const response = await fetch("/api/notifications", {
+			method: "DELETE",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(which)
+		}).catch(() => null);
+		if (response?.ok && !response.redirected) {
+			await refresh();
+			title.focus();
+		} else toast.error("That didn't clear. Please try again.");
+		clearing = false;
 	}
 
 	function toggled(event: ToggleEvent) {
@@ -59,7 +77,7 @@
 	});
 </script>
 
-<button class="bell" popovertarget="notification-list">
+<button class="icon-btn" popovertarget="notification-list" aria-expanded={open}>
 	<Icon name="bell" size="24" />
 	<span class="visually-hidden">
 		Notifications{unseen.length ? `, ${unseen.length} new` : ""}
@@ -76,18 +94,34 @@
 	bind:this={list}
 	ontoggle={toggled}
 >
-	<h2 id="notification-title">Notifications</h2>
+	<div class="head">
+		<h2 id="notification-title" tabindex="-1" bind:this={title}>Notifications</h2>
+		{#if notifications.length}
+			<button
+				type="button"
+				class="all"
+				disabled={clearing}
+				onclick={() => clear({ until: notifications[0].created_at })}
+			>
+				Clear all
+			</button>
+		{/if}
+	</div>
 	{#if open}
 		<ul>
 			{#each notifications as { id, title, body, url, created_at } (id)}
-				<li>
-					<a href={url} class={{ fresh: fresh.includes(id) }} onclick={() => list.hidePopover()}>
+				<li class={{ fresh: fresh.includes(id) }}>
+					<a href={url} onclick={() => list.hidePopover()}>
 						<span class="title-line">
 							{title}{#if fresh.includes(id)}<span class="visually-hidden">{" "}(new)</span>{/if}
 						</span>
 						<span class="body">{body}</span>
 						<time class="mute" datetime={created_at}>{timeAgo(new Date(created_at), now)}</time>
 					</a>
+					<button type="button" class="icon-btn" disabled={clearing} onclick={() => clear({ id })}>
+						<Icon name="close" size="20" />
+						<span class="visually-hidden">Clear {title}</span>
+					</button>
 				</li>
 			{:else}
 				<li class="mute empty">Nothing yet.</li>
@@ -97,14 +131,6 @@
 </section>
 
 <style>
-	.bell {
-		position: relative;
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-	}
-
 	.badge {
 		position: absolute;
 		top: 2px;
@@ -135,21 +161,53 @@
 		overflow-wrap: anywhere;
 	}
 
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 10px 20px;
+	}
+
+	.all {
+		min-height: 44px;
+		font-size: 15px;
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 4px;
+	}
+
+	h2:focus {
+		outline: none;
+	}
+
 	h2 {
-		padding: 20px 20px 12px;
 		font-size: 22px;
 		letter-spacing: -0.02em;
 	}
 
 	li {
+		display: flex;
+		align-items: start;
 		border-top: 1px solid var(--line);
+	}
+
+	li a {
+		flex: 1;
+		min-width: 0;
+	}
+
+	li .icon-btn {
+		margin: 6px 8px 0 0;
+		color: var(--mute);
 	}
 
 	a,
 	.empty {
 		display: grid;
 		gap: 2px;
-		padding: 14px 20px;
+		padding: 14px 8px 14px 20px;
 	}
 
 	.title-line {
@@ -178,6 +236,10 @@
 	}
 
 	@media (hover: hover) {
+		.all:hover {
+			text-decoration-color: currentColor;
+		}
+
 		a:hover .title-line {
 			color: var(--link);
 		}

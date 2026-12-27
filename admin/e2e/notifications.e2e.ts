@@ -52,7 +52,9 @@ for (const [size, width] of [
 			await page.goto("/clients/new", { waitUntil: "networkidle" });
 			await page.getByLabel("Business name").fill(business);
 			await page.getByLabel("Main contact").fill("Sam Example");
+			await page.getByRole("button", { name: "Next", exact: true }).click();
 			await page.getByLabel("Phone").fill("250 555 0100");
+			await page.getByRole("button", { name: "Next", exact: true }).click();
 			await page.getByLabel("Package").selectOption("Essential");
 			await button(page, "Add client").click();
 			await heading(page, business);
@@ -69,11 +71,9 @@ for (const [size, width] of [
 				waitUntil: "networkidle"
 			});
 			await button(client, "Start").click();
-			for (let i = 0; i < 8; i++) {
+			for (let i = 0; i < 5; i++) {
 				const before = await client.getByRole("heading", { level: 1 }).textContent();
-				await client
-					.getByRole("button", { name: /^(Not sure, Jacob|No, there's no rush)/ })
-					.click();
+				await button(client, i < 4 ? "Next" : "Finish").click();
 				await expect(client.getByRole("heading", { level: 1 })).not.toHaveText(before!);
 			}
 			await heading(client, "Thank you, that's everything");
@@ -121,4 +121,20 @@ for (const [size, width] of [
 		await button(page, "Notifications, 1 new").click();
 		await expect(list.getByRole("link", { name: /Notifications are working/ })).toHaveCount(1);
 		await expect(icon).toHaveAttribute("data-icon", "none");
+
+		// One can be cleared, then all of them, and they stay gone
+		await list.getByRole("button", { name: "Clear Notifications are working" }).click();
+		await expect(list.getByRole("link", { name: /Notifications are working/ })).toHaveCount(0);
+		await expect(list.getByRole("heading", { name: "Notifications" })).toBeFocused();
+		await expect(list.getByRole("link").filter({ hasText: second.business })).toBeVisible();
+		await page.route("**/api/notifications", (route) => route.abort());
+		await button(page, "Clear all").click();
+		await expect(page.getByText("That didn't clear.")).toBeVisible();
+		await page.unroute("**/api/notifications");
+		await button(page, "Clear all").click();
+		await expect(list.getByText("Nothing yet.")).toBeVisible();
+		await expect(button(page, "Clear all")).toBeHidden();
+		await page.reload({ waitUntil: "networkidle" });
+		await button(page, "Notifications").click();
+		await expect(list.getByText("Nothing yet.")).toBeVisible();
 	});

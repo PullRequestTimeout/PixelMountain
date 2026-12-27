@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { OutgoingEmail } from "../src/lib/forms/messages.ts";
 import { followUpQuestion } from "../src/lib/forms/follow-up.ts";
 import { BY_EMAIL } from "../src/lib/forms/types.ts";
-import { announce, loadNotifications, markSeen } from "../src/lib/server/notifications.ts";
+import {
+	announce,
+	clearNotifications,
+	loadNotifications,
+	markSeen
+} from "../src/lib/server/notifications.ts";
 import type { Notice } from "../src/lib/server/push.ts";
 import { hourlyCheck, loadReminder, sendReminder } from "../src/lib/server/reminder-forms.ts";
 import { createToken, hashToken } from "../src/lib/server/tokens.ts";
@@ -95,6 +100,16 @@ describe("the notification list", () => {
 		expect(await unseen()).toEqual(["two"]);
 	});
 
+	it("can be cleared one at a time, or up to the newest one shown", async () => {
+		for (const key of ["one", "two", "three"]) await add(key, "/a");
+		const [three, two] = await loadNotifications(database);
+		expect(await clearNotifications(database, { id: two.id })).toBe(true);
+		expect(await unseen()).toEqual(["three", "one"]);
+		await add("four", "/a");
+		expect(await clearNotifications(database, { until: three.created_at })).toBe(true);
+		expect(await unseen()).toEqual(["four"]);
+	});
+
 	it("goes when the client is deleted", async () => {
 		await add("one", "/a");
 		await db.query("delete from clients");
@@ -103,6 +118,23 @@ describe("the notification list", () => {
 });
 
 describe("the hourly check", () => {
+	it("doesn't list a reminder again once it's cleared, even if no device got it", async () => {
+		let pushes = 0;
+		const unreachable = (day: string) =>
+			hourlyCheck(database, new Date(day), {
+				...sending,
+				notify: async () => (pushes++, 0)
+			});
+		await unreachable("2027-01-07T18:00:00Z");
+		await unreachable("2027-01-07T19:00:00Z");
+		expect(pushes).toBe(2);
+		const [shown] = await loadNotifications(database);
+		expect(await clearNotifications(database, { id: shown.id })).toBe(true);
+		await unreachable("2027-01-07T20:00:00Z");
+		expect(await loadNotifications(database)).toEqual([]);
+		expect(pushes).toBe(2);
+	});
+
 	it("asks Jacob once, and sends the client nothing until he says yes", async () => {
 		expect(await check(new Date("2027-01-07T17:00:00Z"))).toMatchObject({ asked: 0 });
 		expect(await check(THURSDAY)).toEqual({ sent: 0, asked: 1, failed: 0 });
