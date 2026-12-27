@@ -6,8 +6,9 @@ import { inBusinessHours } from "../src/lib/server/reminders.ts";
 const FAKE = "http://localhost:5199";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const section = (page: Page, name: string) => page.getByRole("region", { name });
+// Exact, because "Still waiting on Sam?" has "Waiting on Sam" in it
 const heading = (page: Page, name: string) =>
-	expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+	expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
 
 async function check(page: Page) {
 	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
@@ -117,6 +118,8 @@ test("a form can be emailed, and its reminder waits for a yes", async ({ page })
 	await page.goto(`/reminders/${form}`, { waitUntil: "networkidle" });
 	await page.goto(project, { waitUntil: "networkidle" });
 	await button(page, "Stop reminders").click();
+	// The button reads "Saving…" first, so its going isn't enough
+	await expect(page.getByText("Reminders stopped")).toBeVisible();
 	await expect(button(page, "Stop reminders")).toHaveCount(0);
 	await page.goto(`/reminders/${form}`, { waitUntil: "networkidle" });
 	await heading(page, "Nothing to send");
