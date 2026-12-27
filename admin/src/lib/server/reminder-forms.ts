@@ -10,6 +10,7 @@ import {
 } from "#lib/forms/messages.ts";
 import { isByEmail, type RequestStatus } from "#lib/forms/progress.ts";
 import { questionsLeft, type Question } from "#lib/forms/types.ts";
+import { describeFailed, type EmailFailed } from "#lib/email-problems.ts";
 import { isWebsite, type Stage } from "#lib/projects.ts";
 import { isOff, type Unsubscribed } from "#lib/unsubscribe.ts";
 import { announce } from "./notifications.ts";
@@ -20,7 +21,7 @@ import { createToken, hashToken, newExpiry, unsubscribeLink } from "./tokens.ts"
 
 const COLUMNS = `id, status, reminders, questions, token_hash, sent_at, completed_at, expires_at,
 	reminders_sent, last_reminder_at, reminder_approved_at, reminder_snoozed_at,
-	contact:contacts(id, name, email, phone, unsubscribed), answers:form_answers(question_id, value, skipped),
+	contact:contacts(id, name, email, phone, unsubscribed, email_failed), answers:form_answers(question_id, value, skipped),
 	project:projects(id, name, stage, package, client_id,
 		client:clients(name, reminders_paused_until, last_heard_at, last_auto_message_at),
 		items:project_items(id, key, label, status, request_id))`;
@@ -44,6 +45,7 @@ type Row = {
 		email: string | null;
 		phone: string | null;
 		unsubscribed: Unsubscribed;
+		email_failed: EmailFailed;
 	} | null;
 	answers: AnswerRow[];
 	project: {
@@ -134,9 +136,15 @@ export function draft(
 	const { contact } = row;
 	if (!contact?.email)
 		return { problem: "They have no email address. Add one on the client's page." };
+	const unreachable = describeFailed(contact.email_failed, contact.name);
+	if (unreachable) return { problem: unreachable };
 	const { name, email: to } = contact;
 	const website = isWebsite(row.project.package);
-	const footer = { website, unsubscribe: unsubscribeLink(contact.id, origin, secret) };
+	const footer = {
+		website,
+		unsubscribe: unsubscribeLink(contact.id, origin, secret),
+		contact: contact.id
+	};
 	if (row.status === "done")
 		return { to, email: { ...filesReminder({ name, items: items.map((i) => i.key) }), ...footer } };
 	const token = createToken(row.id, secret);

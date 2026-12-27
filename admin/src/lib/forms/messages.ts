@@ -21,7 +21,12 @@ export const topic = (website: boolean) => (website ? "about your website" : "fo
 export type ClientEmail = { subject: string; body: string; button: string; url: string };
 
 // With what the footer needs: whether the project is a website, and their own unsubscribe page
-export type OutgoingEmail = ClientEmail & { website: boolean; unsubscribe: string };
+// `contact` is who it's for, so a bounce can be traced back to them
+export type OutgoingEmail = ClientEmail & {
+	website: boolean;
+	unsubscribe: string;
+	contact?: string;
+};
 
 // Ends every email
 export const SIGN_OFF = "Jacob\nPixel Mountain Creative";
@@ -58,6 +63,10 @@ export const secondReminder = ({ name, count, url, started }: Reminder): ClientE
 	url
 });
 
+// Once Jacob has what he needed from a login they sent
+export const changePassword = (name: string) =>
+	`Hi ${first(name)}, I'm all set with the login you sent, and I've deleted my copy. Please change that password when you have a minute. Thanks!`;
+
 // Files they said they'd email. Takes the items' keys, because their names are Jacob's own
 export function filesReminder({ name, items }: { name: string; items: string[] }): ClientEmail {
 	const kinds = new Set(items.map((key) => (["logo", "photos"].includes(key) ? key : "files")));
@@ -73,5 +82,7 @@ export function filesReminder({ name, items }: { name: string; items: string[] }
 }
 
 // Opens Jacob's own Messages app with the text filled in
-export const textLink = (phone: string, message: { body: string; url: string }) =>
-	`sms:${dialable(phone)}?&body=${encodeURIComponent(`${message.body} ${message.url}`)}`;
+export const textLink = (phone: string, message: { body: string; url?: string }) =>
+	`sms:${dialable(phone)}?&body=${encodeURIComponent(
+		[message.body, message.url].filter(Boolean).join(" ")
+	)}`;

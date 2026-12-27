@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	changePassword,
 	filesReminder,
 	invite,
 	reminder,
@@ -164,6 +165,10 @@ describe("client forms stay easy", () => {
 				expect(countWords(message.body)).toBeLessThan(MAX_MESSAGE_WORDS);
 				expect(message.body).toMatch(/^Hi Sam,/);
 			}
+	});
+
+	it("keeps the text about changing a password short too", () => {
+		expect(countWords(changePassword("Sam Smith"))).toBeLessThan(MAX_MESSAGE_WORDS);
 	});
 
 	it("asks for promised files without using Jacob's names for them", () => {

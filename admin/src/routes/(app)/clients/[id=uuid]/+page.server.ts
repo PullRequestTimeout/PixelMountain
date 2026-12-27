@@ -13,6 +13,7 @@ import {
 	required,
 	unsaved
 } from "#lib/server/records.ts";
+import type { EmailFailed } from "#lib/email-problems.ts";
 import type { Unsubscribed } from "#lib/unsubscribe.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -23,6 +24,7 @@ type Contact = {
 	phone: string | null;
 	is_main: boolean;
 	unsubscribed: Unsubscribed;
+	email_failed: EmailFailed;
 };
 type Row = {
 	id: string;
@@ -45,7 +47,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		await locals.supabase
 			.from("clients")
 			.select(
-				`id, name, notes, last_heard_at, reminders_paused_until, contacts(id, name, email, phone, is_main, unsubscribed),
+				`id, name, notes, last_heard_at, reminders_paused_until, contacts(id, name, email, phone, is_main, unsubscribed, email_failed),
 				projects(id, name, stage, launch_on, items:project_items(status, waiting_on))`
 			)
 			.eq("id", params.id)
@@ -147,7 +149,8 @@ export const actions: Actions = {
 			unsaved(
 				await supabase
 					.from("contacts")
-					.update(person)
+					// Saving says the address is right, so emails can be tried again
+					.update({ ...person, email_failed: null })
 					.eq("id", contact)
 					.eq("client_id", params.id)
 					.select("id")

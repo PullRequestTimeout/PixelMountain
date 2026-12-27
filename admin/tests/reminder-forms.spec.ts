@@ -196,6 +196,13 @@ describe("the hourly check", () => {
 		expect(sent).toEqual([]);
 	});
 
+	it("doesn't send to an address that bounced", async () => {
+		await approve(THURSDAY);
+		await db.query("update contacts set email_failed = 'bounced'");
+		expect(await check(THURSDAY)).toEqual({ sent: 0, asked: 0, failed: 1 });
+		expect(sent).toEqual([]);
+	});
+
 	it("still sends reminders to someone who only turned off new questions", async () => {
 		await approve(THURSDAY);
 		await db.query("update contacts set unsubscribed = '{questions}'");

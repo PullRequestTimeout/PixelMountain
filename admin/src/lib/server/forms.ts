@@ -5,6 +5,7 @@ import { fail } from "@sveltejs/kit";
 import { FORM_LINK_SECRET } from "$app/env/private";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
 import { canAskFor, followUpQuestion, type AnswerKind } from "#lib/forms/follow-up.ts";
+import { describeFailed, type EmailFailed } from "#lib/email-problems.ts";
 import { questionsToAsk, type RequestStatus } from "#lib/forms/progress.ts";
 import { invite, reminder, type OutgoingEmail } from "#lib/forms/messages.ts";
 import { questionsLeft, templateProblems, type Question } from "#lib/forms/types.ts";
@@ -15,7 +16,7 @@ import { record, refused, unsaved } from "./records.ts";
 import { createToken, hashToken, isLinkOpen, newExpiry, unsubscribeLink } from "./tokens.ts";
 
 export const FORM_COLUMNS = `id, status, token_hash, expires_at, completed_at, created_at, questions,
-	emailed_at, reminders, contact:contacts(id, name, phone, email, unsubscribed), answers:form_answers(question_id, value, skipped)`;
+	emailed_at, reminders, contact:contacts(id, name, phone, email, unsubscribed, email_failed), answers:form_answers(question_id, value, skipped)`;
 
 export type FormRow = {
 	id: string;
@@ -33,6 +34,7 @@ export type FormRow = {
 		phone: string | null;
 		email: string | null;
 		unsubscribed: Unsubscribed;
+		email_failed: EmailFailed;
 	} | null;
 	answers: AnswerRow[];
 };
@@ -97,7 +99,7 @@ export async function createForm(supabase: SupabaseClient, project_id: string, c
 
 export type Picks = { item: string; ask: string; answer: AnswerKind }[];
 
-// A short form for things Jacob added to the list
+// A short form for anything on the list the first form doesn't cover
 export async function createFollowUp(
 	supabase: SupabaseClient,
 	project_id: string,
@@ -238,7 +240,8 @@ export function formEmail(
 	return {
 		...(started ? reminder(message) : invite(message)),
 		website,
-		unsubscribe: unsubscribeLink(form.contact.id, origin, FORM_LINK_SECRET)
+		unsubscribe: unsubscribeLink(form.contact.id, origin, FORM_LINK_SECRET),
+		contact: form.contact.id
 	};
 }
 
@@ -272,6 +275,8 @@ export async function emailForm(
 		return fail(400, {
 			problem: "They've unsubscribed from new questions. Text it or copy the link instead."
 		});
+	const unreachable = describeFailed(form.contact.email_failed, form.contact.name);
+	if (unreachable) return fail(400, { problem: unreachable });
 	const failed = await sendEmail(form.contact.email, email, `form/${id}/${Date.parse(sent_at)}`);
 	if (failed) return fail(502, { problem: failed });
 	const now = new Date().toISOString();

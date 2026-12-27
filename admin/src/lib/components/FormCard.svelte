@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from "svelte-sonner";
+	import { describeFailed } from "#lib/email-problems.ts";
 	import { textLink, type OutgoingEmail } from "#lib/forms/messages.ts";
 	import { describeAnswer, isByEmail } from "#lib/forms/progress.ts";
 	import { plainValues, visibleQuestions } from "#lib/forms/types.ts";
@@ -34,6 +35,7 @@
 		return answered ? `${answered} of ${asked.length} answered` : "Not started";
 	});
 	const off = $derived(form.contact?.unsubscribed ?? []);
+	const failed = $derived(describeFailed(form.contact?.email_failed ?? null, name));
 	const text = $derived(
 		form.email && form.contact?.phone ? textLink(form.contact.phone, form.email) : null
 	);
@@ -80,6 +82,10 @@
 			{#if form.link}
 				<button type="button" class="btn" onclick={copy}>Copy link</button>
 				{#if text}<a class="btn btn--line" href={text}>Text it</a>{/if}
+				<!-- The same questions, for him to tap in while they talk -->
+				<a class="btn btn--line" href={form.link} target="_blank" rel="noopener">
+					Answer on a call
+				</a>
 				{#if !emailing && !isOff(off, "questions")}
 					<button type="button" class="btn btn--line" onclick={() => (emailing = true)}>
 						{form.emailed_at ? "Email it again" : "Email it"}
@@ -117,6 +123,8 @@
 						{name} has no email address.
 						<a class="inline" href="/clients/{clientId}">Add one</a>
 					</p>
+				{:else if failed}
+					<p>{failed}</p>
 				{:else}
 					<EmailPreview to={form.contact.email} subject={form.email.subject} html={form.preview} />
 					{#if emailProblem}

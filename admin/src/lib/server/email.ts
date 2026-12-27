@@ -33,7 +33,8 @@ export async function sendEmail(
 				subject: email.subject,
 				html: emailHtml(email),
 				text: emailText(email),
-				headers: unsubscribeHeaders(email)
+				headers: unsubscribeHeaders(email),
+				...(email.contact && { tags: [{ name: "contact", value: email.contact }] })
 			}),
 			signal: AbortSignal.timeout(10_000)
 		});

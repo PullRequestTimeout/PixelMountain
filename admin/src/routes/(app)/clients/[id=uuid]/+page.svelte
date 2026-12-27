@@ -14,6 +14,7 @@
 		STAGES,
 		type Item
 	} from "#lib/projects.ts";
+	import { describeFailed } from "#lib/email-problems.ts";
 	import { describeKinds } from "#lib/unsubscribe.ts";
 	import type { PageProps } from "./$types";
 
@@ -168,6 +169,9 @@
 							{#if contact.email}<a class="reach" href="mailto:{contact.email}">
 									{contact.email}
 								</a>{/if}
+							{#if contact.email_failed}
+								<p>{describeFailed(contact.email_failed, contact.name)}</p>
+							{/if}
 							{#if contact.unsubscribed.length}
 								<p class="mute">
 									Unsubscribed from {describeKinds(contact.unsubscribed, "conjunction")}
