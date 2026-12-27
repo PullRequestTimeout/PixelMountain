@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ANSWERS, MAX_PICKS, startingAsk, type AnswerKind } from "#lib/forms/follow-up.ts";
-	import { MAX_ASK_WORDS, MAX_FOLLOW_UP } from "#lib/forms/types.ts";
+	import { MAX_FIELDS } from "#lib/forms/stages.ts";
+	import { MAX_ASK_WORDS } from "#lib/forms/types.ts";
 	import type { Item } from "#lib/projects.ts";
 	import ActionForm from "./ActionForm.svelte";
 
@@ -23,13 +24,11 @@
 	);
 	// An item can leave the list while it's ticked
 	const chosen = $derived(items.filter((i) => picked.includes(i.id)));
-	const full = $derived(chosen.length >= MAX_FOLLOW_UP);
 </script>
 
 <div class="panel">
 	<div class="panel-head">
 		<h3 class="panel-title">Ask for something on the list</h3>
-		<span class="mute">Up to {MAX_FOLLOW_UP} at a time</span>
 	</div>
 	<ActionForm
 		action="?/createFollowUp"
@@ -41,13 +40,7 @@
 			{#each items as item (item.id)}
 				<li>
 					<label class="pick">
-						<input
-							type="checkbox"
-							name="item"
-							value={item.id}
-							bind:group={picked}
-							disabled={full && !picked.includes(item.id)}
-						/>
+						<input type="checkbox" name="item" value={item.id} bind:group={picked} />
 						<span>{item.label}</span>
 					</label>
 					{#if picked.includes(item.id)}
@@ -110,8 +103,8 @@
 		</ul>
 		{#if chosen.length}
 			<p class="mute">
-				Keep each question to {MAX_ASK_WORDS} words. They can skip any of them. "{ANSWERS.approve}"
-				counts as two.
+				Keep each question to {MAX_ASK_WORDS} words. They can skip any of them, and more than
+				{MAX_FIELDS} are split into numbered steps.
 			</p>
 			<div class="who field">
 				<label for="follow-up-contact">Who it's for</label>
@@ -143,11 +136,6 @@
 		width: 20px;
 		height: 20px;
 		accent-color: var(--brand);
-	}
-
-	.pick:has(:disabled) {
-		color: var(--mute);
-		cursor: default;
 	}
 
 	.question {

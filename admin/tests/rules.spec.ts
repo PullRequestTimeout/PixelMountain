@@ -136,11 +136,15 @@ describe("client forms stay easy", () => {
 		}
 	});
 
-	it("refuses a long follow-up", () => {
-		const { questions } = websiteIntake("trades");
-		expect(templateProblems({ key: "x", title: "x", questions })).toContain(
-			"Keep it to 3 questions."
-		);
+	it("limits the first form, but not a follow-up", () => {
+		const questions = Array.from({ length: 9 }, (_, i): Question => ({
+			id: `q${i}`,
+			type: "tell",
+			ask: "What's new?"
+		}));
+		const form = { key: "x", title: "x", questions };
+		expect(templateProblems({ ...form, first: true })).toEqual(["Keep it to 8 questions."]);
+		expect(templateProblems(form)).toEqual([]);
 	});
 
 	it("only asks what the earlier answers call for", () => {
@@ -187,6 +191,20 @@ describe("client forms stay easy", () => {
 	});
 
 	it("knows when something was left empty", () => {
+	it("numbers the steps of a long follow-up, and keeps what an answer leads to beside it", () => {
+		const tell = (id: string): Question => ({ id, type: "tell", ask: `${id}?` });
+		const change: Question = { ...tell("c-change"), when: { question: "c", is: ["Not quite"] } };
+		const stages = stagesFor([tell("a"), tell("b"), tell("c"), change, tell("d")]);
+		expect(stages.map((s) => s.parts.map((q) => q.id))).toEqual([
+			["a", "b"],
+			["c", "c-change", "d"]
+		]);
+		expect(stages.map((s) => [s.label, s.title])).toEqual([
+			["", "Step 1 of 2"],
+			["", "Step 2 of 2"]
+		]);
+	});
+
 		const empty: AnswerValue[] = [
 			null,
 			" ",

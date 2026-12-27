@@ -35,7 +35,6 @@ export type FormTemplate = { key: string; title: string; first?: boolean; questi
 export const BY_EMAIL = "by-email";
 
 export const MAX_FIRST = 8;
-export const MAX_FOLLOW_UP = 3;
 export const MAX_ASK_WORDS = 14;
 export const MAX_MESSAGE_WORDS = 50;
 
@@ -44,9 +43,9 @@ export const countWords = (text: string) => text.trim().split(/\s+/).filter(Bool
 // Keeps forms easy. Run by the tests on built-in templates, and before a custom one can be saved
 export function templateProblems(template: FormTemplate): string[] {
 	const problems: string[] = [];
-	const limit = template.first ? MAX_FIRST : MAX_FOLLOW_UP;
 	if (!template.questions.length) problems.push("Add a question.");
-	if (template.questions.length > limit) problems.push(`Keep it to ${limit} questions.`);
+	if (template.first && template.questions.length > MAX_FIRST)
+		problems.push(`Keep it to ${MAX_FIRST} questions.`);
 	const seen = new Set<string>();
 	for (const q of template.questions) {
 		if (seen.has(q.id)) problems.push(`"${q.id}" is used twice.`);

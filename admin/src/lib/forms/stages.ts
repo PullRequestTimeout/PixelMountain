@@ -4,7 +4,7 @@ import type { AnswerValue, Question } from "./types.ts";
 
 export const MAX_FIELDS = 3;
 
-// A part is a question, or some of the fields of one that has several
+// A part is a question, or some of the fields of one that has several. `label` can be empty
 export type FormStage = { label: string; title: string; parts: Question[] };
 
 type Plan = { label: string; title: string; asks: string[]; fields?: string[] };
@@ -44,25 +44,37 @@ export function stagesFor(questions: Question[]): FormStage[] {
 		})
 	})).filter((stage) => stage.parts.length);
 
-	const stages: FormStage[] = [...planned];
 	const known = new Set(INTAKE.flatMap((stage) => stage.asks));
+	const others: Question[][] = [];
 	let room = 0;
-	for (const q of questions.filter((one) => !known.has(one.id))) {
-		const size = fieldsIn(q);
+	for (const q of questions.filter((one) => !known.has(one.id) && !one.when)) {
+		// What an answer leads to stays on the same screen
+		const group = [q, ...questions.filter((one) => one.when?.question === q.id)];
+		const size = group.reduce((sum, one) => sum + fieldsIn(one), 0);
 		if (size > room) {
-			const login = q.type === "login";
-			stages.push({
-				label: login ? "Login" : "Questions",
-				title: login ? "Your login" : "A few questions",
-				parts: []
-			});
+			others.push([]);
 			room = MAX_FIELDS;
 		}
-		stages.at(-1)!.parts.push(q);
+		others.at(-1)!.push(...group);
 		room -= size;
 	}
-	return stages;
+	// These could be about anything, so their steps only have numbers
+	return [
+		...planned,
+		...others.map((parts, i) => ({
+			label: "",
+			title:
+				others.length > 1 && !planned.length
+					? `Step ${i + 1} of ${others.length}`
+					: "A few questions",
+			parts
+		}))
+	];
 }
+
+// Whether any of these belong to the first form
+export const isIntake = (questions: Question[]) =>
+	questions.some((q) => INTAKE.some((stage) => stage.asks.includes(q.id)));
 
 // A screen that only asks one thing uses the question as its heading
 export function headingFor({ title, parts }: FormStage): { title: string; lone?: string } {

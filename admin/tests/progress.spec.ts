@@ -59,7 +59,7 @@ describe("a form for things Jacob added", () => {
 				)
 			});
 		expect(of(3, "Can you send the new menu?")).toEqual([]);
-		expect(of(4, "Can you send the new menu?")).toEqual(["Keep it to 3 questions."]);
+		expect(of(12, "Can you send the new menu?")).toEqual([]);
 		expect(of(1, "word ".repeat(15).trim())[0]).toContain("14 words");
 	});
 

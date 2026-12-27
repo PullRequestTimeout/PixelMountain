@@ -75,7 +75,7 @@ test("a launched site's updates can be asked for, and show on Today until they'r
 	await ask("Menu", "What's new on the menu?", "A few words");
 	await ask("New photos", "Can you send the new photos?", "A link to files");
 	await ask("Old review", "word ".repeat(15), "Yes or no");
-	await expect(forms.getByRole("checkbox", { name: "Hours" })).toBeDisabled();
+	await expect(forms.getByRole("checkbox", { name: "Hours" })).toBeEnabled();
 	await check(page);
 	await button(page, "Make this form link").click();
 	await expect(forms.getByRole("alert")).toContainText("to 14 words");
@@ -195,4 +195,43 @@ test("a draft can be approved or sent back, with a link to look at and choices t
 	await reload(page);
 	for (const words of ["Not quite", "We don't sell pies", "Dark"])
 		await expect(forms).toContainText(words);
+});
+
+test("more than 3 questions go in numbered steps", async ({ page, browser }) => {
+	const items = ["Menu", "Hours", "Team", "Story"];
+	await launched(page, items);
+	const forms = section(page, "Client forms");
+	for (const item of items) {
+		await forms.getByRole("checkbox", { name: item }).check();
+		const row = forms.getByRole("listitem").filter({ hasText: item });
+		await row.getByLabel("Your question").fill(`What's new with your ${item.toLowerCase()}?`);
+	}
+	await button(page, "Make this form link").click();
+	const href = await page.getByRole("link", { name: "Text it" }).getAttribute("href");
+	const client = await (
+		await browser.newContext({ viewport: { width: 360, height: 740 } })
+	).newPage();
+	await client.emulateMedia({ reducedMotion: "reduce" });
+	await client.goto(decodeURIComponent(href!).match(/http\S+$/)![0], { waitUntil: "networkidle" });
+	await button(client, "Start").click();
+	await heading(client, "Step 1 of 2");
+	await expect(client.getByRole("list", { name: "Steps" }).getByRole("listitem")).toHaveText([
+		/^Step\s*1\s*$/,
+		/^Step\s*2\s*$/
+	]);
+	await expect(client.getByRole("textbox")).toHaveCount(3);
+	await check(client);
+	if (process.env.SHOTS) await client.screenshot({ path: `${process.env.SHOTS}/step1.png` });
+	await client.getByRole("textbox").first().fill("Rye bread");
+	await button(client, "Next").click();
+	// One question by itself is its own heading
+	await expect(client.getByRole("heading", { level: 1 })).toContainText("What's new with your");
+	await expect(client.getByRole("textbox")).toHaveCount(1);
+	await check(client);
+	if (process.env.SHOTS) await client.screenshot({ path: `${process.env.SHOTS}/step2.png` });
+	await client.getByRole("textbox").fill("We moved");
+	await button(client, "Finish").click();
+	await heading(client, "Thank you, that's everything");
+	await reload(page);
+	for (const words of ["Rye bread", "We moved"]) await expect(forms).toContainText(words);
 });
