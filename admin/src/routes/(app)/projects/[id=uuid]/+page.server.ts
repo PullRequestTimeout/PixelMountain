@@ -2,7 +2,16 @@ import { randomUUID } from "node:crypto";
 import { fail } from "@sveltejs/kit";
 import { z } from "zod";
 import { dev } from "$app/env";
-import { ADDED, ANSWERS, canAskFor } from "#lib/forms/follow-up.ts";
+import {
+	ADDED,
+	ANSWERS,
+	canAskFor,
+	MAX_PICKS,
+	SUGGESTIONS,
+	suggestedKey,
+	suggestionIn
+} from "#lib/forms/follow-up.ts";
+import { isWebLink } from "#lib/forms/answers.ts";
 import { questionsToAsk } from "#lib/forms/progress.ts";
 import { formatPhone } from "#lib/phone.ts";
 import {
@@ -35,6 +44,7 @@ import {
 	viewForm,
 	type FormRow
 } from "#lib/server/forms.ts";
+import { collecting, loadRecipient } from "#lib/server/vault-store.ts";
 import { emailPreview } from "#lib/server/email-html.ts";
 import { emailProblem } from "#lib/server/email.ts";
 import {
@@ -107,8 +117,23 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 			isWebsite(project.package) && isOpen(project)
 				? questionsToAsk(project.items, project.known).length
 				: 0,
-		// Things Jacob added, which he writes the questions for
-		added: isOpen(project) ? project.items.filter(canAskFor) : [],
+		// The rest, which he writes the questions for
+		added: isOpen(project) ? project.items.filter((i) => canAskFor(i, project.stage)) : [],
+		// Common ones that aren't on the list yet
+		suggestions: isWebsite(project.package)
+			? Object.entries(SUGGESTIONS)
+					.filter(([name]) => !project.items.some((i) => suggestionIn(i.key) === name))
+					.map(([name, { label }]) => ({ name, label }))
+			: [],
+		canAskLogins: collecting && !!(await loadRecipient(supabase)),
+		// Names only. They're opened in the vault
+		logins: must(
+			await supabase
+				.from("credentials")
+				.select("id, label")
+				.eq("project_id", params.id)
+				.order("created_at")
+		),
 		website: isWebsite(project.package),
 		// Links made here point at this computer
 		local: dev
@@ -151,10 +176,29 @@ const Picks = z
 		z.object({
 			item: z.uuid(),
 			ask: required("Write each question."),
-			answer: z.enum(keysOf(ANSWERS))
+			answer: z.enum(keysOf(ANSWERS)),
+			look: optional(2000)
+				.refine((url) => !url || isWebLink(url), "The link to show doesn't look right.")
+				.transform((url) => url || undefined),
+			// One on each line
+			choices: optional(1000)
+				.transform((text) => [
+					...new Set(
+						text
+							.split("\n")
+							.map((line) => line.trim())
+							.filter(Boolean)
+					)
+				])
+				.refine((list) => list.length <= MAX_PICKS, `Give them ${MAX_PICKS} choices at most.`)
 		})
 	)
-	.min(1, "Tick something to ask for.");
+	.min(1, "Tick something to ask for.")
+	.refine(
+		(picks) => picks.every((p) => p.answer !== "pick" || p.choices.length > 1),
+		"Give them at least 2 choices."
+	);
+const Suggested = z.array(z.enum(keysOf(SUGGESTIONS))).min(1, "Tick something to add.");
 const FormId = z.object({ form: z.uuid() });
 const ItemId = z.object({ item: z.uuid() });
 const ItemChange = ItemId.extend({
@@ -224,7 +268,9 @@ export const actions: Actions = {
 			form.getAll("item").map((item) => ({
 				item,
 				ask: form.get(`ask-${item}`),
-				answer: form.get(`answer-${item}`)
+				answer: form.get(`answer-${item}`),
+				look: form.get(`look-${item}`) ?? "",
+				choices: form.get(`choices-${item}`) ?? ""
 			}))
 		);
 		if (!picks.success) return fail(400, { problem: picks.error.issues[0].message });
@@ -273,6 +319,20 @@ export const actions: Actions = {
 		);
 		if (problem) return problem;
 		await recordItem(supabase, params.id, "item_added", { label: fields.label });
+	},
+
+	addSuggested: async ({ request, params, locals: { supabase } }) => {
+		const picked = Suggested.safeParse((await request.formData()).getAll("suggestion"));
+		if (!picked.success) return fail(400, { problem: "Tick something to add." });
+		const items = [...new Set(picked.data)].map((name) => {
+			const { label, priority } = SUGGESTIONS[name];
+			return { project_id: params.id, key: suggestedKey(name, randomUUID()), label, priority };
+		});
+		const problem = refused(await supabase.from("project_items").insert(items));
+		if (problem) return problem;
+		await recordItem(supabase, params.id, "item_added", {
+			label: items.map((i) => i.label).join(", ")
+		});
 	},
 
 	item: async ({ request, params, locals: { supabase } }) => {

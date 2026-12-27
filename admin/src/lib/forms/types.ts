@@ -1,3 +1,5 @@
+import type { Credential } from "#lib/vault.ts";
+
 export type Choice = { value: string; label: string };
 
 type Base = {
@@ -7,6 +9,8 @@ type Base = {
 	example?: string;
 	// Replaces "Not sure, Jacob can sort it out" where another way out reads better
 	skip?: string;
+	// Something of Jacob's to open first, such as a draft or a preview
+	look?: string;
 	// Only asked when an earlier answer matches
 	when?: { question: string; is: string[] };
 };
@@ -21,6 +25,8 @@ export type Question = Base &
 		// `byEmail` words the way out for someone who can't make a link
 		| { type: "link"; label: string; choices?: Choice[]; byEmail?: string }
 		| { type: "date" }
+		// Encrypted in their browser and kept in the vault. The answer only says that it was sent
+		| { type: "login" }
 	);
 
 export type FormTemplate = { key: string; title: string; first?: boolean; questions: Question[] };
@@ -67,6 +73,7 @@ export type AnswerValue =
 	| string // choice, tell, date
 	| string[] // choices
 	| { url: string; instead: string | null } // link
+	| { sent: true } // login
 	| null;
 export type Answer = { value: AnswerValue; skipped: boolean; passedTo?: string };
 export type Answers = Record<string, Answer>;
@@ -78,6 +85,8 @@ export type FormHost = {
 	save: (questionId: string, answer: Answer) => Promise<void>;
 	passOn: (questionId: string, person: PassOn) => Promise<void>;
 	finish: () => Promise<void>;
+	// Encrypts it before it leaves the browser. Missing while logins aren't being collected
+	sendLogin?: (questionId: string, login: Credential) => Promise<void>;
 };
 
 export const questionsLeft = (questions: Question[], answers: Answers) =>

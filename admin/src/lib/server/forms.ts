@@ -4,7 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fail } from "@sveltejs/kit";
 import { FORM_LINK_SECRET } from "$app/env/private";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
-import { canAskFor, followUpQuestion, type AnswerKind } from "#lib/forms/follow-up.ts";
+import {
+	canAskFor,
+	followUpQuestions,
+	type AnswerKind,
+	type Extras
+} from "#lib/forms/follow-up.ts";
 import { describeFailed, type EmailFailed } from "#lib/email-problems.ts";
 import { questionsToAsk, type RequestStatus } from "#lib/forms/progress.ts";
 import { invite, reminder, type OutgoingEmail } from "#lib/forms/messages.ts";
@@ -13,6 +18,7 @@ import { isOpen, isWebsite, type Item, type Known, type Stage } from "#lib/proje
 import { isOff, type Unsubscribed } from "#lib/unsubscribe.ts";
 import { sendEmail } from "./email.ts";
 import { record, refused, unsaved } from "./records.ts";
+import { collecting, loadRecipient } from "./vault-store.ts";
 import { createToken, hashToken, isLinkOpen, newExpiry, unsubscribeLink } from "./tokens.ts";
 
 export const FORM_COLUMNS = `id, status, token_hash, expires_at, completed_at, created_at, questions,
@@ -97,7 +103,7 @@ export async function createForm(supabase: SupabaseClient, project_id: string, c
 	return save(supabase, project_id, project.client_id, contact, "Getting started", questions);
 }
 
-export type Picks = { item: string; ask: string; answer: AnswerKind }[];
+export type Picks = ({ item: string; ask: string; answer: AnswerKind } & Extras)[];
 
 // A short form for anything on the list the first form doesn't cover
 export async function createFollowUp(
@@ -108,12 +114,14 @@ export async function createFollowUp(
 ) {
 	const { project, contact, problem } = await prepare(supabase, project_id, contact_id);
 	if (problem) return problem;
+	if (picks.some((p) => p.answer === "login") && !(collecting && (await loadRecipient(supabase))))
+		return fail(400, { problem: "Logins can't be asked for until the vault is set up." });
 	const questions: Question[] = [];
-	for (const { item, ask, answer } of picks) {
+	for (const { item, ask, answer, ...extras } of picks) {
 		const found = project.items.find((i) => i.id === item);
-		if (!found || !canAskFor(found))
+		if (!found || !canAskFor(found, project.stage))
 			return fail(400, { problem: "One of these can't be asked for any more. Refresh the page." });
-		questions.push(followUpQuestion(found.key, ask, answer));
+		questions.push(...followUpQuestions(found.key, ask, answer, extras));
 	}
 	const title = "Follow-up";
 	const [wrong] = templateProblems({ key: "follow-up", title, questions });

@@ -1,11 +1,15 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	createVaultKey,
 	generatePassphrase,
+	isRecoveryKey,
 	openCredential,
 	sealCredential,
 	unlockVault
 } from "../src/lib/vault";
+
+vi.mock("$app/env/private", () => ({ COLLECT_LOGINS: "on" }));
+const { isRecipient, isSealed } = await import("../src/lib/server/vault-store");
 
 const login = { username: "sam@example.com", password: "made-up-Pa55word" };
 let passphrase: string;
@@ -31,6 +35,18 @@ describe("credentials vault", () => {
 	it("opens with the recovery copy if the passphrase is lost", async () => {
 		const sealed = await sealCredential(key.recipient, login);
 		expect(await openCredential(key.identity, sealed)).toEqual(login);
+	});
+
+	it("makes keys the server accepts", async () => {
+		expect(isRecoveryKey(key.identity)).toBe(true);
+		expect(isRecoveryKey(passphrase)).toBe(false);
+		expect(isRecipient(key.recipient)).toBe(true);
+		expect(isRecipient(key.identity)).toBe(false);
+		expect(isSealed(key.wrappedIdentity)).toBe(true);
+		// The longest a client can send
+		const long = { username: "é".repeat(200), password: "é".repeat(200), note: "é".repeat(300) };
+		expect(isSealed(await sealCredential(key.recipient, long))).toBe(true);
+		expect(isSealed(`hunter2 ${key.wrappedIdentity}`)).toBe(false);
 	});
 
 	it("refuses the wrong passphrase", async () => {

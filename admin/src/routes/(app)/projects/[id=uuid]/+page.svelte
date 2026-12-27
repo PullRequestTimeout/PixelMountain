@@ -125,6 +125,18 @@
 	{/key}
 	<details>
 		<summary class="lnk add">Add something</summary>
+		{#if data.suggestions.length}
+			<div class="suggested">
+				<ActionForm action="?/addSuggested" button="Add these" done="Added" line reset>
+					<fieldset>
+						<legend>Things websites often need</legend>
+						{#each data.suggestions as { name, label } (name)}
+							<label><input type="checkbox" name="suggestion" value={name} />{label}</label>
+						{/each}
+					</fieldset>
+				</ActionForm>
+			</div>
+		{/if}
 		<ActionForm action="?/addItem" button="Add" done="Added" reset>
 			<div class="row">
 				<div class="field wide">
@@ -186,7 +198,11 @@
 				</ActionForm>
 			{/if}
 			{#if data.added.length}
-				<FollowUpForm items={data.added} contacts={project.client.contacts} />
+				<FollowUpForm
+					items={data.added}
+					contacts={project.client.contacts}
+					logins={data.canAskLogins}
+				/>
 			{/if}
 		{/if}
 		{#each data.forms as form (form.id)}<FormCard
@@ -194,6 +210,16 @@
 				clientId={project.client.id}
 				emailProblem={data.emailProblem}
 			/>{/each}
+	</section>
+{/if}
+
+{#if data.logins.length}
+	<section aria-labelledby="logins">
+		<div>
+			<h2 id="logins" class="title">Logins</h2>
+			<p class="mute">{data.logins.map((l) => l.label).join(", ")}</p>
+		</div>
+		<a class="btn btn--line download" href="/vault">Open the vault</a>
 	</section>
 {/if}
 
@@ -341,6 +367,36 @@
 		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 		align-items: baseline;
 		gap: 16px;
+	}
+
+	.suggested {
+		margin-bottom: 40px;
+	}
+
+	fieldset {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+		gap: 0 32px;
+	}
+
+	legend {
+		margin-bottom: 8px;
+		font-weight: 500;
+	}
+
+	fieldset label {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 44px;
+		cursor: pointer;
+	}
+
+	fieldset input {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		accent-color: var(--brand);
 	}
 
 	.more,

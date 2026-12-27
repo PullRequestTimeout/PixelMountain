@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import Logo from "#lib/components/Logo.svelte";
 	import NotificationBell from "#lib/components/NotificationBell.svelte";
@@ -8,6 +9,9 @@
 	import type { LayoutProps } from "./$types";
 
 	let { data, children }: LayoutProps & { children?: Snippet } = $props();
+
+	let account: HTMLElement;
+	afterNavigate(() => account.hidePopover());
 
 	const links = [
 		{ href: "/", label: "Today", here: (path: string) => path === "/" },
@@ -49,8 +53,12 @@
 			<ThemeToggle />
 		</div>
 	</header>
-	<div id="account" popover>
+	<div id="account" popover bind:this={account}>
 		<p class="mute">Signed in as {data.email}</p>
+		<ul>
+			<li><a class="lnk" href="/vault">Vault</a></li>
+			<li><a class="lnk" href="/account">Sign-ins and password</a></li>
+		</ul>
 		<form method="POST" action="/sign-out">
 			<button class="btn">Sign out</button>
 			<button class="btn btn--line" name="everywhere" value="yes">Sign out everywhere</button>
@@ -115,6 +123,10 @@
 		border: 1px solid var(--line-strong);
 		border-radius: 4px;
 		overflow-wrap: anywhere;
+	}
+
+	#account ul {
+		margin-top: 8px;
 	}
 
 	#account form {

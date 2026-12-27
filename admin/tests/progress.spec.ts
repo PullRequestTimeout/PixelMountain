@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { canAskFor, followUpQuestion } from "../src/lib/forms/follow-up.ts";
-import { BY_EMAIL, templateProblems } from "../src/lib/forms/types.ts";
+import {
+	canAskFor,
+	followUpQuestion,
+	followUpQuestions,
+	startingAsk,
+	suggestedKey,
+	SUGGESTIONS,
+	suggestionIn
+} from "../src/lib/forms/follow-up.ts";
+import { answerSchema } from "../src/lib/forms/answers.ts";
+import { BY_EMAIL, templateProblems, visibleQuestions } from "../src/lib/forms/types.ts";
 import { describeAnswer, itemAfter, questionsToAsk } from "../src/lib/forms/progress.ts";
 import { websiteIntake } from "../src/lib/forms/website-intake.ts";
 import { startingItems, type Item } from "../src/lib/projects.ts";
@@ -57,6 +66,50 @@ describe("a form for things Jacob added", () => {
 	it("passes a no to Jacob as well as a yes", () => {
 		const q = followUpQuestion("added-1", "Can we use this review?", "yesno");
 		expect(itemAfter(q, { value: "No", skipped: false }, needed)?.status).toBe("received");
+	});
+});
+
+describe("follow-up questions", () => {
+	const ID = "00000000-0000-4000-8000-000000000001";
+
+	it("start with short wording for everything suggested", () => {
+		for (const name of Object.keys(SUGGESTIONS)) {
+			const key = suggestedKey(name, ID);
+			expect(suggestionIn(key)).toBe(name);
+			expect(canAskFor({ ...needed, key })).toBe(true);
+			const { ask, answer } = startingAsk(key);
+			const questions = followUpQuestions(key, ask, answer, { choices: ["A", "B"] });
+			expect(templateProblems({ key: "x", title: "x", questions }), name).toEqual([]);
+		}
+		expect(suggestionIn(`added-${ID}`)).toBeNull();
+		expect(startingAsk(`added-${ID}`).ask).toBe("");
+	});
+
+	it("only ask for approval once there's something to approve", () => {
+		const approval = { ...needed, key: "approval" };
+		expect(canAskFor(approval, "intake")).toBe(false);
+		expect(canAskFor(approval, "review")).toBe(true);
+		expect(canAskFor({ ...needed, key: "text" }, "intake")).toBe(true);
+	});
+
+	it("ask what to change only after a no", () => {
+		const questions = followUpQuestions("text", "Does this sound right?", "approve");
+		expect(visibleQuestions(questions, {})).toHaveLength(1);
+		expect(visibleQuestions(questions, { text: "Yes" })).toHaveLength(1);
+		expect(visibleQuestions(questions, { text: "Not quite" })).toHaveLength(2);
+	});
+
+	it("never accept a login that hasn't been encrypted, or repeat one", () => {
+		const q = followUpQuestion("added-1", "What's your login?", "login");
+		for (const value of ["hunter2", { username: "sam", password: "hunter2" }, { sent: true }])
+			expect(answerSchema(q).safeParse(value).success).toBe(false);
+		const sent = { value: { sent: true } as const, skipped: false };
+		expect(describeAnswer(q, sent)).toEqual(["Sent to the vault"]);
+		expect(itemAfter(q, sent, needed)).toEqual({ status: "received", waiting_on: "me" });
+		expect(itemAfter(q, { value: null, skipped: true }, needed)).toEqual({
+			status: "needed",
+			waiting_on: "me"
+		});
 	});
 });
 

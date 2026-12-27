@@ -32,6 +32,8 @@ export async function createVaultKey(passphrase: string): Promise<VaultKey & { i
 	};
 }
 
+export const isRecoveryKey = (text: string) => /^AGE-SECRET-KEY-(PQ-)?1/i.test(text);
+
 export async function unlockVault(wrappedIdentity: string, passphrase: string): Promise<string> {
 	const decrypter = new Decrypter();
 	decrypter.addPassphrase(passphrase.trim());

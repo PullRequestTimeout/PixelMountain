@@ -3,6 +3,7 @@
 	import { onMount, untrack } from "svelte";
 	import { EMAIL, isAnswered } from "#lib/forms/answers.ts";
 	import type { Answer, AnswerValue, FormHost, Question } from "#lib/forms/types.ts";
+	import LoginInput from "./LoginInput.svelte";
 	import QuestionInput from "./QuestionInput.svelte";
 
 	// One question. The form makes a new one of these each time, so nothing carries over between them
@@ -17,6 +18,8 @@
 	let { question, answer, known, host, onanswered }: Props = $props();
 
 	let draft = $state<AnswerValue>(untrack(starting));
+	// Kept apart from every other answer, and gone as soon as it's sent
+	let login = $state({ username: "", password: "", note: "" });
 	let busy = $state(false);
 	let problem = $state("");
 	let passing = $state(false);
@@ -57,6 +60,13 @@
 			const entry = { value: skipped ? null : ($state.snapshot(value) as AnswerValue), skipped };
 			await host.save(question.id, entry);
 			await onanswered(entry);
+		});
+
+	const sendLogin = () =>
+		attempt(async () => {
+			await host.sendLogin!(question.id, $state.snapshot(login));
+			login = { username: "", password: "", note: "" };
+			await onanswered({ value: { sent: true }, skipped: false });
 		});
 
 	function pass(event: SubmitEvent) {
@@ -115,18 +125,40 @@
 		</form>
 	{:else}
 		{#if question.example}<p class="mute">For example: {question.example}</p>{/if}
-		<QuestionInput
-			{question}
-			bind:value={draft}
-			onpick={(value) => {
-				draft = value;
-				save(value);
-			}}
-		/>
+		{#if question.look}
+			<a class="look" href={question.look} target="_blank" rel="noopener noreferrer">
+				Take a look first<span class="visually-hidden">{" "}(opens in a new tab)</span>
+			</a>
+		{/if}
+		{#if question.type === "login"}
+			{#if host.sendLogin}
+				<LoginInput bind:login sent={!!answer && !answer.skipped && !answer.passedTo} />
+			{/if}
+		{:else}
+			<QuestionInput
+				{question}
+				bind:value={draft}
+				onpick={(value) => {
+					draft = value;
+					save(value);
+				}}
+			/>
+		{/if}
 		<p class="problem" role="alert">{problem}</p>
 		<div class="actions">
 			<!-- Where one tap answers it, Next only appears once there's something to send -->
-			{#if ready || !["choice", "link"].includes(question.type) || typing}
+			{#if question.type === "login"}
+				{#if host.sendLogin}
+					<button
+						type="button"
+						class="btn next"
+						disabled={!login.username.trim() || !login.password || busy}
+						onclick={sendLogin}
+					>
+						{busy ? "Sending…" : "Send"}
+					</button>
+				{/if}
+			{:else if ready || !["choice", "link"].includes(question.type) || typing}
 				<button
 					type="button"
 					class="btn next"
@@ -184,6 +216,12 @@
 	.field label {
 		font-size: 15px;
 		color: var(--mute);
+	}
+
+	.look {
+		color: var(--link);
+		text-decoration: underline;
+		font-size: 18px;
 	}
 
 	.actions {

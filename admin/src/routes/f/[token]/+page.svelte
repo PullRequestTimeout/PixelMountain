@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import FormRunner from "#lib/components/form/FormRunner.svelte";
 	import type { FormHost } from "#lib/forms/types.ts";
 	import type { PageProps } from "./$types";
@@ -19,7 +20,14 @@
 	const host: FormHost = {
 		save: (question, { value, skipped }) => send({ do: "save", question, value, skipped }),
 		passOn: (question, person) => send({ do: "pass", question, person }),
-		finish: () => send({ do: "finish" })
+		finish: () => send({ do: "finish" }),
+		...(untrack(() => data.recipient) && {
+			sendLogin: async (question, login) => {
+				// Loaded only when it's needed, to keep every other form quick to open
+				const { sealCredential } = await import("#lib/vault.ts");
+				await send({ do: "login", question, sealed: await sealCredential(data.recipient!, login) });
+			}
+		})
 	};
 </script>
 
@@ -27,4 +35,12 @@
 	<title>{data.website ? "Your website" : "A few questions"} | Pixel Mountain</title>
 </svelte:head>
 
-<FormRunner {...data} {host} />
+<FormRunner
+	name={data.name}
+	questions={data.questions}
+	saved={data.saved}
+	known={data.known}
+	finished={data.finished}
+	website={data.website}
+	{host}
+/>

@@ -112,11 +112,13 @@ export function buildBrief(project: BriefProject, now: Date): string {
 		["SITE_DESCRIPTION", "To write"],
 		[
 			"DOMAIN",
-			site === "Yes"
-				? "To confirm. They have a website now"
-				: site === "No"
-					? "To choose. They have no website now"
-					: "To confirm"
+			known.domain
+				? known.domain.name
+				: site === "Yes"
+					? "To confirm. They have a website now"
+					: site === "No"
+						? "To choose. They have no website now"
+						: "To confirm"
 		],
 		["HEADING_FONT", "To choose"],
 		[
@@ -134,6 +136,9 @@ export function buildBrief(project: BriefProject, now: Date): string {
 		["Email", known.details?.email],
 		["Address", known.details?.address],
 		["Hours", known.details?.hours],
+		["Domain registered with", known.domain?.registrar],
+		["DNS at", known.domain?.dns],
+		["Email hosted by", known.domain?.email],
 		["Type of business", BUSINESSES[known.business as keyof typeof BUSINESSES]],
 		// Theirs is under "What they told us" once they've answered
 		["What they offer", real("services") ? "" : known.services?.join(", ")]
@@ -150,7 +155,9 @@ export function buildBrief(project: BriefProject, now: Date): string {
 		oneLine(project.items.find((i) => i.key === key)?.label ?? label);
 
 	const told = given
-		.filter(({ question }) => question.type !== "link" && question.id !== "details")
+		.filter(
+			({ question }) => !["link", "login"].includes(question.type) && question.id !== "details"
+		)
 		.map(
 			({ question, answer, by }) =>
 				`### ${oneLine(question.ask)}\n\n${quote(inWords(question, answer))}\n\nFrom ${oneLine(by)}.`

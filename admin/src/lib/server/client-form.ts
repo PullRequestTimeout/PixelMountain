@@ -18,6 +18,7 @@ import { announce } from "./notifications.ts";
 import { notify } from "./push.ts";
 import { pushKeys } from "./push-keys.ts";
 import { must, record } from "./records.ts";
+import { collecting, isSealed, KEEP_DAYS, loadRecipient } from "./vault-store.ts";
 import { hashToken, isLinkOpen, isTokenShaped } from "./tokens.ts";
 
 // Kept off event.locals, so no page can use it by accident
@@ -72,6 +73,41 @@ export async function findForm(token: string): Promise<Form> {
 
 const question = (form: Form, id: string) =>
 	form.questions.find((q) => q.id === id) ?? error(400, "Unknown question");
+
+// What their browser needs to encrypt a login, or null if this form doesn't ask for one
+export const recipientFor = async (form: Form) =>
+	collecting && form.status !== "done" && form.questions.some((q) => q.type === "login")
+		? loadRecipient(database)
+		: null;
+
+// Sending another replaces it. Clients never get back what they sent
+export async function saveLogin(form: Form, id: string, sealed: string) {
+	const q = question(form, id);
+	if (!collecting || q.type !== "login" || !isSealed(sealed))
+		error(400, "That login can't be saved");
+	const now = new Date();
+	check(
+		await database.from("credentials").upsert(
+			{
+				project_id: form.project_id,
+				request_id: form.id,
+				question_id: q.id,
+				label: q.ask,
+				ciphertext: sealed,
+				created_at: now.toISOString(),
+				expires_at: new Date(now.getTime() + KEEP_DAYS * 86_400_000).toISOString()
+			},
+			{ onConflict: "request_id,question_id" }
+		)
+	);
+	await store(form, q, { value: { sent: true }, skipped: false }, { sent: true });
+	await record(database, {
+		client_id: form.project.client_id,
+		project_id: form.project_id,
+		kind: "login_sent",
+		detail: { name: form.contact?.name ?? "" }
+	});
+}
 
 export async function saveAnswer(form: Form, id: string, given: unknown, skipped: boolean) {
 	const q = question(form, id);
@@ -176,7 +212,11 @@ export async function passOn(form: Form, id: string, given: PassOn) {
 				project_id: form.project_id,
 				contact_id,
 				title: "Passed on",
-				questions: [{ ...q, when: undefined }]
+				// With anything that only follows from its answer
+				questions: [
+					{ ...q, when: undefined },
+					...form.questions.filter((other) => other.when?.question === q.id)
+				]
 			})
 		);
 		await record(database, {

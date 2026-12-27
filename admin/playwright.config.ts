@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import * as webpush from "web-push";
 
-const ALONE = ["limit.e2e.ts", "notifications.e2e.ts"];
+const ALONE = ["limit.e2e.ts", "notifications.e2e.ts", "vault.e2e.ts"];
 const vapid = webpush.generateVAPIDKeys();
 
 // Runs against the dev server, because the preview pages don't exist in a production build. It has its
@@ -23,6 +23,8 @@ export default defineConfig({
 				RESEND_API_KEY: "test",
 				RESEND_API_URL: "http://localhost:5199",
 				JOB_SECRET: "test-job",
+				RESEND_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
+				COLLECT_LOGINS: "on",
 				// Made for these tests and used nowhere else
 				VAPID_PUBLIC_KEY: vapid.publicKey,
 				VAPID_PRIVATE_KEY: vapid.privateKey
@@ -45,7 +47,9 @@ export default defineConfig({
 			testMatch: "notifications.e2e.ts",
 			dependencies: ["phone", "desktop"]
 		},
+		// There's one vault, so its tests can't run beside each other
+		{ name: "vault", testMatch: "vault.e2e.ts", dependencies: ["notifications"] },
 		// Uses up the sign-in tries, so it has to be last
-		{ name: "limit", testMatch: "limit.e2e.ts", dependencies: ["notifications"] }
+		{ name: "limit", testMatch: "limit.e2e.ts", dependencies: ["vault"] }
 	]
 });

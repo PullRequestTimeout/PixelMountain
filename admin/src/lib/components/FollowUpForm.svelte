@@ -1,19 +1,26 @@
 <script lang="ts">
-	import { ANSWERS } from "#lib/forms/follow-up.ts";
+	import { ANSWERS, MAX_PICKS, startingAsk, type AnswerKind } from "#lib/forms/follow-up.ts";
 	import { MAX_ASK_WORDS, MAX_FOLLOW_UP } from "#lib/forms/types.ts";
 	import type { Item } from "#lib/projects.ts";
 	import ActionForm from "./ActionForm.svelte";
-	import SelectField from "./SelectField.svelte";
 
-	// Makes a form from things Jacob added to the list, with the questions in his own words
+	// Makes a form from things the first form doesn't cover, with the questions in Jacob's own words
 	interface Props {
 		items: Item[];
 		contacts: { id: string; name: string }[];
+		// Whether they can be asked for a login
+		logins: boolean;
 	}
 
-	let { items, contacts }: Props = $props();
+	let { items, contacts, logins }: Props = $props();
 
 	let picked = $state<string[]>([]);
+	// How each is answered, once it's been changed
+	let changed = $state<Record<string, AnswerKind>>({});
+	const kindOf = ({ id, key }: Item) => changed[id] ?? startingAsk(key).answer;
+	const kinds = $derived(
+		Object.entries(ANSWERS).filter(([kind]) => kind !== "login" || logins) as [AnswerKind, string][]
+	);
 	// An item can leave the list while it's ticked
 	const chosen = $derived(items.filter((i) => picked.includes(i.id)));
 	const full = $derived(chosen.length >= MAX_FOLLOW_UP);
@@ -21,14 +28,14 @@
 
 <div class="panel">
 	<div class="panel-head">
-		<h3 class="panel-title">Ask for things you added</h3>
+		<h3 class="panel-title">Ask for something on the list</h3>
 		<span class="mute">Up to {MAX_FOLLOW_UP} at a time</span>
 	</div>
 	<ActionForm
 		action="?/createFollowUp"
 		button="Make this form link"
 		done="Link ready"
-		onsaved={() => (picked = [])}
+		onsaved={() => ((picked = []), (changed = {}))}
 	>
 		<ul>
 			{#each items as item (item.id)}
@@ -53,31 +60,64 @@
 									maxlength="200"
 									autocomplete="off"
 									placeholder="Can you send me your new menu?"
+									defaultValue={startingAsk(item.key).ask}
 									required
 								/>
 							</div>
-							<SelectField
-								id="answer-{item.id}"
-								name="answer-{item.id}"
-								label="They answer with"
-								options={ANSWERS}
-								value="words"
-							/>
+							<div class="field">
+								<label for="answer-{item.id}">They answer with</label>
+								<select
+									id="answer-{item.id}"
+									name="answer-{item.id}"
+									value={kindOf(item)}
+									onchange={(e) => (changed[item.id] = e.currentTarget.value as AnswerKind)}
+								>
+									{#each kinds as [value, label] (value)}<option {value}>{label}</option>{/each}
+								</select>
+							</div>
+							{#if kindOf(item) === "pick"}
+								<div class="field wide">
+									<label for="choices-{item.id}">Up to {MAX_PICKS} choices, one on each line</label>
+									<textarea
+										id="choices-{item.id}"
+										name="choices-{item.id}"
+										maxlength="1000"
+										required></textarea>
+								</div>
+							{/if}
+							{#if kindOf(item) === "login"}
+								<p class="mute wide">
+									Try "Done, or a call" first, to ask for an invitation. A password is the fallback.
+								</p>
+							{:else}
+								<div class="field wide">
+									<label for="look-{item.id}">
+										Link for them to look at first, if there is one
+									</label>
+									<input
+										id="look-{item.id}"
+										name="look-{item.id}"
+										type="url"
+										maxlength="2000"
+										autocomplete="off"
+									/>
+								</div>
+							{/if}
 						</div>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 		{#if chosen.length}
-			<p class="mute">Keep each question to {MAX_ASK_WORDS} words. They can skip any of them.</p>
-			<div class="who">
-				<SelectField
-					id="follow-up-contact"
-					name="contact"
-					label="Who it's for"
-					options={Object.fromEntries(contacts.map((c) => [c.id, c.name]))}
-					value={contacts[0].id}
-				/>
+			<p class="mute">
+				Keep each question to {MAX_ASK_WORDS} words. They can skip any of them. "{ANSWERS.approve}"
+				counts as two.
+			</p>
+			<div class="who field">
+				<label for="follow-up-contact">Who it's for</label>
+				<select id="follow-up-contact" name="contact">
+					{#each contacts as { id, name } (id)}<option value={id}>{name}</option>{/each}
+				</select>
 			</div>
 		{/if}
 	</ActionForm>
@@ -117,6 +157,10 @@
 	}
 
 	@media (min-width: 720px) {
+		.wide {
+			grid-column: 1 / -1;
+		}
+
 		.question {
 			grid-template-columns: 2fr 1fr;
 		}

@@ -40,7 +40,9 @@ export function itemAfter(q: Question, answer: Answer, item: Progress): Progress
 	// Still waiting on the client until Jacob has the files and marks them received himself
 	if (isByEmail(answer)) return item.status === "received" ? null : to("asked", "client");
 	// Where skipping has its own wording, such as "there's no rush", it's an answer
-	if (!answer.passedTo && (!answer.skipped || q.skip)) return to("received", "me");
+	// Skipping a login means a call, so it's still needed
+	const said = q.skip && q.type !== "login";
+	if (!answer.passedTo && (!answer.skipped || said)) return to("received", "me");
 	return to(item.status === "stand_in" ? "stand_in" : "needed", "me");
 }
 
@@ -51,6 +53,7 @@ export function describeAnswer(q: Question, answer: Answer | undefined): string[
 	if (isByEmail(answer)) return ["Sending by email"];
 	if (answer.skipped) return [q.skip ?? "Not sure"];
 	const { value } = answer;
+	if (q.type === "login") return ["Sent to the vault"];
 	if (q.type === "confirm") {
 		const details = value as Record<string, string>;
 		return q.fields

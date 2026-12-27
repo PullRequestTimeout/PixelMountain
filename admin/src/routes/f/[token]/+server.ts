@@ -1,6 +1,6 @@
 import { error, json } from "@sveltejs/kit";
 import { z } from "zod";
-import { findForm, finishForm, passOn, saveAnswer } from "#lib/server/client-form.ts";
+import { findForm, finishForm, passOn, saveAnswer, saveLogin } from "#lib/server/client-form.ts";
 import type { RequestHandler } from "./$types";
 
 const MAX_BYTES = 50_000;
@@ -16,6 +16,8 @@ const Body = z.discriminatedUnion("do", [
 			email: z.string().max(300)
 		})
 	}),
+	// Already encrypted by their browser
+	z.strictObject({ do: z.literal("login"), question: id, sealed: z.string().max(20_000) }),
 	z.strictObject({ do: z.literal("finish") })
 ]);
 
@@ -41,6 +43,7 @@ export const POST: RequestHandler = async ({ request, params }) => {
 		error(410, "This form is finished");
 	}
 	if (body.do === "save") await saveAnswer(form, body.question, body.value, body.skipped);
+	else if (body.do === "login") await saveLogin(form, body.question, body.sealed);
 	else if (body.do === "pass") await passOn(form, body.question, body.person);
 	else await finishForm(form);
 	return json({});

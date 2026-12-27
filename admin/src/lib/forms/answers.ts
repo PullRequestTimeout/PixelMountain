@@ -46,6 +46,9 @@ export function answerSchema(q: Question): z.ZodType {
 				.refine((v) => !!v.url !== !!v.instead);
 		case "date":
 			return z.iso.date();
+		// Never saved like the others, so a readable login is always refused here
+		case "login":
+			return z.never();
 	}
 }
 

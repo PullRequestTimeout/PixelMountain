@@ -148,3 +148,58 @@ test("forms aren't offered while a project is paused, and suit work that isn't a
 	await button(page, "Save").first().click();
 	await expect(forms).toBeHidden();
 });
+
+test("a draft can be approved or sent back, with a link to look at and choices to pick from", async ({
+	page,
+	browser
+}) => {
+	await launched(page, ["Home page text", "Style"]);
+	const forms = section(page, "Client forms");
+	const fill = async (item: string, question: string, kind: string) => {
+		await forms.getByRole("checkbox", { name: item }).check();
+		const row = forms.getByRole("listitem").filter({ hasText: item });
+		await row.getByLabel("Your question").fill(question);
+		await row.getByLabel("They answer with").selectOption(kind);
+		return row;
+	};
+	const text = await fill("Home page text", "Does this sound right?", "Yes, or what to change");
+	await text.getByLabel(/^Link for them/).fill("https://docs.example.com/draft");
+	const look = await fill("Style", "Which do you like best?", "One of your choices");
+	await look.getByLabel(/^Up to 6 choices/).fill("Bright");
+	await check(page);
+	await button(page, "Make this form link").click();
+	await expect(forms.getByRole("alert")).toHaveText("Give them at least 2 choices.");
+	await look.getByLabel(/^Up to 6 choices/).fill("Bright\nDark\n\nBright");
+	await button(page, "Make this form link").click();
+
+	const href = await page.getByRole("link", { name: "Text it" }).getAttribute("href");
+	const link = decodeURIComponent(href!).match(/http\S+$/)![0];
+	await expect(page.getByRole("link", { name: "Answer on a call" })).toHaveAttribute("href", link);
+	const client = await (await browser.newContext()).newPage();
+	await client.emulateMedia({ reducedMotion: "reduce" });
+	await client.goto(link, { waitUntil: "networkidle" });
+	await button(client, "Start").click();
+	// In the order they're listed or ticked, so go by what's on screen
+	for (let i = 0; i < 2; i++) {
+		const title = await client.getByRole("heading", { level: 1 }).textContent();
+		if (title!.includes("sound right")) {
+			await expect(client.getByRole("link", { name: /^Take a look first/ })).toHaveAttribute(
+				"href",
+				"https://docs.example.com/draft"
+			);
+			await check(client);
+			await button(client, "Not quite").click();
+			await heading(client, "What would you change?");
+			await client.getByRole("textbox").fill("We don't sell pies");
+			await button(client, "Next").click();
+		} else {
+			await expect(client.getByRole("group").getByRole("button")).toHaveText(["Bright", "Dark"]);
+			await button(client, "Dark").click();
+		}
+		await expect(client.getByRole("heading", { level: 1 })).not.toHaveText(title!);
+	}
+	await heading(client, "Thank you, that's everything");
+	await reload(page);
+	for (const words of ["Not quite", "We don't sell pies", "Dark"])
+		await expect(forms).toContainText(words);
+});
