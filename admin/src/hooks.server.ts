@@ -2,6 +2,7 @@ import { redirect } from "@sveltejs/kit";
 import type { Handle } from "@sveltejs/kit/hooks";
 import { redirectFor } from "#lib/server/access.ts";
 import { loadAccess } from "#lib/server/auth.ts";
+import { isOwnPage, rememberPage } from "#lib/server/next-page.ts";
 
 // The Content Security Policy is set in vite.config.ts, because SvelteKit adds its nonces there
 const headers = {
@@ -21,7 +22,12 @@ const headers = {
 export const handle: Handle = async ({ event, resolve }) => {
 	await loadAccess(event);
 	const elsewhere = redirectFor(event.route.id, event.locals.access);
-	if (elsewhere) redirect(303, elsewhere);
+	if (elsewhere) {
+		// Such as a reminder opened from a notification
+		if (event.route.id?.startsWith("/(app)/") && isOwnPage(event.url.pathname))
+			rememberPage(event.cookies, event.url.pathname);
+		redirect(303, elsewhere);
+	}
 
 	const response = await resolve(event);
 	for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);

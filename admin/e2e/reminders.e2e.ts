@@ -196,7 +196,7 @@ test("notifications can be turned on and off for a device", async ({ page, conte
 	await check(page);
 	// The made-up device can't get it, but it's listed straight away, without leaving the page
 	await button(page, "Send a test").click();
-	await page.getByRole("button", { name: /^Notifications, \d\+? new$/ }).click();
+	await page.getByRole("button", { name: /^Notifications, \d+ new$/ }).click();
 	await expect(
 		page.locator("#notification-list").getByText("Notifications are working").first()
 	).toBeVisible();

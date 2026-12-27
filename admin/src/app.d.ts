@@ -8,6 +8,8 @@ declare global {
 			supabase: SupabaseClient;
 			user: User | null;
 			access: Access;
+			// Entered a two-factor code in the last few minutes. The vault and password changes need it
+			confirmed: boolean;
 		}
 	}
 }

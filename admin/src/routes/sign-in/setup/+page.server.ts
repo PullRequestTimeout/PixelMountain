@@ -1,5 +1,6 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { confirmCode } from "#lib/server/auth.ts";
+import { takePage } from "#lib/server/next-page.ts";
 import type { Actions } from "./$types";
 
 // The hook only lets someone with no working two-factor reach these
@@ -30,6 +31,6 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const problem = await confirmCode(event, factor.id, form.get("code"));
 		if (problem) return fail(400, { problem });
-		redirect(303, "/");
+		redirect(303, takePage(event.cookies));
 	}
 };

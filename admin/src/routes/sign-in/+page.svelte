@@ -60,8 +60,13 @@
 	<p class="problem" role="alert">{form?.problem ?? ""}</p>
 	<button class="btn" disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
 </form>
+<a class="lnk forgot" href="/sign-in/forgot">Forgot your password?</a>
 
 <style>
+	.forgot {
+		justify-self: start;
+	}
+
 	.password {
 		position: relative;
 	}

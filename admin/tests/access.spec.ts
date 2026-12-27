@@ -62,10 +62,21 @@ describe("where visitors are sent", () => {
 		for (const route of [
 			"/(app)/reminders/[id=uuid]",
 			"/(app)/projects/[id=uuid]/brief",
+			"/(app)/vault",
+			"/(app)/account",
+			"/api/vault",
 			"/api/push",
 			"/api/notifications"
 		])
 			expect(redirectFor(route, "signed_out")).toBe("/sign-in");
+	});
+
+	it("lets someone reset their password, which still needs a code", () => {
+		for (const route of ["/sign-in/forgot", "/sign-in/reset"]) {
+			expect(redirectFor(route, "signed_out")).toBeNull();
+			expect(redirectFor(route, "code")).toBeNull();
+			expect(redirectFor(route, "in")).toBe("/");
+		}
 	});
 
 	it("doesn't let a step be skipped or repeated", () => {

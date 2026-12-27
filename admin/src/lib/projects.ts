@@ -207,6 +207,17 @@ export type Known = {
 	details?: Record<string, string>;
 	business?: string;
 	services?: string[];
+	domain?: DomainRecord;
+};
+
+// From public records, the last time Jacob looked it up. Blank where nothing was found
+export type DomainRecord = {
+	name: string;
+	registrar: string;
+	expires: string;
+	dns: string;
+	email: string;
+	checked: string;
 };
 
 export type Activity = {
@@ -251,6 +262,20 @@ export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "deta
 			return `Form finished by ${who}`;
 		case "form_cancelled":
 			return `Form for ${who} cancelled`;
+		case "sign_in":
+			return "Signed in";
+		case "password_changed":
+			return "Password changed";
+		case "vault_created":
+			return "Vault set up";
+		case "vault_deleted":
+			return "Vault and its logins deleted";
+		case "login_sent":
+			return `Login sent by ${who}`;
+		case "login_opened":
+			return `Login opened: ${detail.label}`;
+		case "login_deleted":
+			return `Login deleted: ${detail.label}`;
 		case "form_passed_on":
 			return `Passed to ${detail.name}: ${detail.ask}`;
 		default:

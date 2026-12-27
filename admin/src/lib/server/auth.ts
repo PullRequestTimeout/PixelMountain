@@ -3,8 +3,11 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { error, type RequestEvent } from "@sveltejs/kit";
 import { dev } from "$app/env";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "$app/env/private";
-import { accessFor } from "./access.ts";
+import { accessFor, CONFIRM_SECONDS, hasRecentCode, verifiedFactor } from "./access.ts";
 import { clearAttempts, refuseAttempt } from "./attempts.ts";
+import { DEVICE_COOKIE, DEVICE_SECONDS, recogniseDevice } from "./devices.ts";
+import { notify } from "./push.ts";
+import { pushKeys } from "./push-keys.ts";
 
 const WEEK = 7 * 24 * 60 * 60;
 
@@ -29,6 +32,7 @@ export async function loadAccess(event: RequestEvent) {
 	event.locals.supabase = supabase;
 	event.locals.user = null;
 	event.locals.access = "signed_out";
+	event.locals.confirmed = false;
 
 	// Asks Supabase each time, so signing out everywhere takes effect straight away
 	const { data, error: problem } = await supabase.auth.getUser();
@@ -37,12 +41,15 @@ export async function loadAccess(event: RequestEvent) {
 	const { data: token } = await supabase.auth.getClaims();
 	if (!token) return;
 	event.locals.user = data.user;
-	event.locals.access = accessFor(token.claims, data.user.factors, new Date());
+	const now = new Date();
+	event.locals.access = accessFor(token.claims, data.user.factors, now);
+	event.locals.confirmed =
+		event.locals.access === "in" && hasRecentCode(token.claims, now, CONFIRM_SECONDS);
 }
 
-// Finishes sign-in. Returns what went wrong, or null
-export async function confirmCode(
-	{ locals, request }: RequestEvent,
+// Returns what went wrong, or null
+async function checkCode(
+	{ locals }: RequestEvent,
 	factorId: string,
 	entered: FormDataEntryValue | null
 ): Promise<string | null> {
@@ -63,13 +70,47 @@ export async function confirmCode(
 	}
 
 	await clearAttempts("code", user.id);
+	return null;
+}
+
+// Asks for a new code from someone who's already in, before something sensitive
+export async function confirmAgain(event: RequestEvent): Promise<string | null> {
+	const factor = verifiedFactor(event.locals.user?.factors);
+	if (!factor) return "Please sign in again.";
+	return checkCode(event, factor.id, (await event.request.formData()).get("code"));
+}
+
+// Finishes sign-in. Returns what went wrong, or null
+export async function confirmCode(
+	event: RequestEvent,
+	factorId: string,
+	entered: FormDataEntryValue | null
+): Promise<string | null> {
+	const problem = await checkCode(event, factorId, entered);
+	if (problem) return problem;
+	const { cookies, request, locals } = event;
+	const { supabase } = locals;
+	const agent = (request.headers.get("user-agent") ?? "").slice(0, 300);
 
 	// Only the owner can write to the log, so this also turns away any other account
 	const { error: refused } = await supabase.from("activity").insert({
 		kind: "sign_in",
-		detail: { device: (request.headers.get("user-agent") ?? "").slice(0, 300) }
+		detail: { device: agent }
 	});
-	if (!refused) return null;
+	if (!refused) {
+		const known = cookies.get(DEVICE_COOKIE);
+		const device = await recogniseDevice(supabase, known, agent, (notice) =>
+			notify(supabase, pushKeys, notice, { timeout: 3000 })
+		);
+		cookies.set(DEVICE_COOKIE, device, {
+			path: "/",
+			httpOnly: true,
+			secure: !dev,
+			sameSite: "lax",
+			maxAge: DEVICE_SECONDS
+		});
+		return null;
+	}
 	console.error("Sign-in couldn't be recorded:", refused.code);
 	await supabase.auth.signOut({ scope: "local" });
 	return refused.code === "42501"

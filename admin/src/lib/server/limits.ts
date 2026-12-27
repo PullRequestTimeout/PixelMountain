@@ -7,6 +7,8 @@ export const LIMITS = {
 		minutes: 15,
 		message: "Too many tries. Wait 15 minutes, then try again."
 	},
+	// Emails with a password reset link
+	reset: { most: 3, minutes: 60, message: "Too many tries. Wait an hour, then try again." },
 	code: { most: 10, minutes: 60, message: "Too many tries. Wait an hour, then try again." }
 };
 

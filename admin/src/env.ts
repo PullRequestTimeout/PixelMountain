@@ -27,6 +27,15 @@ export const variables = defineEnvVars({
 		schema: z.string().optional(),
 		description: "Only for the browser tests, which use a stand-in for Resend"
 	},
+	RESEND_WEBHOOK_SECRET: {
+		schema: z.string().optional(),
+		description: "Proves that a report of a bounced email came from Resend"
+	},
+	COLLECT_LOGINS: {
+		schema: z.string().optional(),
+		description:
+			'"on" lets clients be asked for logins. Leave it out until the vault has had an independent review'
+	},
 	JOB_SECRET: {
 		schema: z.string().optional(),
 		description: "Lets Netlify's hourly function run the hourly check"

@@ -8,8 +8,7 @@ const database = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
 	auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 });
 
-const keyFor = (limit: Limit, who: string) =>
-	`${limit}:${limit === "password" ? networkOf(who) : who}`;
+const keyFor = (limit: Limit, who: string) => `${limit}:${limit === "code" ? who : networkOf(who)}`;
 
 // Counts a try before it's checked, so many at once can't slip through. Returns what to show if it
 // isn't allowed, or null. If tries can't be counted, nobody gets in

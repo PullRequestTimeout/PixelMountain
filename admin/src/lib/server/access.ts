@@ -3,6 +3,9 @@
 // A code is asked for again after this long, even on a device that's still signed in
 export const SESSION_SECONDS = 12 * 60 * 60;
 
+// Asked for again before anything sensitive
+export const CONFIRM_SECONDS = 10 * 60;
+
 export type Access = "signed_out" | "setup" | "code" | "in";
 
 type Claims = { aal?: string; amr?: ({ method: string; timestamp: number } | string)[] };
@@ -32,20 +35,26 @@ const STEPS: Record<Access, string> = {
 	in: "/"
 };
 
-// Form and unsubscribe links check their own token, and the hourly check its own secret
+// Form and unsubscribe links check their own token, the hourly check its own secret, and the webhook a
+// signature
 const PUBLIC = [
 	"/sign-out",
 	"/preview/form",
 	"/f/[token]",
 	"/unsubscribe/[token]",
 	"/api/unsubscribe",
-	"/api/jobs"
+	"/api/jobs",
+	"/api/webhooks/resend"
 ];
+
+// For someone who can't get as far as a code
+const FORGOTTEN = ["/sign-in/forgot", "/sign-in/reset"];
 
 // Where to send them instead, or null if they can stay. Everything is private unless it's listed
 // here, so a new page is protected without having to remember to do it
 export function redirectFor(route: string | null, access: Access): string | null {
 	if (PUBLIC.includes(route ?? "")) return null;
+	if (access !== "in" && FORGOTTEN.includes(route ?? "")) return null;
 	const step = STEPS[access];
 	if (access === "in") return route?.startsWith("/sign-in") ? step : null;
 	return route === step ? null : step;

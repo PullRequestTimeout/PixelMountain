@@ -1,6 +1,6 @@
 // Stands in for Supabase in the browser tests, so they never touch the real project. Accounts are made
 // as they sign in, and the start of the email sets one up: "ready" has two-factor, "stale" has too and
-// its codes count as 13 hours old, and "stranger" isn't the owner. Tables are a real Postgres in memory
+// its codes count as 13 hours old, "earlier" signed in with a code 11 minutes ago, and "stranger" isn't the owner. Tables are a real Postgres in memory
 // with the real migrations, so the access rules and checks are the live ones.
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { createServer } from "node:http";
@@ -21,6 +21,7 @@ type Session = { user: User; amr: { method: string; timestamp: number }[]; aal: 
 const users = new Map<string, User>();
 const sessions = new Map<string, Session>();
 const emails: object[] = [];
+const passwords = new Map<string, string>();
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const seconds = () => Math.floor(Date.now() / 1000);
 const newFactor = (status: string): Factor => ({
@@ -89,11 +90,39 @@ createServer(async (req, res) => {
 		return reply(200, {});
 	}
 	if (pathname === "/auth/v1/.well-known/jwks.json") return reply(200, { keys: [jwk] });
+	// A reset email. The link's code is kept for the test to use
+	if (pathname === "/auth/v1/recover") {
+		emails.push({ to: body.email, reset: searchParams.get("redirect_to") });
+		return reply(200, {});
+	}
+	if (pathname === "/auth/v1/token" && searchParams.get("grant_type") === "pkce") {
+		const user = users.get(body.auth_code);
+		if (!user || !body.code_verifier) return refuse(400, "flow_state_not_found");
+		const id = randomUUID();
+		sessions.set(id, { user, aal: "aal1", amr: [{ method: "recovery", timestamp: seconds() }] });
+		return reply(200, tokens(id));
+	}
+	// Everything the database holds about logins, to check that nothing readable reached it
+	if (pathname === "/test/dump") {
+		const dump: Record<string, unknown> = {};
+		for (const t of [
+			"credentials",
+			"vault_key",
+			"form_answers",
+			"form_requests",
+			"activity",
+			"notifications",
+			"project_items"
+		])
+			dump[t] = (await db.query(`select * from ${t}`)).rows;
+		return reply(200, dump);
+	}
 	if (pathname === "/auth/v1/token") {
-		if (body.password !== "right password") return refuse(400, "invalid_credentials");
+		if (body.password !== (passwords.get(body.email) ?? "right password"))
+			return refuse(400, "invalid_credentials");
 		let user = users.get(body.email);
 		if (!user) {
-			const ready = /^(ready|stale|stranger)/.test(body.email);
+			const ready = /^(ready|stale|stranger|earlier)/.test(body.email);
 			user = {
 				id: randomUUID(),
 				email: body.email,
@@ -119,10 +148,20 @@ createServer(async (req, res) => {
 	if (!session) return refuse(403, "session_not_found");
 	const { user } = session;
 
+	if (pathname === "/auth/v1/user" && req.method === "PUT") {
+		if (session.aal !== "aal2") return refuse(401, "insufficient_aal");
+		if (body.password === "right password") return refuse(422, "same_password");
+		passwords.set(user.email, body.password);
+		return reply(200, user);
+	}
 	if (pathname === "/auth/v1/user") return reply(200, user);
 	if (pathname === "/auth/v1/logout") {
 		for (const [key, other] of sessions)
-			if (key === id || (searchParams.get("scope") === "global" && other.user === user))
+			if (
+				searchParams.get("scope") === "others"
+					? key !== id && other.user === user
+					: key === id || (searchParams.get("scope") === "global" && other.user === user)
+			)
 				sessions.delete(key);
 		return reply(204);
 	}
@@ -157,7 +196,13 @@ createServer(async (req, res) => {
 		if (body.code !== "123456") return refuse(422, "mfa_verification_failed");
 		factor.status = "verified";
 		session.aal = "aal2";
-		const age = user.email.startsWith("stale") ? 13 * 3600 : 0;
+		// Only the first of an "earlier" account's codes is old
+		const first = !session.amr.some((a) => a.method === "totp");
+		const age = user.email.startsWith("stale")
+			? 13 * 3600
+			: user.email.startsWith("earlier") && first
+				? 11 * 60
+				: 0;
 		session.amr.push({ method: "totp", timestamp: seconds() - age });
 		return reply(200, tokens(id));
 	}
