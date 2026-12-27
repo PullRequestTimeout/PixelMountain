@@ -2,10 +2,18 @@
 	import ActionForm from "#lib/components/ActionForm.svelte";
 	import ConfirmDelete from "#lib/components/ConfirmDelete.svelte";
 	import { dialable, formatPhone } from "#lib/phone.ts";
+	import DateField from "#lib/components/DateField.svelte";
 	import EditPanel from "#lib/components/EditPanel.svelte";
 	import ProjectList from "#lib/components/ProjectList.svelte";
 	import SelectField from "#lib/components/SelectField.svelte";
-	import { formatMoment, isOutstanding, PACKAGES, STAGES, type Item } from "#lib/projects.ts";
+	import {
+		formatDay,
+		formatMoment,
+		isOutstanding,
+		PACKAGES,
+		STAGES,
+		type Item
+	} from "#lib/projects.ts";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -194,6 +202,22 @@
 		{/if}
 	</div>
 </div>
+
+<section class="notes" aria-labelledby="reminders">
+	<h2 id="reminders" class="title">Reminders</h2>
+	<EditPanel action="?/pause" label={data.pausedUntil ? "Change" : "Pause reminders"}>
+		{#snippet view()}
+			<p>
+				{data.pausedUntil
+					? `Paused until ${formatDay(data.pausedUntil)}.`
+					: "You'll be asked before any reminder goes to this client."}
+			</p>
+		{/snippet}
+		{#snippet fields()}
+			<DateField id="until" name="until" label="Pause until" value={data.pausedUntil} />
+		{/snippet}
+	</EditPanel>
+</section>
 
 <section class="notes" aria-labelledby="notes-title">
 	<h2 id="notes-title" class="title">Private notes</h2>

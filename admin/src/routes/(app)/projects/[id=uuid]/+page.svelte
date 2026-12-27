@@ -189,7 +189,11 @@
 				<FollowUpForm items={data.added} contacts={project.client.contacts} />
 			{/if}
 		{/if}
-		{#each data.forms as form (form.id)}<FormCard {form} website={data.website} />{/each}
+		{#each data.forms as form (form.id)}<FormCard
+				{form}
+				clientId={project.client.id}
+				emailProblem={data.emailProblem}
+			/>{/each}
 	</section>
 {/if}
 

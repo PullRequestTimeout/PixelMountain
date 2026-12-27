@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { invite, reminder, textLink } from "../src/lib/forms/messages";
+import {
+	filesReminder,
+	invite,
+	reminder,
+	secondReminder,
+	textLink
+} from "../src/lib/forms/messages";
 import {
 	MAX_MESSAGE_WORDS,
 	countWords,
@@ -10,8 +16,8 @@ import type { Question } from "../src/lib/forms/types";
 import { suggestedPages, websiteIntake } from "../src/lib/forms/website-intake";
 import {
 	inBusinessHours,
-	jobKey,
-	nextAction,
+	isApproved,
+	nextDue,
 	type ReminderState
 } from "../src/lib/server/reminders";
 import { createToken, hashToken, isLinkOpen, isTokenShaped } from "../src/lib/server/tokens";
@@ -21,63 +27,69 @@ import { createToken, hashToken, isLinkOpen, isTokenShaped } from "../src/lib/se
 const at = (iso: string) => new Date(iso);
 const sent: ReminderState = {
 	status: "sent",
+	stage: "intake",
+	reminders: true,
+	waiting: true,
 	sentAt: at("2027-01-04T18:00:00Z"),
+	completedAt: null,
 	remindersSent: 0,
 	lastReminderAt: null,
+	snoozedAt: null,
+	approvedAt: null,
 	pausedUntil: null,
 	lastHeardAt: null,
-	lastAutoMessageAt: at("2027-01-04T18:00:00Z")
+	lastAutoMessageAt: null
+};
+const next = (change: Partial<ReminderState> = {}) => {
+	const due = nextDue({ ...sent, ...change });
+	return due && [due.action, due.at.toISOString().slice(0, 13)];
 };
 
 describe("reminders", () => {
-	it("waits 3 days, then reminds", () => {
-		expect(nextAction(sent, at("2027-01-07T17:59:00Z"))).toBe("wait");
-		expect(nextAction(sent, at("2027-01-07T18:00:00Z"))).toBe("remind");
+	it("come up after 3 days, then 4 more, then hand over to Jacob", () => {
+		expect(next()).toEqual(["remind", "2027-01-07T18"]);
+		const once = { remindersSent: 1, lastReminderAt: at("2027-01-07T18:00:00Z") };
+		const lastAutoMessageAt = once.lastReminderAt;
+		expect(next({ ...once, lastAutoMessageAt })).toEqual(["remind", "2027-01-11T18"]);
+		expect(next({ remindersSent: 2, lastReminderAt: at("2027-01-11T18:00:00Z") })).toEqual([
+			"hand_over",
+			"2027-01-15T18"
+		]);
 	});
 
-	it("reminds again after 4 more, then hands over to Jacob", () => {
-		const once = {
-			...sent,
-			remindersSent: 1,
-			lastReminderAt: at("2027-01-07T18:00:00Z"),
-			lastAutoMessageAt: at("2027-01-07T18:00:00Z")
-		};
-		expect(nextAction(once, at("2027-01-08T18:00:00Z"))).toBe("wait");
-		expect(nextAction(once, at("2027-01-11T18:00:00Z"))).toBe("remind");
-		const twice = { ...once, remindersSent: 2, lastReminderAt: at("2027-01-11T18:00:00Z") };
-		expect(nextAction(twice, at("2027-01-14T18:00:00Z"))).toBe("wait");
-		expect(nextAction(twice, at("2027-01-15T18:00:00Z"))).toBe("hand_over");
+	it("only for forms that were emailed, with something still to come", () => {
+		expect(next({ reminders: false })).toBeNull();
+		expect(next({ waiting: false })).toBeNull();
+		expect(next({ status: "cancelled" })).toBeNull();
+		expect(next({ stage: "paused" })).toBeNull();
+		expect(next({ stage: "closed" })).toBeNull();
+		expect(next({ stage: "managed" })).not.toBeNull();
 	});
 
-	it("only sends on weekdays, 9 to 5 Vancouver time, all year", () => {
+	it("wait again after hearing from them, finishing or being put off", () => {
+		const later = at("2027-01-06T18:00:00Z");
+		for (const key of ["lastHeardAt", "completedAt", "snoozedAt"])
+			expect(next({ [key]: later }), key).toEqual(["remind", "2027-01-09T18"]);
+	});
+
+	it("leave 3 days after any other automatic message, and wait out a pause", () => {
+		expect(next({ lastAutoMessageAt: at("2027-01-06T18:00:00Z") })?.[1]).toBe("2027-01-09T18");
+		expect(next({ pausedUntil: at("2027-01-20T07:00:00Z") })?.[1]).toBe("2027-01-20T07");
+	});
+
+	it("only count a yes given for this reminder", () => {
+		const due = nextDue(sent)!;
+		expect(isApproved(due, { approvedAt: null })).toBe(false);
+		expect(isApproved(due, { approvedAt: at("2027-01-06T18:00:00Z") })).toBe(false);
+		expect(isApproved(due, { approvedAt: at("2027-01-07T19:00:00Z") })).toBe(true);
+	});
+
+	it("only go out on weekdays, 9 to 5 Vancouver time, all year", () => {
 		expect(inBusinessHours(at("2027-01-09T18:00:00Z"))).toBe(false); // Saturday
 		expect(inBusinessHours(at("2027-01-04T15:59:00Z"))).toBe(false); // 8:59am
 		expect(inBusinessHours(at("2027-01-04T16:00:00Z"))).toBe(true); // 9am
 		expect(inBusinessHours(at("2027-01-05T00:00:00Z"))).toBe(false); // 5pm Monday
 		expect(inBusinessHours(at("2027-07-05T16:00:00Z"))).toBe(true); // 9am in July
-	});
-
-	it("stops when finished, cancelled or paused", () => {
-		const now = at("2027-01-07T18:00:00Z");
-		expect(nextAction({ ...sent, status: "done" }, now)).toBe("wait");
-		expect(nextAction({ ...sent, status: "cancelled" }, now)).toBe("wait");
-		expect(nextAction({ ...sent, pausedUntil: at("2027-01-20T00:00:00Z") }, now)).toBe("wait");
-	});
-
-	it("starts the wait again after hearing from them", () => {
-		const heard = { ...sent, lastHeardAt: at("2027-01-06T18:00:00Z") };
-		expect(nextAction(heard, at("2027-01-08T18:00:00Z"))).toBe("wait");
-		expect(nextAction(heard, at("2027-01-11T18:00:00Z"))).toBe("remind");
-	});
-
-	it("leaves 3 days after any other automatic message", () => {
-		const busy = { ...sent, lastAutoMessageAt: at("2027-01-06T18:00:00Z") };
-		expect(nextAction(busy, at("2027-01-07T18:00:00Z"))).toBe("wait");
-	});
-
-	it("gives each reminder its own key, the same on a repeat run", () => {
-		expect(jobKey("a", "remind", 0)).toBe(jobKey("a", "remind", 0));
-		expect(jobKey("a", "remind", 0)).not.toBe(jobKey("a", "remind", 1));
 	});
 });
 
@@ -129,9 +141,10 @@ describe("client forms stay easy", () => {
 	});
 
 	it("keeps messages under the word limit", () => {
-		for (const make of [invite, reminder])
+		for (const make of [invite, reminder, secondReminder])
 			for (const count of [1, 3, 8]) {
 				const message = make({
+					started: count !== 8,
 					name: "Sam Smith",
 					count,
 					url: "https://example.com/f/x",
@@ -140,6 +153,16 @@ describe("client forms stay easy", () => {
 				expect(countWords(message.body)).toBeLessThan(MAX_MESSAGE_WORDS);
 				expect(message.body).toMatch(/^Hi Sam,/);
 			}
+	});
+
+	it("asks for promised files without using Jacob's names for them", () => {
+		const ask = (...items: string[]) => filesReminder({ name: "Sam Smith", items });
+		expect(ask("photos", "logo").subject).toBe("Your logo and photos");
+		expect(ask("logo").body).toBe(
+			"Hi Sam, when you have a moment, could you send your logo? Just reply to this email and attach it."
+		);
+		expect(ask("added-1", "added-2", "logo").subject).toBe("Your logo and files");
+		expect(ask("logo", "photos", "added-1").subject).toBe("Your logo, photos and files");
 	});
 
 	it("builds a text with the link in it", () => {

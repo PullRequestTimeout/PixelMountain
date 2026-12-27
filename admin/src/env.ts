@@ -11,11 +11,29 @@ export const variables = defineEnvVars({
 	SUPABASE_SECRET_KEY: {
 		schema: z.string().min(1),
 		description:
-			"Bypasses the database rules. Only for client form links and counting sign-in tries"
+			"Bypasses the database rules. Only for client form links, counting sign-in tries and the hourly check"
 	},
 	FORM_LINK_SECRET: {
 		schema: z.string().min(32),
 		description:
 			"Client form links are made from this. Changing it means links can't be shown again"
-	}
+	},
+	// The rest are optional: without them, emails or notifications say they aren't set up
+	RESEND_API_KEY: {
+		schema: z.string().optional(),
+		description: "Sends emails to clients. Only needs permission to send"
+	},
+	RESEND_API_URL: {
+		schema: z.string().optional(),
+		description: "Only for the browser tests, which use a stand-in for Resend"
+	},
+	JOB_SECRET: {
+		schema: z.string().optional(),
+		description: "Lets Netlify's hourly function run the hourly check"
+	},
+	VAPID_PUBLIC_KEY: {
+		schema: z.string().optional(),
+		description: "Notifications. Changing the pair means turning them on again on each device"
+	},
+	VAPID_PRIVATE_KEY: { schema: z.string().optional(), description: "The other half of the pair" }
 });

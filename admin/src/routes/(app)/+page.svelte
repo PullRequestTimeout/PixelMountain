@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notifications from "#lib/components/Notifications.svelte";
 	import ProjectList from "#lib/components/ProjectList.svelte";
 	import {
 		countWaiting,
@@ -38,6 +39,27 @@
 		<a class="btn" href="/clients/new">Add client</a>
 	</div>
 {:else}
+	{#if data.reminders.length}
+		<section class="panel" aria-labelledby="reminders">
+			<div class="panel-head">
+				<h2 id="reminders" class="panel-title">Are you still waiting?</h2>
+				<span class="mute">{things(data.reminders.length)} to check</span>
+			</div>
+			<ul>
+				{#each data.reminders as { id, action, name, client, items } (id)}
+					<li>
+						<span class="task">
+							<a href="/reminders/{id}">{name}, {client}</a>
+							<span class="mute">Waiting for {items}</span>
+						</span>
+						<span class="mute">
+							{action === "remind" ? "Reminder ready to send" : "No answer after 2 reminders"}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 	{#if data.due.length}
 		<section class="panel" aria-labelledby="due">
 			<div class="panel-head">
@@ -87,6 +109,8 @@
 	</section>
 {/if}
 
+<Notifications publicKey={data.pushKey} />
+
 {#snippet group(
 	id: Waiting,
 	title: string,
@@ -114,11 +138,11 @@
 		gap: 24px;
 	}
 
-	section:has(+ .groups) {
+	section:has(~ .groups) {
 		margin-bottom: -24px;
 	}
 
-	.groups + section {
+	.groups ~ :global(section) {
 		margin-top: -24px;
 	}
 
@@ -154,11 +178,11 @@
 	}
 
 	@media (min-width: 720px) {
-		section:has(+ .groups) {
+		section:has(~ .groups) {
 			margin-bottom: -40px;
 		}
 
-		.groups + section {
+		.groups ~ :global(section) {
 			margin-top: -40px;
 		}
 	}

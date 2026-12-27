@@ -19,6 +19,12 @@
 	];
 </script>
 
+<!-- Only here, so clients aren't offered the admin as an app. iPhones need it for notifications -->
+<svelte:head>
+	<link rel="manifest" href="/admin.webmanifest" />
+	<meta name="apple-mobile-web-app-title" content="PM Admin" />
+</svelte:head>
+
 <div class="page">
 	<header>
 		<a href="/" aria-label="Pixel Mountain admin, today"><Logo scale={0.55} /></a>

@@ -1,15 +1,24 @@
 <script lang="ts">
 	import { toast } from "svelte-sonner";
-	import { invite, reminder, textLink } from "#lib/forms/messages.ts";
-	import { describeAnswer } from "#lib/forms/progress.ts";
+	import { textLink, type ClientEmail } from "#lib/forms/messages.ts";
+	import { describeAnswer, isByEmail } from "#lib/forms/progress.ts";
 	import { plainValues, visibleQuestions } from "#lib/forms/types.ts";
 	import { formatMoment } from "#lib/projects.ts";
 	import type { FormView } from "#lib/server/forms.ts";
 	import ActionForm from "./ActionForm.svelte";
 	import ConfirmDelete from "./ConfirmDelete.svelte";
+	import EmailPreview from "./EmailPreview.svelte";
 
 	// One form: who it's for, how far they've got, and what they said
-	let { form, website }: { form: FormView; website: boolean } = $props();
+	interface Props {
+		form: FormView & { email: ClientEmail | null };
+		clientId: string;
+		// Why emails can't be sent from here, if they can't
+		emailProblem: string | null;
+	}
+
+	let { form, clientId, emailProblem }: Props = $props();
+	let emailing = $state(false);
 
 	const name = $derived(form.contact?.name ?? "Someone");
 	const asked = $derived(visibleQuestions(form.questions, plainValues(form.answers)));
@@ -23,14 +32,14 @@
 		if (form.expired) return "Link has run out";
 		return answered ? `${answered} of ${asked.length} answered` : "Not started";
 	});
-	const text = $derived.by(() => {
-		if (!form.link || !form.contact?.phone) return null;
-		const message = { name, count: Math.max(1, left), url: form.link };
-		return textLink(
-			form.contact.phone,
-			answered ? reminder(message) : invite({ ...message, website })
-		);
-	});
+	const text = $derived(
+		form.email && form.contact?.phone ? textLink(form.contact.phone, form.email) : null
+	);
+	// Only matter while something's still to come
+	const reminding = $derived(
+		form.reminders &&
+			(form.status === "done" ? Object.values(form.answers).some(isByEmail) : !!form.link)
+	);
 
 	async function copy() {
 		try {
@@ -69,6 +78,11 @@
 			{#if form.link}
 				<button type="button" class="btn" onclick={copy}>Copy link</button>
 				{#if text}<a class="btn btn--line" href={text}>Text it</a>{/if}
+				{#if !emailing}
+					<button type="button" class="btn btn--line" onclick={() => (emailing = true)}>
+						{form.emailed_at ? "Email it again" : "Email it"}
+					</button>
+				{/if}
 			{:else if form.status === "draft" || form.expired}
 				<ActionForm
 					action="?/openForm"
@@ -92,9 +106,46 @@
 				about="for {name}"
 			/>
 		</div>
-		{#if form.link && form.expires_at}
-			<p class="mute until">The link works until {formatMoment(form.expires_at)}.</p>
+		{#if form.email && emailing}
+			<div class="emailing">
+				{#if !form.contact?.email}
+					<p>
+						{name} has no email address.
+						<a class="inline" href="/clients/{clientId}">Add one</a>
+					</p>
+				{:else}
+					<EmailPreview to={form.contact.email} email={form.email} />
+					{#if emailProblem}
+						<p>{emailProblem}</p>
+					{:else}
+						<ActionForm
+							action="?/emailForm"
+							button="Send email"
+							done="Email sent"
+							onsaved={() => (emailing = false)}
+						>
+							<input type="hidden" name="form" value={form.id} />
+							<p class="mute">You'll be asked before any reminder goes out.</p>
+						</ActionForm>
+					{/if}
+				{/if}
+				<button type="button" class="lnk" onclick={() => (emailing = false)}>Don't email it</button>
+			</div>
 		{/if}
+		{#if form.link && form.expires_at}
+			<p class="mute until">
+				{#if form.emailed_at}Emailed {formatMoment(form.emailed_at)}.{/if}
+				The link works until {formatMoment(form.expires_at)}.
+			</p>
+		{/if}
+	{/if}
+	{#if reminding}
+		<div class="actions">
+			<p>Reminders are on. You'll be asked before each one.</p>
+			<ActionForm action="?/stopReminders" button="Stop reminders" done="Reminders stopped" line>
+				<input type="hidden" name="form" value={form.id} />
+			</ActionForm>
+		</div>
 	{/if}
 </div>
 
@@ -105,13 +156,14 @@
 	}
 
 	.line,
-	a:not(.btn) {
+	li a {
 		font-size: 17px;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
 
-	a:not(.btn) {
+	li a,
+	.inline {
 		color: var(--link);
 		text-decoration: underline;
 	}
@@ -123,6 +175,13 @@
 		gap: 12px 24px;
 		padding: 16px 0 8px;
 		border-top: 1px solid var(--line);
+	}
+
+	.emailing {
+		display: grid;
+		justify-items: start;
+		gap: 16px;
+		padding: 16px 0;
 	}
 
 	.until {

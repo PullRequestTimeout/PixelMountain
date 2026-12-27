@@ -32,8 +32,8 @@ const STEPS: Record<Access, string> = {
 	in: "/"
 };
 
-// A form link checks its own token
-const PUBLIC = ["/sign-out", "/preview/form", "/f/[token]"];
+// A form link checks its own token, and the hourly check its own secret
+const PUBLIC = ["/sign-out", "/preview/form", "/f/[token]", "/api/jobs"];
 
 // Where to send them instead, or null if they can stay. Everything is private unless it's listed
 // here, so a new page is protected without having to remember to do it

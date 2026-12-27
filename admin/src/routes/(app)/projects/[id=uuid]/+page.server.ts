@@ -28,11 +28,14 @@ import {
 	cancelForm,
 	createFollowUp,
 	createForm,
+	emailForm,
 	FORM_COLUMNS,
+	formEmail,
 	openForm,
 	viewForm,
 	type FormRow
 } from "#lib/server/forms.ts";
+import { emailProblem } from "#lib/server/email.ts";
 import {
 	blankIsNull,
 	must,
@@ -93,7 +96,11 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 		forms: forms
 			.filter((f) => f.status !== "cancelled" || f.answers.length)
 			.toSorted((a, b) => b.created_at.localeCompare(a.created_at))
-			.map((f) => viewForm(f, url.origin)),
+			.map((f) => {
+				const form = viewForm(f, url.origin);
+				return { ...form, email: formEmail(form, isWebsite(project.package)) };
+			}),
+		emailProblem,
 		toAsk:
 			isWebsite(project.package) && isOpen(project)
 				? questionsToAsk(project.items, project.known).length
@@ -227,6 +234,26 @@ export const actions: Actions = {
 	openForm: async ({ request, params, locals: { supabase } }) => {
 		const { fields, invalid } = await read(request, FormId);
 		return invalid ?? (await openForm(supabase, params.id, fields.form)) ?? undefined;
+	},
+
+	emailForm: async ({ request, params, url, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, FormId);
+		return invalid ?? (await emailForm(supabase, params.id, fields.form, url.origin)) ?? undefined;
+	},
+
+	stopReminders: async ({ request, params, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, FormId);
+		if (invalid) return invalid;
+		return (
+			unsaved(
+				await supabase
+					.from("form_requests")
+					.update({ reminders: false })
+					.eq("id", fields.form)
+					.eq("project_id", params.id)
+					.select("id")
+			) ?? undefined
+		);
 	},
 
 	cancelForm: async ({ request, params, locals: { supabase } }) => {

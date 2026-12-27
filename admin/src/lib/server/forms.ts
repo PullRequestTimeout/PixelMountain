@@ -6,13 +6,15 @@ import { FORM_LINK_SECRET } from "$app/env/private";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
 import { canAskFor, followUpQuestion, type AnswerKind } from "#lib/forms/follow-up.ts";
 import { questionsToAsk, type RequestStatus } from "#lib/forms/progress.ts";
-import { templateProblems, type Question } from "#lib/forms/types.ts";
+import { invite, reminder } from "#lib/forms/messages.ts";
+import { questionsLeft, templateProblems, type Question } from "#lib/forms/types.ts";
 import { isOpen, isWebsite, type Item, type Known, type Stage } from "#lib/projects.ts";
+import { sendEmail } from "./email.ts";
 import { record, refused, unsaved } from "./records.ts";
 import { createToken, hashToken, isLinkOpen, newExpiry } from "./tokens.ts";
 
 export const FORM_COLUMNS = `id, status, token_hash, expires_at, completed_at, created_at, questions,
-	contact:contacts(name, phone), answers:form_answers(question_id, value, skipped)`;
+	emailed_at, reminders, contact:contacts(name, phone, email), answers:form_answers(question_id, value, skipped)`;
 
 export type FormRow = {
 	id: string;
@@ -22,7 +24,9 @@ export type FormRow = {
 	completed_at: string | null;
 	created_at: string;
 	questions: Question[];
-	contact: { name: string; phone: string | null } | null;
+	emailed_at: string | null;
+	reminders: boolean;
+	contact: { name: string; phone: string | null; email: string | null } | null;
 	answers: AnswerRow[];
 };
 
@@ -207,6 +211,75 @@ export async function openForm(supabase: SupabaseClient, project_id: string, id:
 			detail: { name: contact?.name ?? "" }
 		}))
 	);
+}
+
+// What "Email it" sends, for the project page to show and emailForm to send
+export function formEmail(
+	form: Pick<FormView, "questions" | "answers" | "contact" | "link">,
+	website: boolean
+) {
+	if (!form.link || !form.contact) return null;
+	const started = Object.keys(form.answers).length > 0;
+	const message = {
+		name: form.contact.name,
+		count: Math.max(1, questionsLeft(form.questions, form.answers)),
+		url: form.link,
+		website,
+		started
+	};
+	return started ? reminder(message) : invite(message);
+}
+
+// Emails the link, which also starts the wait for reminders
+export async function emailForm(
+	supabase: SupabaseClient,
+	project_id: string,
+	id: string,
+	origin: string
+) {
+	const found = await supabase
+		.from("form_requests")
+		.select(`${FORM_COLUMNS}, sent_at, project:projects(client_id, package)`)
+		.eq("id", id)
+		.eq("project_id", project_id)
+		.maybeSingle()
+		.overrideTypes<
+			FormRow & { sent_at: string; project: { client_id: string; package: string | null } },
+			{ merge: false }
+		>();
+	const problem = refused(found);
+	if (problem) return problem;
+	if (!found.data) return fail(404, { problem: GONE });
+	const { project, sent_at, ...row } = found.data;
+	const form = viewForm(row, origin);
+	const email = formEmail(form, isWebsite(project.package));
+	if (!email) return fail(400, { problem: GONE });
+	if (!form.contact?.email)
+		return fail(400, { problem: "They have no email address. Add one on the client's page." });
+	const failed = await sendEmail(form.contact.email, email, `form/${id}/${Date.parse(sent_at)}`);
+	if (failed) return fail(502, { problem: failed });
+	const now = new Date().toISOString();
+	const unrecorded = unsaved(
+		await supabase
+			.from("form_requests")
+			.update({
+				sent_at: now,
+				emailed_at: now,
+				reminders: true,
+				reminders_sent: 0,
+				expires_at: newExpiry()
+			})
+			.eq("id", id)
+			.select("id")
+	);
+	if (unrecorded)
+		return fail(500, { problem: "The email was sent, but reminders didn't turn on." });
+	await record(supabase, {
+		client_id: project.client_id,
+		project_id,
+		kind: "form_emailed",
+		detail: { name: form.contact.name }
+	});
 }
 
 // The link stops working straight away. Answers already given are kept

@@ -1,0 +1,178 @@
+// The hourly check on the real migrations, on days chosen here
+import type { IncomingMessage } from "node:http";
+import type { PGlite } from "@electric-sql/pglite";
+import { createClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it } from "vitest";
+import { answer } from "../e2e/fake-rest.ts";
+import type { ClientEmail } from "../src/lib/forms/messages.ts";
+import { followUpQuestion } from "../src/lib/forms/follow-up.ts";
+import { BY_EMAIL } from "../src/lib/forms/types.ts";
+import type { Notice } from "../src/lib/server/push.ts";
+import { hourlyCheck, loadReminder, sendReminder } from "../src/lib/server/reminder-forms.ts";
+import { createToken, hashToken } from "../src/lib/server/tokens.ts";
+import { createDatabase } from "./local-database.ts";
+
+const SECRET = "secret";
+const CLIENT = "00000000-0000-4000-8000-000000000001";
+const PROJECT = "00000000-0000-4000-8000-000000000002";
+const FORM = "00000000-0000-4000-8000-000000000003";
+// A Monday at 11am. BC is on UTC-7 all year
+const MONDAY = "2027-01-04T18:00:00Z";
+const THURSDAY = new Date("2027-01-07T19:00:00Z");
+
+let db: PGlite;
+let sent: { to: string; email: ClientEmail; key: string }[];
+let asked: Notice[];
+let refuse: string | null;
+let devices: number;
+
+const database = createClient("http://localhost", "x", {
+	auth: { persistSession: false },
+	global: {
+		fetch: async (input, init) => {
+			const url = new URL(String(input));
+			const headers = Object.fromEntries(new Headers(init?.headers));
+			const request = { url: url.href, method: init?.method ?? "GET", headers };
+			const { status, value } = await answer(
+				db,
+				"service_role",
+				{},
+				request as unknown as IncomingMessage,
+				url.searchParams,
+				init?.body ? JSON.parse(String(init.body)) : {}
+			);
+			return new Response(JSON.stringify(value), { status });
+		}
+	}
+});
+const sending = {
+	origin: "https://example.com",
+	secret: SECRET,
+	send: async (to: string, email: ClientEmail, key: string) => {
+		if (!refuse) sent.push({ to, email, key });
+		return refuse;
+	}
+};
+const check = (now: Date) =>
+	hourlyCheck(database, now, {
+		...sending,
+		notify: async (notice) => (devices && asked.push(notice), devices)
+	});
+const approve = (when: Date) =>
+	db.query("update form_requests set reminder_approved_at = $1", [when.toISOString()]);
+const form = async () =>
+	(await db.query<Record<string, unknown>>("select * from form_requests")).rows[0];
+
+beforeEach(async () => {
+	db = await createDatabase();
+	[sent, asked, refuse, devices] = [[], [], null, 1];
+	const questions = ["added-1", "added-2"].map((key) => followUpQuestion(key, "Files?", "link"));
+	await db.query("insert into clients (id, name) values ($1, 'Test Bakery')", [CLIENT]);
+	await db.query(
+		"insert into projects (id, client_id, name, package) values ($1, $2, 'Site', 'pro')",
+		[PROJECT, CLIENT]
+	);
+	await db.query(
+		"insert into contacts (client_id, name, email) values ($1, 'Sam Smith', 'sam@example.com')",
+		[CLIENT]
+	);
+	await db.query(
+		`insert into form_requests (id, project_id, contact_id, title, questions, status, token_hash,
+			sent_at, expires_at, reminders)
+		 select $1, $2, id, 'Follow-up', $3, 'sent', $4, $5, '2027-01-08', true from contacts`,
+		[FORM, PROJECT, JSON.stringify(questions), hashToken(createToken(FORM, SECRET)), MONDAY]
+	);
+	await db.query(
+		`insert into project_items (project_id, request_id, key, label, status)
+		 values ($1, $2, 'added-1', 'Menu', 'asked'), ($1, $2, 'added-2', 'Team', 'asked')`,
+		[PROJECT, FORM]
+	);
+});
+
+describe("the hourly check", () => {
+	it("asks Jacob once, and sends the client nothing until he says yes", async () => {
+		expect(await check(new Date("2027-01-07T17:00:00Z"))).toMatchObject({ asked: 0 });
+		expect(await check(THURSDAY)).toEqual({ sent: 0, asked: 1, failed: 0 });
+		expect(asked[0]).toEqual({
+			title: "Still waiting on Sam Smith?",
+			body: "Menu and Team for Test Bakery. Tap to check, then send a reminder.",
+			url: `/reminders/${FORM}`
+		});
+		for (const day of ["2027-01-07T20:00:00Z", "2027-01-20T18:00:00Z"])
+			expect(await check(new Date(day))).toEqual({ sent: 0, asked: 0, failed: 0 });
+		expect(sent).toEqual([]);
+	});
+
+	it("sends an approved one once, in business hours, with a link that works", async () => {
+		await approve(new Date("2027-01-09T04:00:00Z"));
+		expect(await check(new Date("2027-01-09T18:00:00Z"))).toMatchObject({ sent: 0 }); // Saturday
+		const monday = new Date("2027-01-11T16:00:00Z");
+		expect(await check(monday)).toEqual({ sent: 1, asked: 0, failed: 0 });
+		expect(await check(monday)).toEqual({ sent: 0, asked: 0, failed: 0 });
+		expect(sent).toHaveLength(1);
+		expect(sent[0].to).toBe("sam@example.com");
+		expect(sent[0].email.url).toBe(`https://example.com/f/${createToken(FORM, SECRET)}`);
+		const { reminders_sent, reminder_approved_at, expires_at } = await form();
+		expect([reminders_sent, reminder_approved_at]).toEqual([1, null]);
+		expect(new Date(expires_at as string) > new Date("2027-02-01")).toBe(true);
+	});
+
+	it("doesn't send an approved one if they answer first", async () => {
+		await approve(new Date("2027-01-09T04:00:00Z"));
+		await db.query("update clients set last_heard_at = '2027-01-10T18:00:00Z'");
+		expect(await check(new Date("2027-01-11T18:00:00Z"))).toEqual({ sent: 0, asked: 0, failed: 0 });
+		// Then asks him again, rather than relying on the old yes
+		expect(await check(new Date("2027-01-13T18:30:00Z"))).toMatchObject({ sent: 0, asked: 1 });
+	});
+
+	it("puts everything back if the email doesn't send", async () => {
+		await approve(THURSDAY);
+		refuse = "The email didn't send.";
+		expect(await check(THURSDAY)).toEqual({ sent: 0, asked: 0, failed: 1 });
+		expect(await form()).toMatchObject({ reminders_sent: 0, last_reminder_at: null });
+		refuse = null;
+		expect(await check(THURSDAY)).toMatchObject({ sent: 1 });
+	});
+
+	it("can't send the same one twice at once", async () => {
+		const loaded = await loadReminder(database, FORM);
+		if (!loaded || "problem" in loaded) throw new Error("Not loaded");
+		const results = await Promise.all(
+			[1, 2].map(() => sendReminder(database, loaded, THURSDAY, sending))
+		);
+		expect(results.filter((r) => r === null)).toHaveLength(1);
+		expect(sent).toHaveLength(1);
+	});
+
+	it("tries again when no device got the notification", async () => {
+		devices = 0;
+		expect(await check(THURSDAY)).toMatchObject({ asked: 0 });
+		devices = 1;
+		expect(await check(THURSDAY)).toMatchObject({ asked: 1 });
+	});
+
+	it("stops once everything's in, and hands over after 2", async () => {
+		await db.query("update form_requests set reminders_sent = 2, last_reminder_at = sent_at");
+		await check(new Date("2027-01-08T19:00:00Z"));
+		expect(asked[0].title).toBe("Sam Smith hasn't answered");
+		await approve(new Date("2027-01-11T18:00:00Z"));
+		expect(await check(new Date("2027-01-11T19:00:00Z"))).toMatchObject({ sent: 0 });
+		await db.query("update form_requests set reminders_sent = 0, last_reminder_at = null");
+		await db.query("update project_items set status = 'received'");
+		expect(await check(new Date("2027-01-12T18:00:00Z"))).toEqual({ sent: 0, asked: 0, failed: 0 });
+	});
+
+	it("chases only the files they said they'd email", async () => {
+		await db.query("update form_requests set status = 'done', completed_at = sent_at");
+		await db.query(
+			`insert into form_answers (request_id, question_id, value) values ($1, 'added-1', $2)`,
+			[FORM, JSON.stringify({ url: "", instead: BY_EMAIL })]
+		);
+		await check(THURSDAY);
+		expect(asked[0].body).toContain("Menu for Test Bakery");
+		await approve(THURSDAY);
+		await check(THURSDAY);
+		expect(sent[0].email.subject).toBe("Your files");
+		expect(JSON.stringify(sent[0].email)).not.toContain("Menu");
+	});
+});

@@ -185,7 +185,12 @@ export async function finishForm(form: Form) {
 		error(400, "Some questions haven't been answered");
 	const finished = await database
 		.from("form_requests")
-		.update({ status: "done", completed_at: new Date().toISOString() })
+		.update({
+			status: "done",
+			completed_at: new Date().toISOString(),
+			// Files they said they'd email get reminders of their own
+			reminders_sent: 0
+		})
 		.eq("id", form.id)
 		.in("status", ["sent", "started"])
 		.select("id");

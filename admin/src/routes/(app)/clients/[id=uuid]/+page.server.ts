@@ -1,6 +1,7 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { z } from "zod";
 import { keysOf, PACKAGES, STAGES, type Item, type Stage } from "#lib/projects.ts";
+import { dayIn, startOfDay } from "#lib/time.ts";
 import {
 	addProject,
 	contactFields,
@@ -26,6 +27,7 @@ type Row = {
 	name: string;
 	notes: string;
 	last_heard_at: string | null;
+	reminders_paused_until: string | null;
 	contacts: Contact[];
 	projects: {
 		id: string;
@@ -41,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		await locals.supabase
 			.from("clients")
 			.select(
-				`id, name, notes, last_heard_at, contacts(id, name, email, phone, is_main),
+				`id, name, notes, last_heard_at, reminders_paused_until, contacts(id, name, email, phone, is_main),
 				projects(id, name, stage, launch_on, items:project_items(status, waiting_on))`
 			)
 			.eq("id", params.id)
@@ -51,12 +53,22 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	client.contacts.sort(
 		(a, b) => Number(b.is_main) - Number(a.is_main) || a.name.localeCompare(b.name)
 	);
-	return { client, now: new Date() };
+	const now = new Date();
+	const until = client.reminders_paused_until;
+	return {
+		client,
+		// The day they start again, once that's still to come
+		pausedUntil: until && new Date(until) > now ? dayIn(new Date(until)) : "",
+		now
+	};
 };
 
 const Name = z.object({ name: required("Add the business name.") });
 const Notes = z.object({ notes: optional(20_000) });
 const Person = z.object({ name: required("Add their name."), ...contactFields });
+const Pause = z.object({
+	until: z.union([z.literal(""), z.iso.date("That date doesn't look right.")])
+});
 const PersonId = z.object({ contact: z.uuid() });
 const Project = z.object({
 	name: required("Give the project a name."),
@@ -90,6 +102,21 @@ export const actions: Actions = {
 		);
 		if (problem) return problem;
 		await record(supabase, { client_id: params.id, kind: "heard_from" });
+	},
+
+	pause: async ({ request, params, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, Pause);
+		if (invalid) return invalid;
+		const reminders_paused_until = fields.until ? startOfDay(fields.until).toISOString() : null;
+		return (
+			unsaved(
+				await supabase
+					.from("clients")
+					.update({ reminders_paused_until })
+					.eq("id", params.id)
+					.select("id")
+			) ?? undefined
+		);
 	},
 
 	addContact: async ({ request, params, locals: { supabase } }) => {

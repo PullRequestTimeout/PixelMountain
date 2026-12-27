@@ -53,6 +53,11 @@ describe("where visitors are sent", () => {
 		expect(redirectFor("/f", "signed_out")).toBe("/sign-in");
 	});
 
+	it("keeps reminders and devices private", () => {
+		for (const route of ["/(app)/reminders/[id=uuid]", "/api/push"])
+			expect(redirectFor(route, "signed_out")).toBe("/sign-in");
+	});
+
 	it("doesn't let a step be skipped or repeated", () => {
 		expect(redirectFor("/sign-in/setup", "code")).toBe("/sign-in/code");
 		expect(redirectFor("/sign-in/setup", "signed_out")).toBe("/sign-in");

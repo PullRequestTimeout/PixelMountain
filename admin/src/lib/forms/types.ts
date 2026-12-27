@@ -80,5 +80,8 @@ export type FormHost = {
 	finish: () => Promise<void>;
 };
 
+export const questionsLeft = (questions: Question[], answers: Answers) =>
+	visibleQuestions(questions, plainValues(answers)).filter((q) => !answers[q.id]).length;
+
 export const plainValues = (answers: Answers): Record<string, unknown> =>
 	Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a.skipped ? null : a.value]));

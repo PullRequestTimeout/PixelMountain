@@ -20,6 +20,7 @@ type User = { id: string; email: string; aud: string; factors: Factor[] };
 type Session = { user: User; amr: { method: string; timestamp: number }[]; aal: string };
 const users = new Map<string, User>();
 const sessions = new Map<string, Session>();
+const emails: object[] = [];
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const seconds = () => Math.floor(Date.now() / 1000);
 const newFactor = (status: string): Factor => ({
@@ -66,6 +67,27 @@ createServer(async (req, res) => {
 		reply(status, { code, error_code: code, msg: code });
 
 	if (pathname === "/") return reply(200, {});
+	// Resend's part: keeps emails for the tests to read
+	if (pathname === "/emails" && req.method === "POST") {
+		emails.push(body);
+		return reply(200, { id: randomUUID() });
+	}
+	if (pathname === "/emails") return reply(200, emails);
+	// Makes a form look as if it was sent days ago
+	if (pathname === "/test/age") {
+		await db.query(
+			`update form_requests set sent_at = sent_at - $2::interval,
+			 last_reminder_at = last_reminder_at - $2::interval,
+			 reminder_snoozed_at = reminder_snoozed_at - $2::interval where id = $1`,
+			[body.form, `${body.days} days`]
+		);
+		await db.query(
+			`update clients set last_auto_message_at = last_auto_message_at - $2::interval
+			 where id = (select client_id from projects p join form_requests f on f.project_id = p.id where f.id = $1)`,
+			[body.form, `${body.days} days`]
+		);
+		return reply(200, {});
+	}
 	if (pathname === "/auth/v1/.well-known/jwks.json") return reply(200, { keys: [jwk] });
 	if (pathname === "/auth/v1/token") {
 		if (body.password !== "right password") return refuse(400, "invalid_credentials");
