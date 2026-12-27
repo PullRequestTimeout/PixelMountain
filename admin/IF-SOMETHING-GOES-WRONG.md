@@ -17,15 +17,19 @@ Open the project and cancel the form. The link stops working straight away. Make
 
 Replace it at its source, update it in Netlify and `admin/.env`, then redeploy.
 
-| Key                                        | Where to replace it                       | What happens                                                                                                                    |
-| ------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_SECRET_KEY`                      | Supabase, API keys                        | Forms and sign-in stop until it's updated. Do this one first                                                                    |
-| `SUPABASE_PUBLISHABLE_KEY`                 | Supabase, API keys                        | Useless without a sign-in, so there's no rush                                                                                   |
-| `RESEND_API_KEY`                           | Resend, API keys                          | The public site uses the same one, so update both                                                                               |
-| `RESEND_WEBHOOK_SECRET`                    | Resend, the webhook's page                | Bounces aren't noticed until it's updated                                                                                       |
-| `JOB_SECRET`                               | `openssl rand -base64 32`                 | None, once it's in Netlify                                                                                                      |
-| `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` | Delete both, then `scripts/make-keys.mjs` | Turn notifications on again on each device                                                                                      |
-| `FORM_LINK_SECRET`                         | `openssl rand -base64 32`                 | Cancel open forms and make them again. Unsubscribe links already sent break, so check replies for anyone asking to be taken off |
+| Key                                        | Where to replace it                            | What happens                                                                                                                               |
+| ------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SUPABASE_SECRET_KEY`                      | Supabase, API keys                             | Forms and sign-in stop until it's updated. Do this one first                                                                               |
+| `SUPABASE_PUBLISHABLE_KEY`                 | Supabase, API keys                             | Useless without a sign-in, so there's no rush                                                                                              |
+| `RESEND_API_KEY`                           | Resend, API keys                               | The public site uses the same one, so update both                                                                                          |
+| `RESEND_WEBHOOK_SECRET`                    | Resend, the webhook's page                     | Bounces aren't noticed until it's updated                                                                                                  |
+| `JOB_SECRET`                               | `openssl rand -base64 32`                      | None, once it's in Netlify                                                                                                                 |
+| `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` | Delete both, then `scripts/make-keys.mjs`      | Turn notifications on again on each device                                                                                                 |
+| `MAIL_PASSWORD`                            | Namecheap Private Email, application passwords | It opens the whole mailbox, so delete the old one straight away                                                                            |
+| `LEAD_SECRET`                              | `openssl rand -base64 32`                      | Update both Netlify projects. Until then the contact form still emails, but adds no leads                                                  |
+| `GITHUB_TOKEN`                             | GitHub, fine-grained tokens                    | It can read clients' private code. Security checks skip packages until it's updated                                                        |
+| `PAGESPEED_API_KEY`                        | Google Cloud, credentials                      | Speed scores may stop until it's updated                                                                                                   |
+| `FORM_LINK_SECRET`                         | `openssl rand -base64 32`                      | Cancel open forms and make them again. Unsubscribe and report links already sent break, so check replies for anyone asking to be taken off |
 
 ## Client logins
 
