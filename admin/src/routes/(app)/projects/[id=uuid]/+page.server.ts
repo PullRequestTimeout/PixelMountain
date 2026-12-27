@@ -44,6 +44,7 @@ import {
 	viewForm,
 	type FormRow
 } from "#lib/server/forms.ts";
+import { lookUpDomain, readDomain } from "#lib/server/domain.ts";
 import { collecting, loadRecipient } from "#lib/server/vault-store.ts";
 import { emailPreview } from "#lib/server/email-html.ts";
 import { emailProblem } from "#lib/server/email.ts";
@@ -199,6 +200,7 @@ const Picks = z
 		"Give them at least 2 choices."
 	);
 const Suggested = z.array(z.enum(keysOf(SUGGESTIONS))).min(1, "Tick something to add.");
+const Domain = z.object({ domain: optional(300) });
 const FormId = z.object({ form: z.uuid() });
 const ItemId = z.object({ item: z.uuid() });
 const ItemChange = ItemId.extend({
@@ -242,8 +244,46 @@ export const actions: Actions = {
 			// One on each line
 			services: [...new Set(services.split("\n").map((s) => s.trim()))].filter(Boolean)
 		};
+		const before = await supabase
+			.from("projects")
+			.select("known")
+			.eq("id", params.id)
+			.maybeSingle()
+			.overrideTypes<{ known: Known }, { merge: false }>();
+		const problem = refused(before);
+		if (problem) return problem;
+		// Looked up on its own
+		if (before.data?.known.domain) known.domain = before.data.known.domain;
 		return (
 			unsaved(await supabase.from("projects").update({ known }).eq("id", params.id).select("id")) ??
+			undefined
+		);
+	},
+
+	// Finds out who the domain is with, so the client doesn't have to be asked
+	domain: async ({ request, params, locals: { supabase } }) => {
+		const { fields, invalid } = await read(request, Domain);
+		if (invalid) return invalid;
+		const name = readDomain(fields.domain);
+		if (!name) return fail(400, { problem: "Enter a domain, like example.ca." });
+		const domain = await lookUpDomain(name, new Date());
+		if (!domain)
+			return fail(404, { problem: `Nothing was found for ${name}. Check the spelling.` });
+		const before = await supabase
+			.from("projects")
+			.select("known")
+			.eq("id", params.id)
+			.maybeSingle()
+			.overrideTypes<{ known: Known }, { merge: false }>();
+		return (
+			refused(before) ??
+			unsaved(
+				await supabase
+					.from("projects")
+					.update({ known: { ...before.data?.known, domain } })
+					.eq("id", params.id)
+					.select("id")
+			) ??
 			undefined
 		);
 	},

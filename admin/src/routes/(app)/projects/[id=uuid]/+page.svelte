@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ActionForm from "#lib/components/ActionForm.svelte";
+	import DomainPanel from "#lib/components/DomainPanel.svelte";
 	import DateField from "#lib/components/DateField.svelte";
 	import FollowUpForm from "#lib/components/FollowUpForm.svelte";
 	import FormCard from "#lib/components/FormCard.svelte";
@@ -224,6 +225,7 @@
 {/if}
 
 {#if data.website}
+	<DomainPanel domain={project.known.domain} />
 	<section aria-labelledby="brief">
 		<div>
 			<h2 id="brief" class="title">Build brief</h2>
