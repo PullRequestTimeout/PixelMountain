@@ -3,6 +3,10 @@
 	import StepForm from "#lib/components/StepForm.svelte";
 	import { formatPhone } from "#lib/phone.ts";
 	import { PACKAGES, STAGES } from "#lib/projects.ts";
+	import type { PageProps } from "./$types";
+
+	let { data }: PageProps = $props();
+	const lead = $derived(data.lead);
 </script>
 
 <svelte:head><title>Add client | Pixel Mountain Admin</title></svelte:head>
@@ -19,20 +23,42 @@
 />
 
 {#snippet client()}
+	<input type="hidden" name="lead" value={lead?.id ?? ""} />
 	<div class="field">
 		<label for="business">Business name</label>
-		<input id="business" name="business" maxlength="200" autocomplete="off" required />
+		<input
+			id="business"
+			name="business"
+			defaultValue={lead?.business || lead?.name || ""}
+			maxlength="200"
+			autocomplete="off"
+			required
+		/>
 	</div>
 	<div class="field">
 		<label for="contact">Main contact</label>
-		<input id="contact" name="contact" maxlength="200" autocomplete="off" required />
+		<input
+			id="contact"
+			name="contact"
+			defaultValue={lead?.name ?? ""}
+			maxlength="200"
+			autocomplete="off"
+			required
+		/>
 	</div>
 {/snippet}
 
 {#snippet contact()}
 	<div class="field">
 		<label for="email">Email (optional)</label>
-		<input id="email" name="email" type="email" maxlength="320" autocomplete="off" />
+		<input
+			id="email"
+			name="email"
+			type="email"
+			defaultValue={lead?.email ?? ""}
+			maxlength="320"
+			autocomplete="off"
+		/>
 	</div>
 	<div class="field">
 		<label for="phone">Phone (optional)</label>
@@ -40,6 +66,7 @@
 			id="phone"
 			name="phone"
 			type="tel"
+			defaultValue={lead?.phone ?? ""}
 			onchange={(e) => (e.currentTarget.value = formatPhone(e.currentTarget.value))}
 			maxlength="40"
 			autocomplete="off"

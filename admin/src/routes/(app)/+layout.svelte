@@ -22,7 +22,8 @@
 			href: "/clients",
 			label: "Clients",
 			here: (path: string) => /^\/(clients|projects)/.test(path)
-		}
+		},
+		{ href: "/leads", label: "Leads", here: (path: string) => path.startsWith("/leads") }
 	];
 </script>
 

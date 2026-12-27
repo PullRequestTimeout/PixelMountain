@@ -104,7 +104,7 @@ describe("turning emails off", () => {
 			"You won't get reminders. You'll still get new questions, updates and follow-ups."
 		);
 		expect(whatStillArrives(["reminders", "questions"])).toBe(
-			"You won't get reminders or new questions. You'll still get anything else."
+			"You won't get reminders or new questions. You'll still get updates and follow-ups."
 		);
 		expect(whatStillArrives(["all"])).toMatch(/^You won't get any more/);
 	});
@@ -154,8 +154,6 @@ describe("the email", () => {
 describe("a mail app's own unsubscribe button", () => {
 	afterEach(() => vi.unstubAllGlobals());
 	const headers = unsubscribeHeaders({
-		...invite({ name: "Sam", business: "Test Bakery", count: 1, url: "", website: true }),
-		website: true,
 		unsubscribe: unsubscribeLink(SAM, "https://example.com", SECRET)
 	});
 	const address = headers["List-Unsubscribe"].slice(1, -1);

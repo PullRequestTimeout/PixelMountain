@@ -5,7 +5,7 @@ import { KINDS } from "#lib/unsubscribe.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 // Only looks: mail scanners open every link. Nothing about the client is returned
-export const load: PageServerLoad = async ({ params }) => ({ off: await emailsOff(params.token) });
+export const load: PageServerLoad = async ({ params }) => emailsOff(params.token);
 
 const Chosen = z.array(z.enum([...KINDS, "all"]));
 

@@ -6,7 +6,7 @@ import { describeKinds, KINDS, newlyOff, type Unsubscribed } from "#lib/unsubscr
 import { announce } from "./notifications.ts";
 import type { Notice } from "./push.ts";
 import { must, record } from "./records.ts";
-import { readStopToken } from "./tokens.ts";
+import { readLeadStopToken, readStopToken } from "./tokens.ts";
 
 type Contact = {
 	id: string;
@@ -72,4 +72,83 @@ export async function changeEmails(
 		push
 	);
 	return after;
+}
+
+// The same for someone Jacob wrote to first. All they can do is stop every email. Nobody is found once
+// the lead has been deleted, which stops them too
+export const findLead = readLeadStopToken;
+
+export async function isLeadOff(database: SupabaseClient, id: string): Promise<boolean> {
+	const lead = await loadLeadEmail(database, id);
+	if (!lead?.email) return true;
+	const { data, error: problem } = await database
+		.from("suppressions")
+		.select("email")
+		.eq("email", lead.email.toLowerCase())
+		.eq("asked", "true");
+	if (problem) {
+		console.error("Couldn't check an unsubscribed address:", problem.code);
+		error(500, "Couldn't reach the database. Please try again.");
+	}
+	return !!data.length;
+}
+
+async function loadLeadEmail(database: SupabaseClient, id: string) {
+	const { data, error: problem } = await database
+		.from("leads")
+		.select("business, name, email")
+		.eq("id", id)
+		.maybeSingle()
+		.overrideTypes<{ business: string; name: string; email: string | null }, { merge: false }>();
+	if (!problem) return data;
+	console.error("Couldn't load a lead who's unsubscribing:", problem.code);
+	error(500, "Couldn't reach the database. Please try again.");
+}
+
+export async function stopLead(
+	database: SupabaseClient,
+	id: string,
+	push: (notice: Notice) => Promise<number>
+): Promise<void> {
+	const lead = await loadLeadEmail(database, id);
+	if (!lead?.email || (await isLeadOff(database, id))) return;
+	const email = lead.email.toLowerCase();
+	const contacts = await database
+		.from("contacts")
+		.select("id, email")
+		.overrideTypes<{ id: string; email: string | null }[], { merge: false }>();
+	// They may be a client by now, and they've asked for every email to stop
+	const same = (contacts.data ?? []).filter((c) => c.email?.toLowerCase() === email);
+	const results = [
+		contacts,
+		await database.from("suppressions").upsert({ email, asked: true }, { onConflict: "email" }),
+		await database.from("leads").update({ follow_up_on: null }).eq("id", id),
+		...(same.length
+			? [
+					await database
+						.from("contacts")
+						.update({ unsubscribed: ["all"] })
+						.in(
+							"id",
+							same.map((c) => c.id)
+						)
+				]
+			: [])
+	];
+	const problem = results.find((r) => r.error)?.error;
+	if (problem) {
+		console.error("Couldn't unsubscribe a lead:", problem.code);
+		error(500, "That didn't save. Please try again.");
+	}
+	await announce(
+		database,
+		{
+			key: `stop-lead:${id}`,
+			client_id: null,
+			title: `${lead.name} unsubscribed`,
+			body: `${lead.business ? `${lead.business}. ` : ""}They can't be emailed from here again.`,
+			url: `/leads/${id}`
+		},
+		push
+	);
 }

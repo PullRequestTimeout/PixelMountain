@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import type { Stage, Task } from "#lib/projects.ts";
-import { ACTIVE, dueSoon, groupForToday, LAUNCHED } from "#lib/projects.ts";
+import { leadTitle, type Lead } from "#lib/leads.ts";
+import { ACTIVE, daysUntil, dueSoon, groupForToday, LAUNCHED } from "#lib/projects.ts";
 import { loadWaiting, messageTitle } from "#lib/server/messages.ts";
 import { must } from "#lib/server/records.ts";
 import { pushKeys } from "#lib/server/push-keys.ts";
@@ -30,9 +31,18 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.overrideTypes<Row[], { merge: false }>()
 	);
 	const now = new Date();
-	const [forms, messages] = await Promise.all([
+	const [forms, messages, leads] = await Promise.all([
 		loadReminders(locals.supabase),
-		loadWaiting(locals.supabase, "draft")
+		loadWaiting(locals.supabase, "draft"),
+		locals.supabase
+			.from("leads")
+			.select("id, business, name, stage, follow_up_on")
+			.in("stage", ["new", "contacted", "talking"])
+			.order("created_at")
+			.overrideTypes<
+				Pick<Lead, "id" | "business" | "name" | "stage" | "follow_up_on">[],
+				{ merge: false }
+			>()
 	]);
 	if (!forms || !messages) error(500, "Couldn't reach the database. Please try again.");
 	const reminders = forms.flatMap((form) => {
@@ -50,6 +60,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 	});
 	return {
 		...groupForToday(projects),
+		// New ones, and those whose day has come
+		leads: must(leads)
+			.filter((l) => (l.follow_up_on ? daysUntil(l.follow_up_on, now) <= 0 : l.stage === "new"))
+			.map((l) => ({
+				id: l.id,
+				title: leadTitle(l),
+				note: l.stage === "new" ? "New" : "Follow up"
+			})),
 		due: dueSoon(projects, now),
 		reminders,
 		messages: messages.map((m) => ({

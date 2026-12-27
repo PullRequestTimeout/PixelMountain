@@ -77,6 +77,8 @@ create table public.email_templates (
 -- Addresses that must never get outreach again. Kept after the lead is deleted
 create table public.suppressions (
 	email text primary key check (email = lower(email) and length(email) <= 320),
+	-- False if Jacob only deleted a lead he'd emailed, whose unsubscribe link has to go on working
+	asked boolean not null default true,
 	created_at timestamptz not null default now()
 );
 
@@ -85,7 +87,7 @@ create function private.keep_unsubscribed() returns trigger
 language plpgsql set search_path = ''
 as $$
 begin
-	if exists (select 1 from public.suppressions where email = lower(new.email)) then
+	if exists (select 1 from public.suppressions where asked and email = lower(new.email)) then
 		new.unsubscribed := array['all'];
 	end if;
 	return new;

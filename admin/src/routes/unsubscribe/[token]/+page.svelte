@@ -22,8 +22,16 @@
 
 <main>
 	<Logo scale={0.5} />
-	<h1 class="h2">Which emails would you like to stop?</h1>
+	<h1 class="h2">
+		{!data.lead
+			? "Which emails would you like to stop?"
+			: data.off.length
+				? "You're unsubscribed"
+				: "Stop emails from Pixel Mountain?"}
+	</h1>
+	{#if data.lead && data.off.length}<p class="result">Jacob won't email you again.</p>{/if}
 	<form
+		hidden={data.lead && !!data.off.length}
 		method="POST"
 		{@attach enhance(() => {
 			busy = true;
@@ -36,29 +44,34 @@
 			};
 		})}
 	>
-		<fieldset>
-			<legend class="visually-hidden">Emails to stop</legend>
-			{#each KINDS as kind (kind)}
+		{#if data.lead}
+			<input type="hidden" name="stop" value="all" />
+			<button class="btn" disabled={busy}>{busy ? "Saving…" : "Unsubscribe"}</button>
+		{:else}
+			<fieldset>
+				<legend class="visually-hidden">Emails to stop</legend>
+				{#each KINDS as kind (kind)}
+					<label>
+						<input
+							type="checkbox"
+							name="stop"
+							value={kind}
+							checked={all || data.off.includes(kind)}
+							disabled={all}
+						/>
+						<span>{EMAIL_KINDS[kind]}<small class="mute">{ABOUT[kind]}</small></span>
+					</label>
+				{/each}
 				<label>
-					<input
-						type="checkbox"
-						name="stop"
-						value={kind}
-						checked={all || data.off.includes(kind)}
-						disabled={all}
-					/>
-					<span>{EMAIL_KINDS[kind]}<small class="mute">{ABOUT[kind]}</small></span>
+					<input type="checkbox" name="stop" value="all" bind:checked={all} />
+					<span>All emails</span>
 				</label>
-			{/each}
-			<label>
-				<input type="checkbox" name="stop" value="all" bind:checked={all} />
-				<span>All emails</span>
-			</label>
-		</fieldset>
-		<button class="btn" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+			</fieldset>
+			<button class="btn" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+		{/if}
 	</form>
 	<p class="result" role="status">
-		{#if form?.saved && !busy && !failed}Saved. {whatStillArrives(data.off)}{/if}
+		{#if form?.saved && !data.lead && !busy && !failed}Saved. {whatStillArrives(data.off)}{/if}
 	</p>
 	<p class="result" role="alert">
 		{#if failed}That didn't save. Please try again.{/if}
@@ -88,6 +101,10 @@
 
 	form {
 		gap: 28px;
+	}
+
+	form[hidden] {
+		display: none;
 	}
 
 	label {

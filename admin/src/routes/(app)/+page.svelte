@@ -33,7 +33,7 @@
 
 <h1 class="h2">Today</h1>
 
-{#if !data.me.length && !data.client.length && !data.messages.length}
+{#if !data.me.length && !data.client.length && !data.messages.length && !data.leads.length}
 	<div class="empty">
 		<p class="lede">Nothing needs doing right now.</p>
 		<a class="btn" href="/clients/new">Add client</a>
@@ -79,6 +79,19 @@
 						<a href="/messages/{id}">{title}</a>
 						<span class="mute">{subject}</span>
 					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+	{#if data.leads.length}
+		<section class="panel" aria-labelledby="leads">
+			<div class="panel-head">
+				<h2 id="leads" class="panel-title">Leads to answer</h2>
+				<span class="mute">{data.leads.length}</span>
+			</div>
+			<ul>
+				{#each data.leads as { id, title, note } (id)}
+					<li><a href="/leads/{id}">{title}</a><span class="mute">{note}</span></li>
 				{/each}
 			</ul>
 		</section>

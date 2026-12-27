@@ -16,10 +16,18 @@ export const isTokenShaped = (value: string) => /^[A-Za-z0-9_-]{32}$/.test(value
 // exists, and "stop:" keeps one from ever opening a form
 export const createStopToken = (contactId: string, secret: string) =>
 	`${contactId}.${sign(`stop:${contactId}`, secret)}`;
+// The same for a lead
+export const createLeadStopToken = (leadId: string, secret: string) =>
+	`${leadId}.${sign(`stop-lead:${leadId}`, secret)}`;
 
-export function readStopToken(token: string, secret: string): string | null {
+export const readStopToken = (token: string, secret: string) =>
+	readToken(token, secret, createStopToken);
+export const readLeadStopToken = (token: string, secret: string) =>
+	readToken(token, secret, createLeadStopToken);
+
+function readToken(token: string, secret: string, create: typeof createStopToken): string | null {
 	const [id] = token.split(".");
-	const [given, right] = [token, createStopToken(id, secret)].map((t) => Buffer.from(t));
+	const [given, right] = [token, create(id, secret)].map((t) => Buffer.from(t));
 	return /^[0-9a-f-]{36}$/.test(id) &&
 		given.length === right.length &&
 		timingSafeEqual(given, right)
@@ -29,6 +37,9 @@ export function readStopToken(token: string, secret: string): string | null {
 
 export const unsubscribeLink = (contactId: string, origin: string, secret: string) =>
 	`${origin}/unsubscribe/${createStopToken(contactId, secret)}`;
+
+export const leadUnsubscribeLink = (leadId: string, origin: string, secret: string) =>
+	`${origin}/unsubscribe/${createLeadStopToken(leadId, secret)}`;
 
 type Link = { status: string; expires_at: string | null };
 

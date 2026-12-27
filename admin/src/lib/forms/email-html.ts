@@ -91,7 +91,7 @@ export const emailPreview = (email: OutgoingEmail) =>
 
 // Lets mail apps show an unsubscribe button of their own. It turns everything off, and goes to a
 // Netlify function because SvelteKit refuses forms posted from other sites
-export function unsubscribeHeaders({ unsubscribe }: OutgoingEmail) {
+export function unsubscribeHeaders({ unsubscribe }: Pick<OutgoingEmail, "unsubscribe">) {
 	const { origin, pathname } = new URL(unsubscribe);
 	const token = pathname.split("/").pop();
 	return {

@@ -42,38 +42,38 @@ export const TEMPLATES = {
 		body: "Hi {first}, it's been almost a year since I took photos for {business}. If you have an event coming up, or need something new, reply with a date and I'll see if I'm free."
 	},
 	outreach_published: {
-		label: "Outreach: address published",
+		label: "Address published",
 		about: "A business that hasn't heard from you before",
 		subject: "The website for {business}",
 		body: "Hi {first},\n\nI'm Jacob. I build websites and take photos for businesses in the West Kootenays.\n\nI had a look at the website for {business}, and [say what you noticed, and what you'd change].\n\nWould you like me to send you a couple of ideas?"
 	},
 	outreach_gave: {
-		label: "Outreach: they gave you their address",
+		label: "They gave you their address",
 		about: "Someone you've met",
 		subject: "Good to meet you",
 		body: "Hi {first},\n\nIt was good to meet you [say where]. You mentioned [what they need], and I'd be glad to help.\n\nWould you like to set up a short call?"
 	},
 	outreach_referral: {
-		label: "Outreach: referral",
+		label: "Referral",
 		about:
 			"Someone who was suggested to you. The law allows one email, and it has to say who referred you",
 		subject: "{referrer} suggested I write to you",
 		body: "Hi {first},\n\nI'm writing because {referrer} referred me to you. I'm Jacob, and I build websites and take photos for businesses in the West Kootenays.\n\nIf you're thinking about [a new website or photos], I'd be glad to help. Would you like to talk?"
 	},
 	outreach_asked: {
-		label: "Outreach: they contacted you",
+		label: "They contacted you",
 		about: "Someone who wrote or called first",
 		subject: "Your message to Pixel Mountain",
 		body: "Hi {first},\n\nThanks for getting in touch. [Answer what they asked.]\n\nWould you like to set up a short call to go over it?"
 	},
 	outreach_client: {
-		label: "Outreach: past client",
+		label: "Past client",
 		about: "Someone who bought from you in the last 2 years",
 		subject: "Anything I can help with?",
 		body: "Hi {first},\n\nIt's been a while since we worked together. [Say what made you think of them.]\n\nIs there anything you'd like help with this year?"
 	},
 	outreach_again: {
-		label: "Outreach: following up",
+		label: "Following up",
 		about: "The second email, when the first wasn't answered",
 		subject: "Following up",
 		body: "Hi {first},\n\nI wrote to you recently about [what it was about]. Is it something you'd like to talk about?\n\nIf not, that's no problem."

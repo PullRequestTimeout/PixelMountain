@@ -73,6 +73,11 @@ createServer(async (req, res) => {
 		emails.push(body);
 		return reply(200, { id: randomUUID() });
 	}
+	// Jacob's own mailbox. Letters are kept with the emails, but `to` is one address
+	if (pathname === "/mailbox/send") {
+		emails.push({ ...body, to: [body.to], mailbox: true });
+		return reply(200, { id: `<${randomUUID()}@test>` });
+	}
 	if (pathname === "/emails") return reply(200, emails);
 	// Makes a form look as if it was sent days ago
 	if (pathname === "/test/age") {
