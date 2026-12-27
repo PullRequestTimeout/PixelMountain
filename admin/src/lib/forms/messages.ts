@@ -20,6 +20,9 @@ export const topic = (website: boolean) => (website ? "about your website" : "fo
 
 export type ClientEmail = { subject: string; body: string; button: string; url: string };
 
+// With what the footer needs: whether the project is a website, and their own unsubscribe page
+export type OutgoingEmail = ClientEmail & { website: boolean; unsubscribe: string };
+
 // Ends every email
 export const SIGN_OFF = "Jacob\nPixel Mountain Creative";
 

@@ -19,7 +19,15 @@ async function check(page: Page) {
 	).toBeLessThanOrEqual(0);
 }
 
-type Email = { to: string[]; from: string; subject: string; text: string };
+const preview = (page: Page) => page.frameLocator('iframe[title="The email"]').locator("body");
+
+type Email = {
+	to: string[];
+	from: string;
+	subject: string;
+	text: string;
+	headers: Record<string, string>;
+};
 const emailsTo = async (page: Page, address: string) =>
 	((await (await page.request.get(`${FAKE}/emails`)).json()) as Email[]).filter((e) =>
 		e.to.includes(address)
@@ -51,7 +59,15 @@ async function emailed(page: Page) {
 	await button(page, "Email it").click();
 	const forms = section(page, "Client forms");
 	await expect(forms).toContainText(`To ${address}`);
-	await expect(forms).toContainText("Hi Sam, I have 8 quick questions about your website.");
+	await expect(preview(page)).toContainText("Hi Sam, I have 8 quick questions about your website.");
+	// As tall as the email, so nothing is cut off
+	await expect
+		.poll(() =>
+			page
+				.locator("iframe")
+				.evaluate((f: HTMLIFrameElement) => f.clientHeight - f.contentDocument!.body.offsetHeight)
+		)
+		.toBe(0);
 	await check(page);
 	expect(await emailsTo(page, address)).toEqual([]);
 	await button(page, "Send email").click();
@@ -91,7 +107,7 @@ test("a form can be emailed, and its reminder waits for a yes", async ({ page })
 		.getByRole("button")
 		.click();
 	await expect(section(page, "Still to come").getByRole("listitem")).toHaveCount(7);
-	await expect(page.getByText("I still have 8 quick questions for you.")).toBeVisible();
+	await expect(preview(page)).toContainText("I still have 8 quick questions for you.");
 
 	// Put off, then due again
 	await button(page, "Ask me again later").click();
@@ -180,4 +196,75 @@ test("notifications can be turned on and off for a device", async ({ page, conte
 	await check(page);
 	await button(page, "Turn off").click();
 	await expect(button(page, "Turn on notifications")).toBeVisible();
+});
+
+test("a client can choose which emails to stop", async ({ page, browser, request }) => {
+	const { business, address, form, age, project } = await emailed(page);
+	const [email] = await emailsTo(page, address);
+	const link = email.text.match(/Unsubscribe: (\S+)/)![1];
+	const token = link.split("/").pop();
+	expect(email.headers["List-Unsubscribe"]).toContain(`functions/unsubscribe?token=${token}>`);
+
+	// Signed out, as they'd be
+	const visitor = await (await browser.newContext()).newPage();
+	await visitor.goto(link, { waitUntil: "networkidle" });
+	await heading(visitor, "Which emails would you like to stop?");
+	await expect(visitor.locator("body")).not.toContainText(/Sam|Bakery/);
+	await check(visitor);
+	const box = (name: RegExp) => visitor.getByRole("checkbox", { name });
+	for (const name of [/^Reminders/, /^New questions/, /^All emails/])
+		await expect(box(name)).not.toBeChecked();
+
+	await box(/^Reminders/).check();
+	await button(visitor, "Save").click();
+	await expect(visitor.getByRole("status")).toHaveText(
+		"Saved. You won't get reminders. You'll still get new questions."
+	);
+	await page.goto(project, { waitUntil: "networkidle" });
+	const forms = section(page, "Client forms");
+	await expect(forms).toContainText("Sam Example has unsubscribed from reminders.");
+	await expect(button(page, "Email it again")).toBeVisible();
+	await expect(section(page, "Timeline")).toContainText("Sam Example unsubscribed from reminders");
+	await age(5);
+	await page.goto(`/reminders/${form}`, { waitUntil: "networkidle" });
+	await heading(page, "Sam Example hasn't answered");
+	await expect(page.getByText("They've unsubscribed from reminders")).toBeVisible();
+	await expect(page.getByRole("link", { name: "Text them" })).toBeVisible();
+	await check(page);
+	await page.goto("/", { waitUntil: "networkidle" });
+	await expect(section(page, "Are you still waiting?")).toContainText("reminders are off");
+
+	// Coming back shows what's off
+	await visitor.reload({ waitUntil: "networkidle" });
+	await expect(box(/^Reminders/)).toBeChecked();
+	await box(/^All emails/).check();
+	await expect(box(/^New questions/)).toBeDisabled();
+	await check(visitor);
+	await button(visitor, "Save").click();
+	await expect(visitor.getByRole("status")).toContainText("You won't get any more");
+	await page.goto(project, { waitUntil: "networkidle" });
+	await expect(forms).toContainText("so this can't be emailed");
+	await expect(button(page, "Email it again")).toHaveCount(0);
+	await expect(button(page, "Copy link")).toBeVisible();
+	await check(page);
+	await page
+		.getByRole("link", { name: new RegExp(business) })
+		.first()
+		.click();
+	await heading(page, business);
+	await expect(section(page, "Contacts")).toContainText("Unsubscribed from all emails");
+	await check(page);
+
+	await box(/^All emails/).uncheck();
+	await button(visitor, "Save").click();
+	await expect(visitor.getByRole("status")).toContainText("You'll get all of Jacob's emails.");
+
+	// A mail app's own button, once the Netlify function has passed it on
+	expect((await request.post("/api/unsubscribe", { data: { token } })).status()).toBe(204);
+	await visitor.reload({ waitUntil: "networkidle" });
+	await expect(box(/^All emails/)).toBeChecked();
+	expect((await request.post("/api/unsubscribe", { data: { token: "x" } })).status()).toBe(404);
+	expect((await visitor.goto("/unsubscribe/wrong"))!.status()).toBe(404);
+	await heading(visitor, "This link isn't working");
+	expect(await emailsTo(page, address)).toHaveLength(1);
 });

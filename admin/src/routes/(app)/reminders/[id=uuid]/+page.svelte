@@ -28,6 +28,10 @@
 
 <svelte:head><title>{title} | Pixel Mountain Admin</title></svelte:head>
 
+{#snippet preview(message: NonNullable<typeof data.message>)}
+	<EmailPreview to={message.to} subject={message.email.subject} html={message.preview} />
+{/snippet}
+
 <div class="top">
 	<a class="lnk" href="/projects/{data.project.id}">{data.client.name}, {data.project.name}</a>
 	<h1 class="h2">{title}</h1>
@@ -40,7 +44,11 @@
 	{:else if data.step === "approved"}
 		<p class="lede">It goes out after 9 on the next weekday, unless they answer first.</p>
 	{:else if data.step === "hand_over"}
-		<p class="lede">They've had 2 reminders, so no more will go out.</p>
+		<p class="lede">
+			{data.unsubscribed
+				? "They've unsubscribed from reminders, so none will be emailed."
+				: "They've had 2 reminders, so no more will go out."}
+		</p>
 	{/if}
 </div>
 
@@ -68,7 +76,7 @@
 	<section aria-labelledby="email">
 		<h2 id="email" class="title">The reminder</h2>
 		{#if data.message}
-			<EmailPreview to={data.message.to} email={data.message.email} />
+			{@render preview(data.message)}
 		{/if}
 		{#if data.problem}
 			<p>{data.problem}</p>
@@ -91,7 +99,7 @@
 		</div>
 	</section>
 {:else if data.step === "approved"}
-	{#if data.message}<EmailPreview to={data.message.to} email={data.message.email} />{/if}
+	{#if data.message}{@render preview(data.message)}{/if}
 	<ActionForm action="?/undo" button="Don't send it" done="It won't be sent" line />
 {:else if data.step === "hand_over"}
 	<section aria-labelledby="next">

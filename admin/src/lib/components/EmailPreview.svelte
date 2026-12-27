@@ -1,49 +1,49 @@
 <script lang="ts">
-	import { SIGN_OFF, type ClientEmail } from "#lib/forms/messages.ts";
+	// An email to a client, exactly as it's sent
+	let { to, subject, html }: { to: string; subject: string; html: string } = $props();
 
-	// An email to a client, word for word
-	let { to, email }: { to: string; email: ClientEmail } = $props();
+	let frame: HTMLIFrameElement;
+	let height = $state(480);
+	const fit = () => (height = frame.contentDocument?.body.offsetHeight || height);
 </script>
+
+<svelte:window onresize={fit} />
 
 <div class="email">
 	<p class="mute">To {to}</p>
-	<p class="subject">{email.subject}</p>
-	<p>{email.body}</p>
-	<p>
-		<span class="button">{email.button}<span class="visually-hidden">{" "}(button)</span></span>
-	</p>
-	<p class="sign">{SIGN_OFF}</p>
+	<p class="subject">{subject}</p>
+	<!-- Scripts stay blocked. Being the same origin only lets it be measured -->
+	<iframe
+		bind:this={frame}
+		title="The email"
+		sandbox="allow-same-origin"
+		srcdoc={html}
+		style:height="{height}px"
+		onload={fit}
+	></iframe>
 </div>
 
 <style>
 	.email {
 		display: grid;
-		gap: 12px;
+		gap: 8px;
 		width: 100%;
-		max-width: 560px;
-		padding: 20px;
-		background: var(--bg);
-		border: 1px solid var(--line-strong);
-		border-radius: 4px;
-		font-size: 17px;
+		max-width: 640px;
 		overflow-wrap: anywhere;
 	}
 
 	.subject {
+		font-size: 17px;
 		font-weight: 600;
 	}
 
-	/* Looks like the email's button, but can't be pressed here */
-	.button {
-		display: inline-block;
-		padding: 10px 18px;
-		font-weight: 600;
-		color: #fff;
-		background: var(--brand);
+	iframe {
+		display: block;
+		width: 100%;
+		margin-top: 8px;
+		border: 1px solid var(--line-strong);
 		border-radius: 4px;
-	}
-
-	.sign {
-		white-space: pre-line;
+		box-sizing: content-box;
+		max-width: calc(100% - 2px);
 	}
 </style>

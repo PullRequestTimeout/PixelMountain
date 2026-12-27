@@ -2,6 +2,7 @@ import { error, fail } from "@sveltejs/kit";
 import { z } from "zod";
 import { FORM_LINK_SECRET, JOB_SECRET } from "$app/env/private";
 import { emailProblem, sendEmail } from "#lib/server/email.ts";
+import { emailPreview } from "#lib/server/email-html.ts";
 import { read, record, refused, unsaved } from "#lib/server/records.ts";
 import {
 	draft,
@@ -34,7 +35,8 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 		client: { id: row.project.client_id, name: row.project.client.name },
 		items: items.map(({ id, label }) => ({ id, label })),
 		remindersSent: row.reminders_sent,
-		message: "problem" in message ? null : message,
+		message: "problem" in message ? null : { ...message, preview: emailPreview(message.email) },
+		unsubscribed: state.unsubscribed,
 		problem: "problem" in message ? message.problem : emailProblem,
 		open: inBusinessHours(now)
 	};

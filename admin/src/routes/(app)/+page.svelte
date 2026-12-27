@@ -46,14 +46,18 @@
 				<span class="mute">{things(data.reminders.length)} to check</span>
 			</div>
 			<ul>
-				{#each data.reminders as { id, action, name, client, items } (id)}
+				{#each data.reminders as { id, action, unsubscribed, name, client, items } (id)}
 					<li>
 						<span class="task">
 							<a href="/reminders/{id}">{name}, {client}</a>
 							<span class="mute">Waiting for {items}</span>
 						</span>
 						<span class="mute">
-							{action === "remind" ? "Reminder ready to send" : "No answer after 2 reminders"}
+							{action === "remind"
+								? "Reminder ready to send"
+								: unsubscribed
+									? "No answer, and reminders are off"
+									: "No answer after 2 reminders"}
 						</span>
 					</li>
 				{/each}

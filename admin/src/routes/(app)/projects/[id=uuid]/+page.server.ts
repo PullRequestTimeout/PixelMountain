@@ -35,6 +35,7 @@ import {
 	viewForm,
 	type FormRow
 } from "#lib/server/forms.ts";
+import { emailPreview } from "#lib/server/email-html.ts";
 import { emailProblem } from "#lib/server/email.ts";
 import {
 	blankIsNull,
@@ -98,7 +99,8 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 			.toSorted((a, b) => b.created_at.localeCompare(a.created_at))
 			.map((f) => {
 				const form = viewForm(f, url.origin);
-				return { ...form, email: formEmail(form, isWebsite(project.package)) };
+				const email = formEmail(form, isWebsite(project.package), url.origin);
+				return { ...form, email, preview: email && emailPreview(email) };
 			}),
 		emailProblem,
 		toAsk:

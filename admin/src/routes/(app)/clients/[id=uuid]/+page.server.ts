@@ -13,6 +13,7 @@ import {
 	required,
 	unsaved
 } from "#lib/server/records.ts";
+import type { Unsubscribed } from "#lib/unsubscribe.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 type Contact = {
@@ -21,6 +22,7 @@ type Contact = {
 	email: string | null;
 	phone: string | null;
 	is_main: boolean;
+	unsubscribed: Unsubscribed;
 };
 type Row = {
 	id: string;
@@ -43,7 +45,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		await locals.supabase
 			.from("clients")
 			.select(
-				`id, name, notes, last_heard_at, reminders_paused_until, contacts(id, name, email, phone, is_main),
+				`id, name, notes, last_heard_at, reminders_paused_until, contacts(id, name, email, phone, is_main, unsubscribed),
 				projects(id, name, stage, launch_on, items:project_items(status, waiting_on))`
 			)
 			.eq("id", params.id)

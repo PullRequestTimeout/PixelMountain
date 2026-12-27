@@ -6,15 +6,16 @@ import { FORM_LINK_SECRET } from "$app/env/private";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
 import { canAskFor, followUpQuestion, type AnswerKind } from "#lib/forms/follow-up.ts";
 import { questionsToAsk, type RequestStatus } from "#lib/forms/progress.ts";
-import { invite, reminder } from "#lib/forms/messages.ts";
+import { invite, reminder, type OutgoingEmail } from "#lib/forms/messages.ts";
 import { questionsLeft, templateProblems, type Question } from "#lib/forms/types.ts";
 import { isOpen, isWebsite, type Item, type Known, type Stage } from "#lib/projects.ts";
+import { isOff, type Unsubscribed } from "#lib/unsubscribe.ts";
 import { sendEmail } from "./email.ts";
 import { record, refused, unsaved } from "./records.ts";
-import { createToken, hashToken, isLinkOpen, newExpiry } from "./tokens.ts";
+import { createToken, hashToken, isLinkOpen, newExpiry, unsubscribeLink } from "./tokens.ts";
 
 export const FORM_COLUMNS = `id, status, token_hash, expires_at, completed_at, created_at, questions,
-	emailed_at, reminders, contact:contacts(name, phone, email), answers:form_answers(question_id, value, skipped)`;
+	emailed_at, reminders, contact:contacts(id, name, phone, email, unsubscribed), answers:form_answers(question_id, value, skipped)`;
 
 export type FormRow = {
 	id: string;
@@ -26,7 +27,13 @@ export type FormRow = {
 	questions: Question[];
 	emailed_at: string | null;
 	reminders: boolean;
-	contact: { name: string; phone: string | null; email: string | null } | null;
+	contact: {
+		id: string;
+		name: string;
+		phone: string | null;
+		email: string | null;
+		unsubscribed: Unsubscribed;
+	} | null;
 	answers: AnswerRow[];
 };
 
@@ -216,8 +223,9 @@ export async function openForm(supabase: SupabaseClient, project_id: string, id:
 // What "Email it" sends, for the project page to show and emailForm to send
 export function formEmail(
 	form: Pick<FormView, "questions" | "answers" | "contact" | "link">,
-	website: boolean
-) {
+	website: boolean,
+	origin: string
+): OutgoingEmail | null {
 	if (!form.link || !form.contact) return null;
 	const started = Object.keys(form.answers).length > 0;
 	const message = {
@@ -227,7 +235,11 @@ export function formEmail(
 		website,
 		started
 	};
-	return started ? reminder(message) : invite(message);
+	return {
+		...(started ? reminder(message) : invite(message)),
+		website,
+		unsubscribe: unsubscribeLink(form.contact.id, origin, FORM_LINK_SECRET)
+	};
 }
 
 // Emails the link, which also starts the wait for reminders
@@ -252,10 +264,14 @@ export async function emailForm(
 	if (!found.data) return fail(404, { problem: GONE });
 	const { project, sent_at, ...row } = found.data;
 	const form = viewForm(row, origin);
-	const email = formEmail(form, isWebsite(project.package));
+	const email = formEmail(form, isWebsite(project.package), origin);
 	if (!email) return fail(400, { problem: GONE });
 	if (!form.contact?.email)
 		return fail(400, { problem: "They have no email address. Add one on the client's page." });
+	if (isOff(form.contact.unsubscribed, "questions"))
+		return fail(400, {
+			problem: "They've unsubscribed from new questions. Text it or copy the link instead."
+		});
 	const failed = await sendEmail(form.contact.email, email, `form/${id}/${Date.parse(sent_at)}`);
 	if (failed) return fail(502, { problem: failed });
 	const now = new Date().toISOString();

@@ -14,6 +14,7 @@
 		STAGES,
 		type Item
 	} from "#lib/projects.ts";
+	import { describeKinds } from "#lib/unsubscribe.ts";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -167,6 +168,11 @@
 							{#if contact.email}<a class="reach" href="mailto:{contact.email}">
 									{contact.email}
 								</a>{/if}
+							{#if contact.unsubscribed.length}
+								<p class="mute">
+									Unsubscribed from {describeKinds(contact.unsubscribed, "conjunction")}
+								</p>
+							{/if}
 							{#if contact.phone}<a class="reach" href="tel:{dialable(contact.phone)}">
 									{formatPhone(contact.phone)}
 								</a>{/if}

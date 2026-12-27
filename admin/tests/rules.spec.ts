@@ -30,6 +30,7 @@ const sent: ReminderState = {
 	status: "sent",
 	stage: "intake",
 	reminders: true,
+	unsubscribed: false,
 	waiting: true,
 	sentAt: at("2027-01-04T18:00:00Z"),
 	completedAt: null,

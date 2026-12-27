@@ -19,6 +19,8 @@ export type ReminderState = {
 	stage: Stage;
 	// Only for forms that were emailed, until he stops them
 	reminders: boolean;
+	// They've turned reminders off, so he's told they haven't answered instead
+	unsubscribed: boolean;
 	// Whether anything the form asked for is still to come. On a finished form, that's files they
 	// said they'd email
 	waiting: boolean;
@@ -62,7 +64,7 @@ export function nextDue(state: ReminderState): Due | null {
 		time(state.snoozedAt)
 	);
 	const paused = time(state.pausedUntil);
-	if (state.remindersSent >= WAITS.length)
+	if (state.unsubscribed || state.remindersSent >= WAITS.length)
 		return { action: "hand_over", at: new Date(Math.max(since + HAND_OVER, paused)) };
 	const gap = state.lastAutoMessageAt ? time(state.lastAutoMessageAt) + MESSAGE_GAP : 0;
 	return {

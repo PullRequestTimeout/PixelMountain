@@ -53,6 +53,11 @@ describe("where visitors are sent", () => {
 		expect(redirectFor("/f", "signed_out")).toBe("/sign-in");
 	});
 
+	it("lets anyone with an email unsubscribe without signing in", () => {
+		for (const route of ["/unsubscribe/[token]", "/api/unsubscribe"])
+			expect(redirectFor(route, "signed_out")).toBeNull();
+	});
+
 	it("keeps reminders and devices private", () => {
 		for (const route of ["/(app)/reminders/[id=uuid]", "/api/push", "/api/notifications"])
 			expect(redirectFor(route, "signed_out")).toBe("/sign-in");

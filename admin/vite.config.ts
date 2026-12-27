@@ -20,7 +20,8 @@ export default defineConfig({
 					"script-src": ["self"],
 					// Svelte transitions and style: attributes need inline styles
 					"style-src": ["self", "unsafe-inline"],
-					"img-src": ["self", "blob:", "data:"],
+					// The logo in emails, for their previews
+					"img-src": ["self", "blob:", "data:", "https://pixelmountain.ca/assets/images/email/"],
 					"font-src": ["self"],
 					"connect-src": ["self"],
 					"worker-src": ["self"],

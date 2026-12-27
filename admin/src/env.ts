@@ -11,12 +11,12 @@ export const variables = defineEnvVars({
 	SUPABASE_SECRET_KEY: {
 		schema: z.string().min(1),
 		description:
-			"Bypasses the database rules. Only for client form links, counting sign-in tries and the hourly check"
+			"Bypasses the database rules. Only for client form and unsubscribe links, counting sign-in tries and the hourly check"
 	},
 	FORM_LINK_SECRET: {
 		schema: z.string().min(32),
 		description:
-			"Client form links are made from this. Changing it means links can't be shown again"
+			"Client form and unsubscribe links are made from this. Changing it means form links can't be shown again, and unsubscribe links already sent stop working"
 	},
 	// The rest are optional: without them, emails or notifications say they aren't set up
 	RESEND_API_KEY: {

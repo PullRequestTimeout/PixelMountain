@@ -38,6 +38,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			id: row.id,
 			action: due.action,
+			unsubscribed: state.unsubscribed,
 			name: row.contact?.name ?? "Someone",
 			client: row.project.client.name,
 			items: waitingFor(form)

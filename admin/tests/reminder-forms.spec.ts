@@ -1,16 +1,14 @@
 // The hourly check on the real migrations, on days chosen here
-import type { IncomingMessage } from "node:http";
 import type { PGlite } from "@electric-sql/pglite";
-import { createClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
-import { answer } from "../e2e/fake-rest.ts";
-import type { ClientEmail } from "../src/lib/forms/messages.ts";
+import type { OutgoingEmail } from "../src/lib/forms/messages.ts";
 import { followUpQuestion } from "../src/lib/forms/follow-up.ts";
 import { BY_EMAIL } from "../src/lib/forms/types.ts";
 import { announce, loadNotifications, markSeen } from "../src/lib/server/notifications.ts";
 import type { Notice } from "../src/lib/server/push.ts";
 import { hourlyCheck, loadReminder, sendReminder } from "../src/lib/server/reminder-forms.ts";
 import { createToken, hashToken } from "../src/lib/server/tokens.ts";
+import { clientFor } from "./local-client.ts";
 import { createDatabase } from "./local-database.ts";
 
 const SECRET = "secret";
@@ -22,34 +20,16 @@ const MONDAY = "2027-01-04T18:00:00Z";
 const THURSDAY = new Date("2027-01-07T19:00:00Z");
 
 let db: PGlite;
-let sent: { to: string; email: ClientEmail; key: string }[];
+let sent: { to: string; email: OutgoingEmail; key: string }[];
 let asked: Notice[];
 let refuse: string | null;
 let devices: number;
 
-const database = createClient("http://localhost", "x", {
-	auth: { persistSession: false },
-	global: {
-		fetch: async (input, init) => {
-			const url = new URL(String(input));
-			const headers = Object.fromEntries(new Headers(init?.headers));
-			const request = { url: url.href, method: init?.method ?? "GET", headers };
-			const { status, value } = await answer(
-				db,
-				"service_role",
-				{},
-				request as unknown as IncomingMessage,
-				url.searchParams,
-				init?.body ? JSON.parse(String(init.body)) : {}
-			);
-			return new Response(JSON.stringify(value), { status });
-		}
-	}
-});
+const database = clientFor(() => db);
 const sending = {
 	origin: "https://example.com",
 	secret: SECRET,
-	send: async (to: string, email: ClientEmail, key: string) => {
+	send: async (to: string, email: OutgoingEmail, key: string) => {
 		if (!refuse) sent.push({ to, email, key });
 		return refuse;
 	}
@@ -199,6 +179,30 @@ describe("the hourly check", () => {
 		await db.query("update form_requests set reminders_sent = 0, last_reminder_at = null");
 		await db.query("update project_items set status = 'received'");
 		expect(await check(new Date("2027-01-12T18:00:00Z"))).toEqual({ sent: 0, asked: 0, failed: 0 });
+	});
+
+	it("tells Jacob they haven't answered, instead of asking, once they've turned reminders off", async () => {
+		await approve(THURSDAY);
+		await db.query("update contacts set unsubscribed = '{reminders}'");
+		expect(await check(THURSDAY)).toEqual({ sent: 0, asked: 0, failed: 0 });
+		expect(await check(new Date("2027-01-08T19:00:00Z"))).toEqual({ sent: 0, asked: 1, failed: 0 });
+		expect(asked[0]).toMatchObject({
+			title: "Sam Smith hasn't answered",
+			body: "They've unsubscribed from reminders for Test Bakery. Tap to choose what's next."
+		});
+		const loaded = await loadReminder(database, FORM);
+		if (!loaded || "problem" in loaded) throw new Error("Not loaded");
+		expect(await sendReminder(database, loaded, THURSDAY, sending)).toMatch(/unsubscribed/);
+		expect(sent).toEqual([]);
+	});
+
+	it("still sends reminders to someone who only turned off new questions", async () => {
+		await approve(THURSDAY);
+		await db.query("update contacts set unsubscribed = '{questions}'");
+		expect(await check(THURSDAY)).toMatchObject({ sent: 1 });
+		expect(sent[0].email.unsubscribe).toMatch(
+			/^https:\/\/example.com\/unsubscribe\/[\w-]+\.[\w-]{32}$/
+		);
 	});
 
 	it("chases only the files they said they'd email", async () => {

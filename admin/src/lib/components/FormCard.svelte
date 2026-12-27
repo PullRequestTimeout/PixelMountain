@@ -1,17 +1,18 @@
 <script lang="ts">
 	import { toast } from "svelte-sonner";
-	import { textLink, type ClientEmail } from "#lib/forms/messages.ts";
+	import { textLink, type OutgoingEmail } from "#lib/forms/messages.ts";
 	import { describeAnswer, isByEmail } from "#lib/forms/progress.ts";
 	import { plainValues, visibleQuestions } from "#lib/forms/types.ts";
 	import { formatMoment } from "#lib/projects.ts";
 	import type { FormView } from "#lib/server/forms.ts";
+	import { isOff } from "#lib/unsubscribe.ts";
 	import ActionForm from "./ActionForm.svelte";
 	import ConfirmDelete from "./ConfirmDelete.svelte";
 	import EmailPreview from "./EmailPreview.svelte";
 
 	// One form: who it's for, how far they've got, and what they said
 	interface Props {
-		form: FormView & { email: ClientEmail | null };
+		form: FormView & { email: OutgoingEmail | null; preview: string | null };
 		clientId: string;
 		// Why emails can't be sent from here, if they can't
 		emailProblem: string | null;
@@ -32,6 +33,7 @@
 		if (form.expired) return "Link has run out";
 		return answered ? `${answered} of ${asked.length} answered` : "Not started";
 	});
+	const off = $derived(form.contact?.unsubscribed ?? []);
 	const text = $derived(
 		form.email && form.contact?.phone ? textLink(form.contact.phone, form.email) : null
 	);
@@ -78,7 +80,7 @@
 			{#if form.link}
 				<button type="button" class="btn" onclick={copy}>Copy link</button>
 				{#if text}<a class="btn btn--line" href={text}>Text it</a>{/if}
-				{#if !emailing}
+				{#if !emailing && !isOff(off, "questions")}
 					<button type="button" class="btn btn--line" onclick={() => (emailing = true)}>
 						{form.emailed_at ? "Email it again" : "Email it"}
 					</button>
@@ -106,7 +108,9 @@
 				about="for {name}"
 			/>
 		</div>
-		{#if form.email && emailing}
+		{#if form.link && isOff(off, "questions")}
+			<p class="until">{name} has unsubscribed from new questions, so this can't be emailed.</p>
+		{:else if form.email && form.preview && emailing}
 			<div class="emailing">
 				{#if !form.contact?.email}
 					<p>
@@ -114,7 +118,7 @@
 						<a class="inline" href="/clients/{clientId}">Add one</a>
 					</p>
 				{:else}
-					<EmailPreview to={form.contact.email} email={form.email} />
+					<EmailPreview to={form.contact.email} subject={form.email.subject} html={form.preview} />
 					{#if emailProblem}
 						<p>{emailProblem}</p>
 					{:else}
@@ -125,7 +129,11 @@
 							onsaved={() => (emailing = false)}
 						>
 							<input type="hidden" name="form" value={form.id} />
-							<p class="mute">You'll be asked before any reminder goes out.</p>
+							<p class="mute">
+								{isOff(off, "reminders")
+									? `${name} has unsubscribed from reminders, so none will go out.`
+									: "You'll be asked before any reminder goes out."}
+							</p>
 						</ActionForm>
 					{/if}
 				{/if}
@@ -141,7 +149,11 @@
 	{/if}
 	{#if reminding}
 		<div class="actions">
-			<p>Reminders are on. You'll be asked before each one.</p>
+			<p>
+				{isOff(off, "reminders")
+					? `${name} has unsubscribed from reminders. You'll be told if they don't answer.`
+					: "Reminders are on. You'll be asked before each one."}
+			</p>
 			<ActionForm action="?/stopReminders" button="Stop reminders" done="Reminders stopped" line>
 				<input type="hidden" name="form" value={form.id} />
 			</ActionForm>

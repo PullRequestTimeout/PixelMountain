@@ -2,19 +2,25 @@
 // what it needs as arguments, so the tests can run it on any day.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
-import { filesReminder, reminder, secondReminder, type ClientEmail } from "#lib/forms/messages.ts";
+import {
+	filesReminder,
+	reminder,
+	secondReminder,
+	type OutgoingEmail
+} from "#lib/forms/messages.ts";
 import { isByEmail, type RequestStatus } from "#lib/forms/progress.ts";
 import { questionsLeft, type Question } from "#lib/forms/types.ts";
 import { isWebsite, type Stage } from "#lib/projects.ts";
+import { isOff, type Unsubscribed } from "#lib/unsubscribe.ts";
 import { announce } from "./notifications.ts";
 import type { Notice } from "./push.ts";
 import { record } from "./records.ts";
 import { askKey, inBusinessHours, isApproved, isDue, nextDue } from "./reminders.ts";
-import { createToken, hashToken, newExpiry } from "./tokens.ts";
+import { createToken, hashToken, newExpiry, unsubscribeLink } from "./tokens.ts";
 
 const COLUMNS = `id, status, reminders, questions, token_hash, sent_at, completed_at, expires_at,
 	reminders_sent, last_reminder_at, reminder_approved_at, reminder_snoozed_at,
-	contact:contacts(name, email, phone), answers:form_answers(question_id, value, skipped),
+	contact:contacts(id, name, email, phone, unsubscribed), answers:form_answers(question_id, value, skipped),
 	project:projects(id, name, stage, package, client_id,
 		client:clients(name, reminders_paused_until, last_heard_at, last_auto_message_at),
 		items:project_items(id, key, label, status, request_id))`;
@@ -32,7 +38,13 @@ type Row = {
 	last_reminder_at: string | null;
 	reminder_approved_at: string | null;
 	reminder_snoozed_at: string | null;
-	contact: { name: string; email: string | null; phone: string | null } | null;
+	contact: {
+		id: string;
+		name: string;
+		email: string | null;
+		phone: string | null;
+		unsubscribed: Unsubscribed;
+	} | null;
 	answers: AnswerRow[];
 	project: {
 		id: string;
@@ -66,6 +78,7 @@ function view(row: Row) {
 		status: row.status,
 		stage: project.stage,
 		reminders: row.reminders,
+		unsubscribed: !!row.contact && isOff(row.contact.unsubscribed, "reminders"),
 		waiting: items.length > 0,
 		sentAt: date(row.sent_at),
 		completedAt: date(row.completed_at),
@@ -117,13 +130,15 @@ export function draft(
 	{ row, answers, items, state }: ReminderForm,
 	origin: string,
 	secret: string
-): { to: string; email: ClientEmail } | Failed {
+): { to: string; email: OutgoingEmail } | Failed {
 	const { contact } = row;
 	if (!contact?.email)
 		return { problem: "They have no email address. Add one on the client's page." };
 	const { name, email: to } = contact;
+	const website = isWebsite(row.project.package);
+	const footer = { website, unsubscribe: unsubscribeLink(contact.id, origin, secret) };
 	if (row.status === "done")
-		return { to, email: filesReminder({ name, items: items.map((i) => i.key) }) };
+		return { to, email: { ...filesReminder({ name, items: items.map((i) => i.key) }), ...footer } };
 	const token = createToken(row.id, secret);
 	if (hashToken(token) !== row.token_hash)
 		return { problem: "This form's link can't be shown again. Cancel it and make a new one." };
@@ -133,16 +148,17 @@ export function draft(
 		name,
 		count,
 		started,
-		website: isWebsite(row.project.package),
+		website,
 		url: `${origin}/f/${token}`
 	};
-	return { to, email: state.remindersSent ? secondReminder(message) : reminder(message) };
+	const words = state.remindersSent ? secondReminder(message) : reminder(message);
+	return { to, email: { ...words, ...footer } };
 }
 
 export type Sending = {
 	origin: string;
 	secret: string;
-	send: (to: string, email: ClientEmail, key: string) => Promise<string | null>;
+	send: (to: string, email: OutgoingEmail, key: string) => Promise<string | null>;
 };
 
 // Returns what went wrong, or null
@@ -153,6 +169,7 @@ export async function sendReminder(
 	{ origin, secret, send }: Sending
 ): Promise<string | null> {
 	const { row } = form;
+	if (form.state.unsubscribed) return "They've unsubscribed from reminders.";
 	const message = draft(form, origin, secret);
 	if ("problem" in message) return message.problem;
 
@@ -219,7 +236,7 @@ function notice(form: ReminderForm, action: "remind" | "hand_over"): Notice {
 			}
 		: {
 				title: `${name} hasn't answered`,
-				body: `Two reminders sent for ${row.project.client.name}. Tap to choose what's next.`,
+				body: `${form.state.unsubscribed ? "They've unsubscribed from reminders" : "Two reminders sent"} for ${row.project.client.name}. Tap to choose what's next.`,
 				url
 			};
 }

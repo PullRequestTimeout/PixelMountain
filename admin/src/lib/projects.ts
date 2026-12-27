@@ -243,6 +243,10 @@ export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "deta
 			return `Form emailed to ${who}`;
 		case "reminder_sent":
 			return `Reminder emailed to ${who}`;
+		case "unsubscribed":
+			return `${who} unsubscribed from ${detail.what}`;
+		case "resubscribed":
+			return `${who} turned emails back on`;
 		case "form_done":
 			return `Form finished by ${who}`;
 		case "form_cancelled":
