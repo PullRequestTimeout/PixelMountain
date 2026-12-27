@@ -16,6 +16,10 @@
 		children?: Snippet;
 		// Beside the button
 		extra?: Snippet;
+		// Replaces the button, for a form in steps
+		buttons?: Snippet<[boolean]>;
+		// Checks it first. False keeps it from being sent
+		ready?: () => boolean;
 		onsaved?: () => void;
 	}
 
@@ -27,6 +31,8 @@
 		line = false,
 		children,
 		extra,
+		buttons,
+		ready,
 		onsaved
 	}: Props = $props();
 
@@ -43,8 +49,10 @@
 <form
 	method="POST"
 	{action}
+	novalidate={!!ready}
 	oninput={() => (changed = true)}
-	{@attach enhance(() => {
+	{@attach enhance(({ cancel }) => {
+		if (ready && (busy || !ready())) return cancel();
 		busy = true;
 		problem = "";
 		// Anything typed while this one saves still counts as a change
@@ -68,12 +76,16 @@
 >
 	{@render children?.()}
 	<p class="problem" role="alert">{problem}</p>
-	<div class="actions">
-		<button class={["btn", line && "btn--line"]} disabled={busy}>
-			{busy ? "Saving…" : button}
-		</button>
-		{@render extra?.()}
-	</div>
+	{#if buttons}
+		{@render buttons(busy)}
+	{:else}
+		<div class="actions">
+			<button class={["btn", line && "btn--line"]} disabled={busy}>
+				{busy ? "Saving…" : button}
+			</button>
+			{@render extra?.()}
+		</div>
+	{/if}
 </form>
 
 <style>

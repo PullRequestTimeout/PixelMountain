@@ -47,6 +47,8 @@ test("due dates are saved, and Today shows what's coming up", async ({ page }) =
 	await page.goto("/clients/new", { waitUntil: "networkidle" });
 	await page.getByLabel("Business name").fill(business);
 	await page.getByLabel("Main contact").fill("Sam Example");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Package").selectOption("Pro");
 	await page.getByLabel("Stage").selectOption("Management");
 	await button(page, "Add client").click();

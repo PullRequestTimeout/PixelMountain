@@ -54,7 +54,9 @@ test("a client's login goes from their browser to Jacob's, and nobody between ca
 	await page.goto("/clients/new", { waitUntil: "networkidle" });
 	await page.getByLabel("Business name").fill(business);
 	await page.getByLabel("Main contact").fill("Sam Example");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Phone").fill("250 555 0100");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Package").selectOption("Essential");
 	await button(page, "Add client").click();
 	await heading(page, business);
