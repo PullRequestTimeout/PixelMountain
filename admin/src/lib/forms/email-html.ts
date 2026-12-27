@@ -1,27 +1,38 @@
 // What a client's email looks like. Pure, so the admin can show exactly what's sent
 import { OFFICE_EMAIL, SIGN_OFF, type OutgoingEmail } from "./messages.ts";
 
-const SITE = "https://pixelmountain.ca";
+export const SITE = "https://pixelmountain.ca";
 // Commercial email has to include one
-const ADDRESS = "PO Box 2242, Rossland, British Columbia V0G 1Y0";
+export const ADDRESS = "PO Box 2242, Rossland, British Columbia V0G 1Y0";
 const FONT =
 	"-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif";
 
 const escape = (text: string) =>
 	text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\r\n|\r|\n/g, "<br>");
 
-const why = (website: boolean) =>
-	`You're getting this because Pixel Mountain is working on ${website ? "your website" : "a project for you"}.`;
+const why = ({ website, finished }: Pick<OutgoingEmail, "website" | "finished">) =>
+	`You're getting this because Pixel Mountain ${finished ? "worked" : "is working"} on ${website ? "your website" : "a project for you"}.`;
 
 const isMail = (url: string) => url.startsWith("mailto:");
 
 // Tables and inline styles, because Outlook and Gmail ignore most other CSS. The layout matches the
 // public site's contact email, and the logo has to be a PNG at a full address
-export function emailHtml({ subject, body, button, url, website, unsubscribe }: OutgoingEmail) {
+export function emailHtml(email: OutgoingEmail) {
+	const { subject, body, button, url, unsubscribe } = email;
 	const link = (href: string, label: string, style = "") =>
 		`<a class="link" href="${escape(href)}" style="color:#005cb2;text-decoration:underline;${style}">${escape(label)}</a>`;
 	const text = `font-family:${FONT};font-size:17px;line-height:27px;color:#111111;`;
 	const small = `font-family:${FONT};font-size:13px;line-height:20px;color:#5b5b5b;`;
+	const action = (href: string, label: string) =>
+		`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#0070d5" style="border-radius:4px;background-color:#0070d5;">
+<a href="${escape(href)}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:17px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none;">${escape(label)}</a>
+</td></tr></table>
+<p class="mute" style="margin:16px 0 32px;${small}">${
+			isMail(href)
+				? `Or write to ${link(href, OFFICE_EMAIL)}`
+				: `If the button doesn't work, use this link:<br>${link(href, href, "word-break:break-all;")}`
+		}</p>
+`;
 	return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -53,18 +64,10 @@ export function emailHtml({ subject, body, button, url, website, unsubscribe }: 
 </td></tr>
 <tr><td class="card pad" style="padding:40px;background-color:#ffffff;">
 <p class="ink" style="margin:0 0 28px;${text}word-break:break-word;">${escape(body)}</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#0070d5" style="border-radius:4px;background-color:#0070d5;">
-<a href="${escape(url)}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:17px;line-height:22px;font-weight:600;color:#ffffff;text-decoration:none;">${escape(button)}</a>
-</td></tr></table>
-<p class="mute" style="margin:16px 0 32px;${small}">${
-		isMail(url)
-			? `Or write to ${link(url, OFFICE_EMAIL)}`
-			: `If the button doesn't work, use this link:<br>${link(url, url, "word-break:break-all;")}`
-	}</p>
-<p class="ink" style="margin:0;${text}">${escape(SIGN_OFF)}</p>
+${url && button ? action(url, button) : ""}<p class="ink" style="margin:0;${text}">${escape(SIGN_OFF)}</p>
 </td></tr>
 <tr><td class="mute pad" style="padding:20px 40px;${small}">
-${why(website)}<br>
+${why(email)}<br>
 ${link(SITE, "pixelmountain.ca")} &nbsp; ${link(unsubscribe, "Unsubscribe")}<br>
 ${ADDRESS}
 </td></tr>
@@ -74,12 +77,12 @@ ${ADDRESS}
 </html>`;
 }
 
-export const emailText = ({ body, button, url, website, unsubscribe }: OutgoingEmail) =>
+export const emailText = ({ body, button, url, unsubscribe, ...about }: OutgoingEmail) =>
 	[
 		body,
-		`${button}: ${isMail(url) ? OFFICE_EMAIL : url}`,
+		...(url ? [`${button}: ${isMail(url) ? OFFICE_EMAIL : url}`] : []),
 		SIGN_OFF,
-		`${why(website)}\n${SITE}\nUnsubscribe: ${unsubscribe}\n${ADDRESS}`
+		`${why(about)}\n${SITE}\nUnsubscribe: ${unsubscribe}\n${ADDRESS}`
 	].join("\n\n");
 
 // To look at in the admin, where its links shouldn't open

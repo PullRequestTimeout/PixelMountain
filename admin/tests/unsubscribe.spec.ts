@@ -101,7 +101,7 @@ describe("turning emails off", () => {
 		expect(isOff(["all"], "reminders")).toBe(true);
 		expect(isOff(["questions"], "reminders")).toBe(false);
 		expect(whatStillArrives(["reminders"])).toBe(
-			"You won't get reminders. You'll still get new questions."
+			"You won't get reminders. You'll still get new questions, updates and follow-ups."
 		);
 		expect(whatStillArrives(["reminders", "questions"])).toBe(
 			"You won't get reminders or new questions. You'll still get anything else."

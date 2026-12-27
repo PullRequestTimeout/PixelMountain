@@ -16,6 +16,7 @@ import { questionsToAsk } from "#lib/forms/progress.ts";
 import { formatPhone } from "#lib/phone.ts";
 import {
 	BUSINESSES,
+	finishedAfter,
 	isOpen,
 	isWebsite,
 	keysOf,
@@ -224,7 +225,13 @@ export const actions: Actions = {
 			.maybeSingle();
 		const problem =
 			refused(before) ??
-			unsaved(await supabase.from("projects").update(fields).eq("id", params.id).select("id"));
+			unsaved(
+				await supabase
+					.from("projects")
+					.update({ ...fields, ...(before.data && finishedAfter(before.data.stage, fields.stage)) })
+					.eq("id", params.id)
+					.select("id")
+			);
 		if (problem) return problem;
 
 		const log = { client_id: before.data!.client_id, project_id: params.id };

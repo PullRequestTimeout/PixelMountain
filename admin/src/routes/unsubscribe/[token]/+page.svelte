@@ -8,7 +8,9 @@
 
 	const ABOUT: Record<EmailKind, string> = {
 		reminders: "When Jacob is still waiting on something from you",
-		questions: "When Jacob needs to know something for your project"
+		questions: "When Jacob needs to know something for your project",
+		updates: "How your project or website is going",
+		follow_ups: "Now and then after a project, such as asking for a testimonial"
 	};
 
 	let all = $derived(data.off.includes("all"));

@@ -4,8 +4,13 @@ import { readdirSync, readFileSync } from "node:fs";
 
 const dir = new URL("../supabase/migrations/", import.meta.url);
 
-export async function createDatabase() {
+// `until` stops after that migration, to test what a later one does to rows already there
+export async function createDatabase({ until = "9999" } = {}) {
 	const db = new PGlite();
+	const run = async (wanted: (number: string) => boolean) => {
+		for (const file of readdirSync(dir).sort())
+			if (wanted(file.slice(0, 4))) await db.exec(readFileSync(new URL(file, dir), "utf8"));
+	};
 	// The parts of Supabase the migrations rely on
 	await db.exec(`
 		create role anon; create role authenticated; create role service_role bypassrls;
@@ -18,9 +23,8 @@ export async function createDatabase() {
 		alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 		grant execute on all functions in schema auth to anon, authenticated, service_role;
 	`);
-	for (const file of readdirSync(dir).sort())
-		await db.exec(readFileSync(new URL(file, dir), "utf8"));
-	return db;
+	await run((number) => number <= until);
+	return Object.assign(db, { migrate: (number: string) => run((n) => n === number) });
 }
 
 // Runs a query the way Supabase would for a signed-in (or signed-out) visitor

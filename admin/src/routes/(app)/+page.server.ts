@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import type { Stage, Task } from "#lib/projects.ts";
 import { ACTIVE, dueSoon, groupForToday, LAUNCHED } from "#lib/projects.ts";
+import { loadWaiting, messageTitle } from "#lib/server/messages.ts";
 import { must } from "#lib/server/records.ts";
 import { pushKeys } from "#lib/server/push-keys.ts";
 import { loadReminders, waitingFor } from "#lib/server/reminder-forms.ts";
@@ -29,8 +30,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.overrideTypes<Row[], { merge: false }>()
 	);
 	const now = new Date();
-	const forms = await loadReminders(locals.supabase);
-	if (!forms) error(500, "Couldn't reach the database. Please try again.");
+	const [forms, messages] = await Promise.all([
+		loadReminders(locals.supabase),
+		loadWaiting(locals.supabase, "draft")
+	]);
+	if (!forms || !messages) error(500, "Couldn't reach the database. Please try again.");
 	const reminders = forms.flatMap((form) => {
 		const { due, state, row } = form;
 		// Once he's said yes, there's nothing left for him to do
@@ -48,6 +52,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		...groupForToday(projects),
 		due: dueSoon(projects, now),
 		reminders,
+		messages: messages.map((m) => ({
+			id: m.id,
+			title: messageTitle(m),
+			subject: m.subject
+		})),
 		pushKey: pushKeys?.publicKey ?? null,
 		now
 	};

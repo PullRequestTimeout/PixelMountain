@@ -20,7 +20,11 @@ const TABLES = {
 	form_answers: "request_id,question_id",
 	activity: "id",
 	vault_key: "id",
-	notifications: "id"
+	notifications: "id",
+	leads: "id",
+	messages: "id",
+	email_templates: "key",
+	suppressions: "email"
 };
 const PAGE = 1000;
 

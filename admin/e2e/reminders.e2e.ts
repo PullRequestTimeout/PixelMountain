@@ -240,7 +240,7 @@ test("a client can choose which emails to stop", async ({ page, browser, request
 	await box(/^Reminders/).check();
 	await button(visitor, "Save").click();
 	await expect(visitor.getByRole("status")).toHaveText(
-		"Saved. You won't get reminders. You'll still get new questions."
+		"Saved. You won't get reminders. You'll still get new questions, updates and follow-ups."
 	);
 	await page.goto(project, { waitUntil: "networkidle" });
 	const forms = section(page, "Client forms");

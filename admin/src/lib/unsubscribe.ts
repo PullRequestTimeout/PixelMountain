@@ -2,7 +2,9 @@
 
 export const EMAIL_KINDS = {
 	reminders: "Reminders",
-	questions: "New questions"
+	questions: "New questions",
+	updates: "Updates",
+	follow_ups: "Follow-ups"
 } as const;
 export type EmailKind = keyof typeof EMAIL_KINDS;
 // "all" also covers kinds added later

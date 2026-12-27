@@ -20,7 +20,7 @@
 	const phone = $derived(data.contact?.phone);
 	// A mailto address is no use in a text, so files are asked for in words
 	const text = $derived(
-		phone && data.message && !data.message.email.url.startsWith("mailto:")
+		phone && data.message && !data.message.email.url?.startsWith("mailto:")
 			? textLink(phone, data.message.email)
 			: phone && `sms:${dialable(phone)}`
 	);

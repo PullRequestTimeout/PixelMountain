@@ -130,6 +130,12 @@ export const isLaunched = ({ stage }: { stage: Stage }) => LAUNCHED.includes(sta
 // Clients can be asked for things at any stage but these two
 export const isOpen = ({ stage }: { stage: Stage }) => stage !== "paused" && stage !== "closed";
 
+// When it was finished, if a change of stage says so. Moving a live site to management keeps the first date
+export function finishedAfter(from: Stage, to: Stage, now = new Date()) {
+	if (isActive({ stage: to })) return { finished_at: null };
+	return isActive({ stage: from }) && to !== "paused" ? { finished_at: now.toISOString() } : {};
+}
+
 type Counted = {
 	stage: Stage;
 	launch_on: string | null;
@@ -227,6 +233,13 @@ export type Activity = {
 	created_at: string;
 };
 
+const MESSAGES: Record<string, string> = {
+	check_in: "Check-in",
+	launched: "Question about their launch",
+	testimonial: "Testimonial request",
+	rebook: "Rebooking offer"
+};
+
 const label = (labels: Record<string, string>, key: string) => labels[key] ?? key;
 
 export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "detail">): string {
@@ -254,6 +267,12 @@ export function describeActivity({ kind, detail }: Pick<Activity, "kind" | "deta
 			return `Form emailed to ${who}`;
 		case "reminder_sent":
 			return `Reminder emailed to ${who}`;
+		case "message_sent":
+			return `${label(MESSAGES, detail.what)} sent to ${who}`;
+		case "replied":
+			return `Email from ${who}`;
+		case "wrote":
+			return `${who} used the contact form`;
 		case "unsubscribed":
 			return `${who} unsubscribed from ${detail.what}`;
 		case "resubscribed":

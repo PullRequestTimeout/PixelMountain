@@ -9,6 +9,7 @@
 	import type { FormView } from "#lib/server/forms.ts";
 	import { isOff } from "#lib/unsubscribe.ts";
 	import ActionForm from "./ActionForm.svelte";
+	import ComposeEmail from "./ComposeEmail.svelte";
 	import ConfirmDelete from "./ConfirmDelete.svelte";
 	import EmailPreview from "./EmailPreview.svelte";
 
@@ -21,15 +22,7 @@
 	}
 
 	let { form, clientId, emailProblem }: Props = $props();
-	// The email's words while he's changing them
-	let draft = $state<{ subject: string; body: string } | null>(null);
-	// What the preview shows, which catches up when he leaves a field
-	let previewed = $state({ subject: "", body: "" });
-
-	function write({ subject, body }: OutgoingEmail) {
-		draft = { subject, body };
-		previewed = { subject, body };
-	}
+	let writing = $state(false);
 
 	const name = $derived(form.contact?.name ?? "Someone");
 	const asked = $derived(visibleQuestions(form.questions, plainValues(form.answers)));
@@ -95,8 +88,8 @@
 				<a class="btn btn--line" href={form.link} target="_blank" rel="noopener">
 					Answer on a call
 				</a>
-				{#if form.email && !draft && !isOff(off, "questions")}
-					<button type="button" class="btn btn--line" onclick={() => write(form.email!)}>
+				{#if form.email && !writing && !isOff(off, "questions")}
+					<button type="button" class="btn btn--line" onclick={() => (writing = true)}>
 						{form.emailed_at ? "Email it again" : "Email it"}
 					</button>
 				{/if}
@@ -125,7 +118,7 @@
 		</div>
 		{#if form.link && isOff(off, "questions")}
 			<p class="until">{name} has unsubscribed from new questions, so this can't be emailed.</p>
-		{:else if form.email && draft}
+		{:else if form.email && writing}
 			<div class="emailing">
 				{#if !form.contact?.email}
 					<p>
@@ -137,52 +130,29 @@
 				{:else}
 					{#if emailProblem}
 						<p>{emailProblem}</p>
+						<EmailPreview
+							to={form.contact.email}
+							subject={form.email.subject}
+							html={emailPreview(form.email)}
+						/>
 					{:else}
-						<ActionForm
+						<ComposeEmail
 							action="?/emailForm"
-							button="Send email"
-							done="Email sent"
-							onsaved={() => (draft = null)}
+							to={form.contact.email}
+							words={form.email}
+							html={(words) => emailPreview({ ...form.email!, ...words })}
+							onsaved={() => (writing = false)}
 						>
 							<input type="hidden" name="form" value={form.id} />
-							<div class="field">
-								<label for="subject-{form.id}">Subject</label>
-								<input
-									id="subject-{form.id}"
-									name="subject"
-									maxlength="200"
-									autocomplete="off"
-									required
-									bind:value={draft.subject}
-									onchange={() => (previewed = { ...draft! })}
-								/>
-							</div>
-							<div class="field">
-								<label for="body-{form.id}">Message</label>
-								<textarea
-									id="body-{form.id}"
-									name="body"
-									rows="6"
-									maxlength="2000"
-									required
-									bind:value={draft.body}
-									onchange={() => (previewed = { ...draft! })}></textarea>
-							</div>
 							<p class="mute">
 								{isOff(off, "reminders")
 									? `${name} has unsubscribed from reminders, so none will go out.`
 									: "You'll be asked before any reminder goes out."}
 							</p>
-						</ActionForm>
+						</ComposeEmail>
 					{/if}
-					<!-- Under the button, so catching up never moves it -->
-					<EmailPreview
-						to={form.contact.email}
-						subject={previewed.subject}
-						html={emailPreview({ ...form.email, ...previewed })}
-					/>
 				{/if}
-				<button type="button" class="lnk" onclick={() => (draft = null)}>Don't email it</button>
+				<button type="button" class="lnk" onclick={() => (writing = false)}>Don't email it</button>
 			</div>
 		{/if}
 		{#if form.link && form.expires_at}
@@ -244,7 +214,7 @@
 		border-top: 1px solid var(--line);
 	}
 
-	.emailing > :global(form) {
+	.emailing :global(form) {
 		width: 100%;
 		max-width: 640px;
 	}

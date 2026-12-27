@@ -51,6 +51,13 @@
 				{/if}
 			</div>
 		</section>
+		<section class="panel" aria-labelledby="templates">
+			<div class="panel-head"><h2 id="templates" class="panel-title">Email templates</h2></div>
+			<div class="panel-body">
+				<p>The words check-ins and other emails start with.</p>
+				<a class="btn btn--line" href="/templates">Change the wording</a>
+			</div>
+		</section>
 		<section class="panel" id="backups" aria-labelledby="backups-title">
 			<div class="panel-head"><h2 id="backups-title" class="panel-title">Backups</h2></div>
 			<div class="panel-body">

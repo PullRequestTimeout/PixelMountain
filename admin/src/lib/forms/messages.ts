@@ -18,7 +18,7 @@ type Message = {
 	ask?: string;
 };
 
-const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
+export const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
 export const minutes = (count: number) => Math.max(1, Math.round(count * 0.6));
 const time = (count: number) => {
 	const n = minutes(count);
@@ -26,7 +26,7 @@ const time = (count: number) => {
 };
 
 // Names their business, because "your website" could be from anyone
-function work({ name, business, website }: Pick<Message, "name" | "business" | "website">) {
+export function work({ name, business, website }: Pick<Message, "name" | "business" | "website">) {
 	if (!website) return "your project";
 	const own = business.trim().replace(/^the\s+/i, "");
 	if (!own || own.toLowerCase() === name.trim().toLowerCase()) return "your website";
@@ -36,12 +36,16 @@ const things = (count: number) => (count === 1 ? "one thing" : `${count} things`
 
 export const topic = (website: boolean) => (website ? "about your website" : "for you");
 
-export type ClientEmail = { subject: string; body: string; button: string; url: string };
+export type LinkEmail = { subject: string; body: string; button: string; url: string };
+// A check-in has no link: they just reply
+export type ClientEmail = Omit<LinkEmail, "button" | "url"> & Partial<LinkEmail>;
 
 // With what the footer needs: whether the project is a website, and their own unsubscribe page
 // `contact` is who it's for, so a bounce can be traced back to them
 export type OutgoingEmail = ClientEmail & {
 	website: boolean;
+	// Whether the work is done, which the footer mentions
+	finished?: boolean;
 	unsubscribe: string;
 	contact?: string;
 };
@@ -51,7 +55,7 @@ export const SIGN_OFF = "Jacob\nPixel Mountain Creative";
 
 const link = (count: number) => (count === 1 ? "See the question" : "See the questions");
 
-export function invite({ name, count, url, ask, ...about }: Message): ClientEmail {
+export function invite({ name, count, url, ask, ...about }: Message): LinkEmail {
 	const project = work({ name, ...about });
 	const hi = `Hi ${first(name)}, `;
 	if (count === 1)
@@ -74,7 +78,7 @@ export function invite({ name, count, url, ask, ...about }: Message): ClientEmai
 // `started` is whether they've answered anything yet
 type Reminder = Message & { started: boolean };
 
-export function reminder({ name, count, url, ask, started, ...about }: Reminder): ClientEmail {
+export function reminder({ name, count, url, ask, started, ...about }: Reminder): LinkEmail {
 	const project = work({ name, ...about });
 	const hi = `Hi ${first(name)}, `;
 	const quote = ask ? ` ${count === 1 ? "It's" : "The first is"}: "${ask}"` : "";
@@ -93,7 +97,7 @@ export function reminder({ name, count, url, ask, started, ...about }: Reminder)
 			};
 }
 
-export function secondReminder({ name, count, url, started, ...about }: Reminder): ClientEmail {
+export function secondReminder({ name, count, url, started, ...about }: Reminder): LinkEmail {
 	const project = work({ name, ...about });
 	return {
 		subject: `Would a call be easier for ${project}?`,
@@ -116,7 +120,7 @@ export const changePassword = (name: string) =>
 	`Hi ${first(name)}, I'm all set with the login you sent, and I've deleted my copy. Please change that password when you have a minute. Thanks!`;
 
 // Files they said they'd email. Takes the items' keys, because their names are Jacob's own
-export function filesReminder({ name, items }: { name: string; items: string[] }): ClientEmail {
+export function filesReminder({ name, items }: { name: string; items: string[] }): LinkEmail {
 	const kinds = new Set(items.map((key) => (["logo", "photos"].includes(key) ? key : "files")));
 	const files = new Intl.ListFormat("en-GB").format(
 		["logo", "photos", "files"].filter((kind) => kinds.has(kind))

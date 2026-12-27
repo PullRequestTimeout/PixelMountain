@@ -89,6 +89,8 @@ createServer(async (req, res) => {
 		);
 		return reply(200, {});
 	}
+	// For what only a job, or time passing, would do. Tests share the database, so change only your own rows
+	if (pathname === "/test/sql") return reply(200, (await db.query(body.sql, body.values)).rows);
 	if (pathname === "/auth/v1/.well-known/jwks.json") return reply(200, { keys: [jwk] });
 	// A reset email. The link's code is kept for the test to use
 	if (pathname === "/auth/v1/recover") {

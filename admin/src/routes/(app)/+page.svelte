@@ -33,7 +33,7 @@
 
 <h1 class="h2">Today</h1>
 
-{#if !data.me.length && !data.client.length}
+{#if !data.me.length && !data.client.length && !data.messages.length}
 	<div class="empty">
 		<p class="lede">Nothing needs doing right now.</p>
 		<a class="btn" href="/clients/new">Add client</a>
@@ -59,6 +59,25 @@
 									? "No answer, and reminders are off"
 									: "No answer after 2 reminders"}
 						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+	{#if data.messages.length}
+		<section class="panel" aria-labelledby="messages">
+			<div class="panel-head">
+				<h2 id="messages" class="panel-title">Ready to send</h2>
+				<span class="mute">
+					{data.messages.length}
+					{data.messages.length === 1 ? "email" : "emails"} to check
+				</span>
+			</div>
+			<ul>
+				{#each data.messages as { id, title, subject } (id)}
+					<li>
+						<a href="/messages/{id}">{title}</a>
+						<span class="mute">{subject}</span>
 					</li>
 				{/each}
 			</ul>
