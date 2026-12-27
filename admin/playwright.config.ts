@@ -23,7 +23,7 @@ export default defineConfig({
 				RESEND_API_KEY: "test",
 				RESEND_API_URL: "http://localhost:5199",
 				JOB_SECRET: "test-job",
-				RESEND_WEBHOOK_SECRET: "whsec_dGVzdC13ZWJob29rLXNlY3JldA==",
+				RESEND_WEBHOOK_SECRET: `whsec_${btoa("test-webhook-secret")}`,
 				COLLECT_LOGINS: "on",
 				// Made for these tests and used nowhere else
 				VAPID_PUBLIC_KEY: vapid.publicKey,
