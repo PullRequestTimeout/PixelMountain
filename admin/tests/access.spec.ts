@@ -58,8 +58,13 @@ describe("where visitors are sent", () => {
 			expect(redirectFor(route, "signed_out")).toBeNull();
 	});
 
-	it("keeps reminders and devices private", () => {
-		for (const route of ["/(app)/reminders/[id=uuid]", "/api/push", "/api/notifications"])
+	it("keeps reminders, briefs and devices private", () => {
+		for (const route of [
+			"/(app)/reminders/[id=uuid]",
+			"/(app)/projects/[id=uuid]/brief",
+			"/api/push",
+			"/api/notifications"
+		])
 			expect(redirectFor(route, "signed_out")).toBe("/sign-in");
 	});
 

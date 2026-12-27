@@ -197,6 +197,22 @@
 	</section>
 {/if}
 
+{#if data.website}
+	<section aria-labelledby="brief">
+		<div>
+			<h2 id="brief" class="title">Build brief</h2>
+			<p class="mute">
+				What they've told you, links to their files and what's still missing, in one Markdown file.
+				Your private notes aren't in it.
+			</p>
+		</div>
+		<!-- A full page load, so if the sign-in has run out it shows that instead of saving it as the file -->
+		<a class="btn btn--line download" href="/projects/{project.id}/brief" data-sveltekit-reload>
+			Download the brief
+		</a>
+	</section>
+{/if}
+
 <div class="columns">
 	<section aria-labelledby="known">
 		<div>
@@ -327,7 +343,8 @@
 		gap: 16px;
 	}
 
-	.more {
+	.more,
+	.download {
 		justify-self: start;
 	}
 

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -108,6 +109,24 @@ test("a client's answers reach the project, and they can stop and come back", as
 	await expect(page.getByLabel("Status of Photos", { exact: true })).toHaveValue("needed");
 	await expect(page.getByLabel("Waiting on for Photos", { exact: true })).toHaveValue("me");
 	await expect(section(page, "Timeline")).toContainText("Form finished by Sam Example");
+
+	await page.getByLabel("Only you can see these").fill("Private thoughts");
+	await section(page, "Private notes").getByRole("button", { name: "Save" }).click();
+	await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+	await section(page, "Build brief").screenshot({ path: test.info().outputPath("brief.png") });
+	const started = page.waitForEvent("download");
+	await page.getByRole("link", { name: "Download the brief" }).click();
+	const download = await started;
+	expect(download.suggestedFilename()).toMatch(/^form-bakery-.+-brief\.md$/);
+	const brief = await readFile(await download.path(), "utf8");
+	expect(brief).toContain("- Address: 1 Test St");
+	expect(brief).toContain("> <b>Bread</b>");
+	expect(brief).toContain("- Logo: <https://drive.google.com/logo>");
+	expect(brief).toContain("- Photos: with Jacob; they weren't sure");
+	expect(brief).not.toContain("Private thoughts");
+	const visitor = await browser.newContext();
+	const refused = await visitor.request.get(`${page.url()}/brief`, { maxRedirects: 0 });
+	expect(refused.status()).toBe(303);
 });
 
 test("files promised by email stay with the client until Jacob marks them", async ({
