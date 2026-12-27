@@ -7,6 +7,8 @@ import { must } from "#lib/server/records.ts";
 import { pushKeys } from "#lib/server/push-keys.ts";
 import { loadReminders, waitingFor } from "#lib/server/reminder-forms.ts";
 import { isApproved, isDue } from "#lib/server/reminders.ts";
+import { lastCheck } from "#lib/server/site-care.ts";
+import { domainOf, isCheckDue, isDown, type Site } from "#lib/sites.ts";
 import type { PageServerLoad } from "./$types";
 
 type Row = {
@@ -16,6 +18,10 @@ type Row = {
 	launch_on: string | null;
 	client: { name: string };
 	items: Task[];
+};
+
+type SiteRow = Pick<Site, "id" | "url" | "active" | "fails" | "created_at"> & {
+	security_checks: { created_at: string }[];
 };
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -31,7 +37,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.overrideTypes<Row[], { merge: false }>()
 	);
 	const now = new Date();
-	const [forms, messages, leads] = await Promise.all([
+	const [forms, messages, leads, sites] = await Promise.all([
 		loadReminders(locals.supabase),
 		loadWaiting(locals.supabase, "draft"),
 		locals.supabase
@@ -42,9 +48,17 @@ export const load: PageServerLoad = async ({ locals }) => {
 			.overrideTypes<
 				Pick<Lead, "id" | "business" | "name" | "stage" | "follow_up_on">[],
 				{ merge: false }
-			>()
+			>(),
+		locals.supabase
+			.from("sites")
+			.select("id, url, active, fails, created_at, security_checks(created_at)")
+			.eq("active", true)
+			.order("created_at")
+			.overrideTypes<SiteRow[], { merge: false }>()
 	]);
 	if (!forms || !messages) error(500, "Couldn't reach the database. Please try again.");
+	const watched = must(sites);
+	const due = watched.filter((s) => isCheckDue(lastCheck(s), now)).length;
 	const reminders = forms.flatMap((form) => {
 		const { due, state, row } = form;
 		// Once he's said yes, there's nothing left for him to do
@@ -68,6 +82,21 @@ export const load: PageServerLoad = async ({ locals }) => {
 				title: leadTitle(l),
 				note: l.stage === "new" ? "New" : "Follow up"
 			})),
+		sites: [
+			...watched
+				.filter(isDown)
+				.map((s) => ({ href: `/sites/${s.id}`, title: domainOf(s.url), note: "Down", now: true })),
+			...(due
+				? [
+						{
+							href: "/sites",
+							title: "Run the security check",
+							note: `${due} ${due === 1 ? "site is" : "sites are"} due`,
+							now: false
+						}
+					]
+				: [])
+		],
 		due: dueSoon(projects, now),
 		reminders,
 		messages: messages.map((m) => ({

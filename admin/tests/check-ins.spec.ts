@@ -12,6 +12,7 @@ import {
 	type ClientMessage
 } from "../src/lib/server/messages.ts";
 import type { Notice } from "../src/lib/server/push.ts";
+import { describeReport } from "../src/lib/sites.ts";
 import { fill, TEMPLATES, unfinished, unknownBlank } from "../src/lib/templates.ts";
 import { clientFor } from "./local-client.ts";
 import { createDatabase } from "./local-database.ts";
@@ -95,7 +96,17 @@ describe("templates", () => {
 		name: "Sam Smith",
 		business: "The Test Bakery",
 		package: "pro",
-		referrer: "Al Li"
+		referrer: "Al Li",
+		month: "December",
+		// The longest a report gets
+		results: describeReport({
+			domain: "example.com",
+			uptime: 99.98,
+			checks: 2976,
+			outages: { count: 1, ms: 60_000 },
+			speed: 100,
+			secure_on: "2026-12-10"
+		})
 	};
 
 	it("fill in every blank they use", () => {
@@ -268,7 +279,7 @@ describe("the hourly check", () => {
 		expect(emailHtml(email)).not.toMatch(/undefined|href=""|background-color:#0070d5/);
 		expect(emailText(email)).toContain("Pixel Mountain is working on your website");
 		expect(emailText(email)).not.toContain("undefined");
-		expect(emailText({ ...email, finished: true })).toContain("worked on your website");
+		expect(emailText({ ...email, work: "done" })).toContain("worked on your website");
 	});
 });
 

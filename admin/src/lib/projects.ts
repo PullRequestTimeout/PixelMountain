@@ -237,7 +237,8 @@ const MESSAGES: Record<string, string> = {
 	check_in: "Check-in",
 	launched: "Question about their launch",
 	testimonial: "Testimonial request",
-	rebook: "Rebooking offer"
+	rebook: "Rebooking offer",
+	report: "Monthly report"
 };
 
 const label = (labels: Record<string, string>, key: string) => labels[key] ?? key;

@@ -33,6 +33,8 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 		email,
 		preview: email && emailPreview(email),
 		problem: messageProblem(message) ?? emailProblem,
+		// Whether a report mentions the security check
+		secure: !!message.report?.content.secure_on,
 		open: inBusinessHours(new Date())
 	};
 };

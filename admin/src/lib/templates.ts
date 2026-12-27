@@ -41,6 +41,12 @@ export const TEMPLATES = {
 		subject: "New photos this year?",
 		body: "Hi {first}, it's been almost a year since I took photos for {business}. If you have an event coming up, or need something new, reply with a date and I'll see if I'm free."
 	},
+	report: {
+		label: "Monthly report",
+		about: "At the start of each month, for websites you look after",
+		subject: "{project} in {month}",
+		body: "Hi {first}, here's how {project} did in {month}. {results} If there's anything you'd like changed, just reply."
+	},
 	outreach_published: {
 		label: "Address published",
 		about: "A business that hasn't heard from you before",
@@ -87,7 +93,9 @@ export const BLANKS = {
 	first: "Their first name",
 	business: "Their business",
 	project: 'Such as "the Test Bakery website"',
-	referrer: "Who referred you"
+	referrer: "Who referred you",
+	month: "The month a report is for",
+	results: "What a report found"
 } as const;
 
 export type Facts = {
@@ -95,17 +103,26 @@ export type Facts = {
 	business: string;
 	package?: string | null;
 	referrer?: string;
+	// In place of the project's usual name, for a client with several websites
+	project?: string;
+	month?: string;
+	results?: string;
 };
 
 const PHOTOS = ["weddings", "website-photos"];
 export const isShoot = (chosen: string | null) => !!chosen && PHOTOS.includes(chosen);
 
-export function fill(words: Words, { name, business, package: chosen = null, referrer }: Facts) {
+export function fill(words: Words, facts: Facts) {
+	const { name, business, package: chosen = null, referrer, month, results } = facts;
 	const values: Record<string, string> = {
 		first: first(name),
 		business: business.trim() || "your business",
-		project: isShoot(chosen) ? "your photos" : work({ name, business, website: isWebsite(chosen) }),
-		referrer: referrer?.trim() || "[who referred you]"
+		project:
+			facts.project ??
+			(isShoot(chosen) ? "your photos" : work({ name, business, website: isWebsite(chosen) })),
+		referrer: referrer?.trim() || "[who referred you]",
+		...(month && { month }),
+		...(results && { results })
 	};
 	const put = (text: string) => text.replace(/\{(\w+)\}/g, (blank, key) => values[key] ?? blank);
 	// A subject can start with one, such as "the Test Bakery website"

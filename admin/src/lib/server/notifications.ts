@@ -39,6 +39,13 @@ export async function announce(
 	return push({ ...notice, unseen });
 }
 
+// True the first time it's called with this key, for things to do once. False if it can't tell
+export async function isFirst(database: SupabaseClient, key: string): Promise<boolean> {
+	const { error } = await database.from("jobs").insert({ key });
+	if (error && error.code !== "23505") console.error("Couldn't record a job:", error.code);
+	return !error;
+}
+
 // Takes them off the list for good: one, or everything up to the newest one he was shown
 export async function clearNotifications(
 	database: SupabaseClient,

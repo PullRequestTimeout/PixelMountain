@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describeFailed, type EmailFailed } from "#lib/email-problems.ts";
 import type { OutgoingEmail } from "#lib/forms/messages.ts";
 import { countWaiting, isWebsite, type Item, type Stage } from "#lib/projects.ts";
+import type { Report } from "#lib/sites.ts";
 import { fill, TEMPLATES, unfinished, type TemplateKey, type Words } from "#lib/templates.ts";
 import { isOff, type EmailKind, type Unsubscribed } from "#lib/unsubscribe.ts";
 import { suggest, type MessageKind } from "./check-ins.ts";
@@ -12,7 +13,7 @@ import type { Notice } from "./push.ts";
 import { record } from "./records.ts";
 import type { Sending } from "./reminder-forms.ts";
 import { inBusinessHours } from "./reminders.ts";
-import { unsubscribeLink } from "./tokens.ts";
+import { reportLink, unsubscribeLink } from "./tokens.ts";
 
 type Failed = { problem: string };
 const DATABASE = "Couldn't reach the database. Please try again.";
@@ -22,14 +23,16 @@ export const TITLES: Record<MessageKind, (business: string) => string> = {
 	check_in: (business) => `Check in with ${business}?`,
 	launched: (business) => `Ask ${business} how their website is going?`,
 	testimonial: (business) => `Ask ${business} for a testimonial?`,
-	rebook: (business) => `Offer ${business} another shoot?`
+	rebook: (business) => `Offer ${business} another shoot?`,
+	report: (business) => `Send ${business} their monthly report?`
 };
 // Which of the unsubscribe page's choices turns it off
 const OFF: Record<MessageKind, EmailKind> = {
 	check_in: "updates",
 	launched: "updates",
 	testimonial: "follow_ups",
-	rebook: "follow_ups"
+	rebook: "follow_ups",
+	report: "updates"
 };
 
 // Jacob's own words where he's changed them
@@ -226,16 +229,18 @@ type Row = Words & {
 	status: "draft" | "approved" | "sent" | "skipped";
 	client_id: string;
 	project_id: string | null;
+	report_id: string | null;
 	done_at: string | null;
 	client: { name: string };
 	project: { id: string; name: string; package: string | null; stage: Stage } | null;
 	contact: Omit<Contact, "is_main"> | null;
+	report: { content: Report } | null;
 };
 export type ClientMessage = Row;
 
-const COLUMNS = `id, kind, status, subject, body, client_id, project_id, done_at, client:clients(name),
+const COLUMNS = `id, kind, status, subject, body, client_id, project_id, report_id, done_at, client:clients(name),
 	project:projects(id, name, package, stage),
-	contact:contacts(id, name, email, phone, unsubscribed, email_failed)`;
+	contact:contacts(id, name, email, phone, unsubscribed, email_failed), report:reports(content)`;
 
 // The ones for clients. Outreach is on each lead's own page
 export async function loadMessage(
@@ -278,7 +283,7 @@ export function messageProblem({ kind, contact }: Row): string | null {
 }
 
 export function messageEmail(
-	{ kind, contact, project, ...words }: Row,
+	{ kind, contact, project, report_id, ...words }: Row,
 	origin: string,
 	secret: string
 ): OutgoingEmail | null {
@@ -286,8 +291,9 @@ export function messageEmail(
 	return {
 		subject: words.subject,
 		body: words.body,
-		website: isWebsite(project?.package ?? null),
-		finished: kind !== "check_in",
+		...(report_id && { button: "See the report", url: reportLink(report_id, origin, secret) }),
+		website: kind === "report" || isWebsite(project?.package ?? null),
+		work: kind === "check_in" ? "doing" : kind === "report" ? "ongoing" : "done",
 		unsubscribe: unsubscribeLink(contact.id, origin, secret),
 		contact: contact.id
 	};

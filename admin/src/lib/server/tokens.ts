@@ -20,10 +20,16 @@ export const createStopToken = (contactId: string, secret: string) =>
 export const createLeadStopToken = (leadId: string, secret: string) =>
 	`${leadId}.${sign(`stop-lead:${leadId}`, secret)}`;
 
+// A monthly report's page
+export const createReportToken = (reportId: string, secret: string) =>
+	`${reportId}.${sign(`report:${reportId}`, secret)}`;
+
 export const readStopToken = (token: string, secret: string) =>
 	readToken(token, secret, createStopToken);
 export const readLeadStopToken = (token: string, secret: string) =>
 	readToken(token, secret, createLeadStopToken);
+export const readReportToken = (token: string, secret: string) =>
+	readToken(token, secret, createReportToken);
 
 function readToken(token: string, secret: string, create: typeof createStopToken): string | null {
 	const [id] = token.split(".");
@@ -40,6 +46,9 @@ export const unsubscribeLink = (contactId: string, origin: string, secret: strin
 
 export const leadUnsubscribeLink = (leadId: string, origin: string, secret: string) =>
 	`${origin}/unsubscribe/${createLeadStopToken(leadId, secret)}`;
+
+export const reportLink = (reportId: string, origin: string, secret: string) =>
+	`${origin}/report/${createReportToken(reportId, secret)}`;
 
 type Link = { status: string; expires_at: string | null };
 

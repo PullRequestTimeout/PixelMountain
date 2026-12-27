@@ -21,6 +21,7 @@ type Session = { user: User; amr: { method: string; timestamp: number }[]; aal: 
 const users = new Map<string, User>();
 const sessions = new Map<string, Session>();
 const emails: object[] = [];
+const answers = new Map<string, object>();
 const passwords = new Map<string, string>();
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const seconds = () => Math.floor(Date.now() / 1000);
@@ -77,6 +78,15 @@ createServer(async (req, res) => {
 	if (pathname === "/mailbox/send") {
 		emails.push({ ...body, to: [body.to], mailbox: true });
 		return reply(200, { id: `<${randomUUID()}@test>` });
+	}
+	// Clients' sites, and everyone the site checks ask about them. A test says what each address answers
+	if (pathname === "/test/answers") {
+		for (const [key, value] of Object.entries(body)) answers.set(key, value as object);
+		return reply(200, {});
+	}
+	if (pathname.startsWith("/sites/")) {
+		const found = answers.get(`${pathname.slice(7)} ${body[0]}`);
+		return found === undefined ? reply(404, {}) : reply(200, found);
 	}
 	if (pathname === "/emails") return reply(200, emails);
 	// Makes a form look as if it was sent days ago

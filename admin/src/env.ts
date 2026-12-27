@@ -47,6 +47,19 @@ export const variables = defineEnvVars({
 		schema: z.string().optional(),
 		description: "Lets the public site's contact form add a lead. The same value is set there"
 	},
+	GITHUB_TOKEN: {
+		schema: z.string().optional(),
+		description:
+			"Reads package-lock.json from clients' private repositories. Read-only, for their contents alone"
+	},
+	PAGESPEED_API_KEY: {
+		schema: z.string().optional(),
+		description: "Google's speed test. It works without one, but is refused more often"
+	},
+	SITES_API_URL: {
+		schema: z.string().optional(),
+		description: "Only for the browser tests, which stand in for clients' sites"
+	},
 	COLLECT_LOGINS: {
 		schema: z.string().optional(),
 		description:

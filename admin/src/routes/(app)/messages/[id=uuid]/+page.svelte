@@ -12,7 +12,9 @@
 	const after = $derived(
 		data.kind === "check_in"
 			? "You'll be asked again in 2 weeks, unless they're in touch first."
-			: "You won't be asked about this one again."
+			: data.kind === "report"
+				? "You'll get another one next month."
+				: "You won't be asked about this one again."
 	);
 </script>
 
@@ -49,12 +51,24 @@
 					words={data.email}
 					html={(words) => emailPreview({ ...data.email!, ...words })}
 				>
+					{#if data.kind === "report"}
+						<p class="mute">
+							Did you change anything on the site last month? Add a line about it.
+							{#if !data.secure}
+								The security check isn't mentioned, because there wasn't one last month, or it found
+								something serious to fix.
+							{/if}
+						</p>
+					{/if}
 					{#if !data.open}
 						<p class="mute">
 							It's outside business hours, so this goes out after 9 on the next weekday.
 						</p>
 					{/if}
 				</ComposeEmail>
+			{/if}
+			{#if data.kind === "report" && data.email.url}
+				<a class="lnk" href={data.email.url} target="_blank">See the report they'll open</a>
 			{/if}
 		</div>
 	</section>
@@ -64,7 +78,7 @@
 			<p class="mute">Skip it, and {after[0].toLowerCase()}{after.slice(1)}</p>
 			<div class="others">
 				{#if phone}
-					<a class="btn btn--line" href={textLink(phone, { body: data.email.body })}>Text it</a>
+					<a class="btn btn--line" href={textLink(phone, data.email)}>Text it</a>
 					<ActionForm action="?/texted" button="I've been in touch" done="Recorded" line />
 				{/if}
 				<ActionForm action="?/skip" button="Skip it" done="Skipped" line />

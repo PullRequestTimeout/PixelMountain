@@ -33,12 +33,22 @@
 
 <h1 class="h2">Today</h1>
 
-{#if !data.me.length && !data.client.length && !data.messages.length && !data.leads.length}
+{#if !data.me.length && !data.client.length && !data.messages.length && !data.leads.length && !data.sites.length}
 	<div class="empty">
 		<p class="lede">Nothing needs doing right now.</p>
 		<a class="btn" href="/clients/new">Add client</a>
 	</div>
 {:else}
+	{#if data.sites.length}
+		<section class="panel" aria-labelledby="sites">
+			<div class="panel-head"><h2 id="sites" class="panel-title">Websites</h2></div>
+			<ul>
+				{#each data.sites as { href, title, note, now } (href)}
+					<li><a {href}>{title}</a><span class={now ? "overdue" : "mute"}>{note}</span></li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 	{#if data.reminders.length}
 		<section class="panel" aria-labelledby="reminders">
 			<div class="panel-head">

@@ -35,12 +35,13 @@ const STEPS: Record<Access, string> = {
 	in: "/"
 };
 
-// Form and unsubscribe links check their own token, the hourly check and the public site's contact form their own secrets, and the webhook a
-// signature
+// Form, report and unsubscribe links check their own token, the scheduled checks and the public site's
+// contact form their own secrets, and the webhook a signature
 const PUBLIC = [
 	"/sign-out",
 	"/preview/form",
 	"/f/[token]",
+	"/report/[token]",
 	"/unsubscribe/[token]",
 	"/api/unsubscribe",
 	"/api/jobs",

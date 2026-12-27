@@ -44,8 +44,8 @@ export type ClientEmail = Omit<LinkEmail, "button" | "url"> & Partial<LinkEmail>
 // `contact` is who it's for, so a bounce can be traced back to them
 export type OutgoingEmail = ClientEmail & {
 	website: boolean;
-	// Whether the work is done, which the footer mentions
-	finished?: boolean;
+	// What the footer says about it: still being made, looked after each month, or finished
+	work?: "doing" | "ongoing" | "done";
 	unsubscribe: string;
 	contact?: string;
 };

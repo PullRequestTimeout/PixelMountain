@@ -103,13 +103,17 @@ describe("database access", () => {
 		expect((await db.query("select key from private.attempts")).rows).toEqual([{ key: "c" }]);
 	});
 
-	it("only lets server code count or clear tries", async () => {
+	it("only lets server code count or clear tries, or count site checks", async () => {
 		const owner = { sub: OWNER, aal: "aal2" };
 		for (const [role, claims] of [
 			["anon", {}],
 			["authenticated", owner]
 		] as const)
-			for (const call of ["count_attempt('a', 3, 15)", "clear_attempts('a')"])
+			for (const call of [
+				"count_attempt('a', 3, 15)",
+				"clear_attempts('a')",
+				"count_site_check(gen_random_uuid(), current_date, true)"
+			])
 				await expect(as(role, claims, `select ${call}`)).rejects.toThrow(/permission denied/);
 		await expect(as("authenticated", owner, "select * from private.attempts")).rejects.toThrow(
 			/permission denied/

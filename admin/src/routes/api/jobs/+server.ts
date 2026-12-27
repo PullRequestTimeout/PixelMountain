@@ -1,4 +1,4 @@
-// Run every hour by netlify/functions/hourly.ts, which holds the same secret
+// Run by the schedules in netlify/functions, which hold the same secret
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { error, json } from "@sveltejs/kit";
@@ -11,6 +11,9 @@ import { pushKeys } from "#lib/server/push-keys.ts";
 import { hourlyCheck } from "#lib/server/reminder-forms.ts";
 import { LOOK_BACK, recordMail } from "#lib/server/replies.ts";
 import { followUps } from "#lib/server/leads.ts";
+import { careForSites } from "#lib/server/site-care.ts";
+import { checkSites } from "#lib/server/site-checks.ts";
+import { tools } from "#lib/server/site-tools.ts";
 import { upkeep } from "#lib/server/upkeep.ts";
 import type { RequestHandler } from "./$types";
 
@@ -37,10 +40,12 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	if (!JOB_SECRET || !timingSafeEqual(digest(given), digest(`Bearer ${JOB_SECRET}`)))
 		error(404, "Not found");
 	const now = new Date();
-	// Reading the mailbox is its own request, because a slow mail server shouldn't hold up the rest
+	const push = (notice: Notice) => notify(database, pushKeys, notice);
+	// Whatever waits on someone else's server is its own request, so it can't hold up the rest
 	const { do: job } = await request.json().catch(() => ({}));
 	if (job === "mail") return json(await checkMail(now));
-	const push = (notice: Notice) => notify(database, pushKeys, notice);
+	if (job === "sites") return json(await checkSites(database, now, tools.page, push));
+	if (job === "care") return json(await careForSites(database, now, tools, push));
 	const sending = {
 		origin: url.origin,
 		secret: FORM_LINK_SECRET,

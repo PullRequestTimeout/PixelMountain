@@ -7,7 +7,8 @@ import { MESSAGE_GAP } from "./reminders.ts";
 
 const DAY = 86_400_000;
 
-export type MessageKind = "check_in" | "launched" | "testimonial" | "rebook";
+// Reports come from reports.ts instead
+export type MessageKind = "check_in" | "launched" | "testimonial" | "rebook" | "report";
 
 const EVERY = 14 * DAY;
 // Days after a project is finished, and when it's too late to bring up. The end keeps old projects from

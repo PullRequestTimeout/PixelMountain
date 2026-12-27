@@ -26,6 +26,7 @@ export default defineConfig({
 				MAIL_PASSWORD: "test",
 				MAIL_API_URL: "http://localhost:5199",
 				LEAD_SECRET: "test-lead",
+				SITES_API_URL: "http://localhost:5199",
 				JOB_SECRET: "test-job",
 				RESEND_WEBHOOK_SECRET: `whsec_${btoa("test-webhook-secret")}`,
 				COLLECT_LOGINS: "on",

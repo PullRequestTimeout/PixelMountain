@@ -24,7 +24,13 @@ const TABLES = {
 	leads: "id",
 	messages: "id",
 	email_templates: "key",
-	suppressions: "email"
+	suppressions: "email",
+	sites: "id",
+	site_days: "site_id,day",
+	outages: "id",
+	site_speeds: "site_id,month",
+	security_checks: "id",
+	reports: "id"
 };
 const PAGE = 1000;
 

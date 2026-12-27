@@ -10,8 +10,9 @@ const FONT =
 const escape = (text: string) =>
 	text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\r\n|\r|\n/g, "<br>");
 
-const why = ({ website, finished }: Pick<OutgoingEmail, "website" | "finished">) =>
-	`You're getting this because Pixel Mountain ${finished ? "worked" : "is working"} on ${website ? "your website" : "a project for you"}.`;
+const DOING = { doing: "is working on", ongoing: "looks after", done: "worked on" };
+const why = ({ website, work = "doing" }: Pick<OutgoingEmail, "website" | "work">) =>
+	`You're getting this because Pixel Mountain ${DOING[work]} ${website ? "your website" : "a project for you"}.`;
 
 const isMail = (url: string) => url.startsWith("mailto:");
 
