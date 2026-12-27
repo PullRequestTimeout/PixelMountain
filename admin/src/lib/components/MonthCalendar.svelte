@@ -39,14 +39,14 @@
 >
 	{#snippet children({ months, weekdays })}
 		<div class="head">
-			<Calendar.PrevButton aria-label="Previous month">
+			<Calendar.PrevButton class="icon-btn" aria-label="Previous month">
 				<Icon name="arrow-left" size="20" />
 			</Calendar.PrevButton>
 			<div class="when">
 				<Calendar.MonthSelect aria-label="Month" />
 				<Calendar.YearSelect aria-label="Year" {years} />
 			</div>
-			<Calendar.NextButton aria-label="Next month">
+			<Calendar.NextButton class="icon-btn" aria-label="Next month">
 				<Icon name="arrow-right" size="20" />
 			</Calendar.NextButton>
 		</div>
@@ -82,15 +82,6 @@
 		align-items: center;
 		justify-content: space-between;
 		margin-bottom: 8px;
-	}
-
-	.head :global(button) {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		border-radius: 4px;
-		cursor: pointer;
 	}
 
 	.head :global(button[data-disabled]) {
@@ -176,7 +167,6 @@
 	}
 
 	@media (hover: hover) {
-		.head :global(button:not([data-disabled]):hover),
 		.when :global(select:hover),
 		:global([data-calendar-day]:not([data-selected], [data-disabled]):hover) {
 			background: color-mix(in srgb, var(--ink) 10%, transparent);

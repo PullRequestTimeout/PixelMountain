@@ -93,7 +93,7 @@
 </div>
 
 <div class="columns">
-	<div class="group">
+	<div class="stack">
 		<section class="panel" aria-labelledby="projects">
 			<div class="panel-head">
 				<h2 id="projects" class="panel-title">Projects</h2>
@@ -104,28 +104,26 @@
 			{:else}
 				<p class="panel-empty mute">No projects.</p>
 			{/if}
+			<details>
+				<summary class="lnk">Add project</summary>
+				<ActionForm action="?/addProject" button="Add project" done="Project added">
+					<div class="field">
+						<label for="project">Project name</label>
+						<input id="project" name="name" maxlength="200" autocomplete="off" required />
+					</div>
+					<SelectField
+						id="package"
+						name="package"
+						label="Package"
+						options={PACKAGES}
+						blank="Choose one"
+						required
+					/>
+					<SelectField id="stage" name="stage" label="Stage" options={STAGES} value="intake" />
+				</ActionForm>
+			</details>
 		</section>
-		<details>
-			<summary class="lnk">Add project</summary>
-			<ActionForm action="?/addProject" button="Add project" done="Project added">
-				<div class="field">
-					<label for="project">Project name</label>
-					<input id="project" name="name" maxlength="200" autocomplete="off" required />
-				</div>
-				<SelectField
-					id="package"
-					name="package"
-					label="Package"
-					options={PACKAGES}
-					blank="Choose one"
-					required
-				/>
-				<SelectField id="stage" name="stage" label="Stage" options={STAGES} value="intake" />
-			</ActionForm>
-		</details>
-	</div>
 
-	<div class="group">
 		<section class="panel" aria-labelledby="contacts">
 			<div class="panel-head">
 				<h2 id="contacts" class="panel-title">Contacts</h2>
@@ -196,48 +194,55 @@
 					<li class="mute">No contacts.</li>
 				{/each}
 			</ul>
+			<div class="panel-body">
+				{#if editing === "new"}
+					<ActionForm
+						action="?/addContact"
+						button="Add contact"
+						done="Contact added"
+						onsaved={() => (editing = "")}
+						extra={cancel}
+					>
+						{@render person("new")}
+					</ActionForm>
+				{:else}
+					<button class="lnk" onclick={() => (editing = "new")}>Add contact</button>
+				{/if}
+			</div>
 		</section>
-		{#if editing === "new"}
-			<ActionForm
-				action="?/addContact"
-				button="Add contact"
-				done="Contact added"
-				onsaved={() => (editing = "")}
-				extra={cancel}
-			>
-				{@render person("new")}
-			</ActionForm>
-		{:else}
-			<button class="lnk" onclick={() => (editing = "new")}>Add contact</button>
-		{/if}
+	</div>
+
+	<div class="stack">
+		<section class="panel" aria-labelledby="notes-title">
+			<div class="panel-head"><h2 id="notes-title" class="panel-title">Private notes</h2></div>
+			<div class="panel-body">
+				<ActionForm action="?/notes" button="Save">
+					<div class="field">
+						<label for="notes">Only you can see these</label>
+						<textarea id="notes" name="notes" value={client.notes} maxlength="20000"></textarea>
+					</div>
+				</ActionForm>
+			</div>
+		</section>
+		<section class="panel" aria-labelledby="reminders">
+			<div class="panel-head"><h2 id="reminders" class="panel-title">Reminders</h2></div>
+			<div class="panel-body">
+				<EditPanel action="?/pause" label={data.pausedUntil ? "Change" : "Pause reminders"}>
+					{#snippet view()}
+						<p>
+							{data.pausedUntil
+								? `Paused until ${formatDay(data.pausedUntil)}.`
+								: "You'll be asked before any reminder goes to this client."}
+						</p>
+					{/snippet}
+					{#snippet fields()}
+						<DateField id="until" name="until" label="Pause until" value={data.pausedUntil} />
+					{/snippet}
+				</EditPanel>
+			</div>
+		</section>
 	</div>
 </div>
-
-<section class="notes" aria-labelledby="reminders">
-	<h2 id="reminders" class="title">Reminders</h2>
-	<EditPanel action="?/pause" label={data.pausedUntil ? "Change" : "Pause reminders"}>
-		{#snippet view()}
-			<p>
-				{data.pausedUntil
-					? `Paused until ${formatDay(data.pausedUntil)}.`
-					: "You'll be asked before any reminder goes to this client."}
-			</p>
-		{/snippet}
-		{#snippet fields()}
-			<DateField id="until" name="until" label="Pause until" value={data.pausedUntil} />
-		{/snippet}
-	</EditPanel>
-</section>
-
-<section class="notes" aria-labelledby="notes-title">
-	<h2 id="notes-title" class="title">Private notes</h2>
-	<ActionForm action="?/notes" button="Save">
-		<div class="field">
-			<label for="notes">Only you can see these</label>
-			<textarea id="notes" name="notes" value={client.notes} maxlength="20000"></textarea>
-		</div>
-	</ActionForm>
-</section>
 
 <div>
 	<ConfirmDelete
@@ -267,35 +272,8 @@
 		gap: 12px 20px;
 	}
 
-	.columns {
-		display: grid;
-		align-items: start;
-		gap: 48px 24px;
-	}
-
-	.group,
-	.notes {
-		display: grid;
-		gap: 20px;
-		min-width: 0;
-	}
-
-	.group > .lnk {
-		justify-self: start;
-	}
-
-	.notes {
-		max-width: 640px;
-	}
-
 	summary {
-		cursor: pointer;
-		list-style: none;
-		margin-bottom: 16px;
-	}
-
-	summary::-webkit-details-marker {
-		display: none;
+		margin-bottom: 12px;
 	}
 
 	li {
@@ -312,6 +290,10 @@
 		align-items: center;
 		justify-content: space-between;
 		width: 100%;
+	}
+
+	.person > :global(.icon-btn) {
+		margin-right: -12px;
 	}
 
 	.name {
@@ -332,11 +314,5 @@
 		align-items: center;
 		gap: 8px 24px;
 		margin-top: 4px;
-	}
-
-	@media (min-width: 900px) {
-		.columns {
-			grid-template-columns: 1fr 1fr;
-		}
 	}
 </style>

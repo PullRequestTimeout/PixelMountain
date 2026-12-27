@@ -181,7 +181,7 @@ test("signing out everywhere ends other devices' sessions", async ({ page, brows
 		await code(device, "123456");
 		await heading(device, "Today");
 	}
-	await page.getByRole("button", { name: "Account" }).click();
+	await page.goto("/account");
 	await page.getByRole("button", { name: "Sign out everywhere" }).click();
 	await expect(page).toHaveURL("/sign-in");
 	await other.goto("/");

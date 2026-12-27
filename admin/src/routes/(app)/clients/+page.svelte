@@ -44,7 +44,7 @@
 <svelte:head><title>Clients | Pixel Mountain Admin</title></svelte:head>
 
 <div class="top">
-	<h1 class="page-title">Clients</h1>
+	<h1 class="h2">Clients</h1>
 	<a class="btn" href="/clients/new">Add client</a>
 </div>
 
@@ -87,7 +87,7 @@
 	.top {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: end;
+		align-items: center;
 		justify-content: space-between;
 		gap: 24px;
 	}

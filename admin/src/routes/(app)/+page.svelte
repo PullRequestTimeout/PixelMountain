@@ -31,7 +31,7 @@
 
 <svelte:head><title>Today | Pixel Mountain Admin</title></svelte:head>
 
-<h1 class="page-title">Today</h1>
+<h1 class="h2">Today</h1>
 
 {#if !data.me.length && !data.client.length}
 	<div class="empty">
@@ -87,15 +87,15 @@
 			</ul>
 		</section>
 	{/if}
-	<div class="groups">
+	<div class="columns">
 		{@render group("me", "Waiting on me", data.me, forMe)}
 		{@render group("client", "Waiting on clients", data.client, forClient)}
 	</div>
-	<section class="panel" aria-labelledby="launches">
-		<div class="panel-head">
-			<h2 id="launches" class="panel-title">Launch dates</h2>
-		</div>
-		{#if data.launches.length}
+	{#if data.launches.length}
+		<section class="panel" aria-labelledby="launches">
+			<div class="panel-head">
+				<h2 id="launches" class="panel-title">Launch dates</h2>
+			</div>
 			<ul>
 				{#each data.launches as project (project.id)}
 					<li>
@@ -107,13 +107,11 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
-			<p class="panel-empty mute">No launch dates set.</p>
-		{/if}
-	</section>
+		</section>
+	{/if}
 {/if}
 
-<Notifications publicKey={data.pushKey} />
+<Notifications publicKey={data.pushKey} prompt />
 
 {#snippet group(
 	id: Waiting,
@@ -135,21 +133,6 @@
 {/snippet}
 
 <style>
-	/* Closer than the page's usual spacing, because the panels already separate them */
-	.groups {
-		display: grid;
-		align-items: start;
-		gap: 24px;
-	}
-
-	section:has(~ .groups) {
-		margin-bottom: -24px;
-	}
-
-	.groups ~ :global(section) {
-		margin-top: -24px;
-	}
-
 	.empty {
 		display: grid;
 		gap: 20px;
@@ -178,22 +161,6 @@
 	@media (hover: hover) {
 		li a:hover {
 			color: var(--link);
-		}
-	}
-
-	@media (min-width: 720px) {
-		section:has(~ .groups) {
-			margin-bottom: -40px;
-		}
-
-		.groups ~ :global(section) {
-			margin-top: -40px;
-		}
-	}
-
-	@media (min-width: 900px) {
-		.groups {
-			grid-template-columns: 1fr 1fr;
 		}
 	}
 </style>

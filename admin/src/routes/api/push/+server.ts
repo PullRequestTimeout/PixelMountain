@@ -35,8 +35,8 @@ export const POST: RequestHandler = async ({ request, locals: { supabase } }) =>
 				client_id: null,
 				title: "Notifications are working",
 				body: "You'll be asked here before any reminder goes out.",
-				// Not just "/", or opening Today would mark it as seen before the bell showed it
-				url: "/#notifications"
+				// Not just "/account", or opening it would mark this as seen before the bell showed it
+				url: "/account#notifications"
 			},
 			(notice) => notify(supabase, pushKeys, notice)
 		);

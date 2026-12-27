@@ -43,6 +43,7 @@
 			/>
 			<button
 				type="button"
+				class="icon-btn"
 				aria-label="Show password"
 				aria-pressed={shown}
 				onclick={() => (shown = !shown)}
@@ -86,10 +87,6 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
 		color: var(--mute);
 	}
 </style>

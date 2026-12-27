@@ -26,11 +26,7 @@
 </script>
 
 <AlertDialog.Root bind:open>
-	<AlertDialog.Trigger
-		class={icon
-			? "grid size-11 place-items-center text-muted-foreground hover:text-foreground"
-			: "lnk"}
-	>
+	<AlertDialog.Trigger class={icon ? "icon-btn text-muted-foreground" : "lnk"}>
 		{#if icon}
 			<Icon name={icon} size="20" /><span class="visually-hidden">{label} {about}</span>
 		{:else}

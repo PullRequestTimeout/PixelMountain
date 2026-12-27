@@ -26,7 +26,9 @@ async function addClient(page: Page, chosen = "Essential", stage = "Intake") {
 	await page.goto("/clients/new", { waitUntil: "networkidle" });
 	await page.getByLabel("Business name").fill(business);
 	await page.getByLabel("Main contact").fill("Sam Example");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Email").fill("sam@example.com");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Package").selectOption(chosen);
 	await page.getByLabel("Stage").selectOption(stage);
 	await button(page, "Add client").click();
@@ -99,21 +101,50 @@ test("a group stays open as its last item is finished, then starts closed", asyn
 	await expect(last).toHaveValue("not_needed");
 });
 
-test("the business name and a real email are needed", async ({ page }) => {
+test("adding a client goes a step at a time, and checks each one", async ({ page, baseURL }) => {
 	await page.goto("/clients/new", { waitUntil: "networkidle" });
-	// Past the browser's own checks, to reach the server's
-	await page
-		.locator("form[method=POST]")
-		.last()
-		.evaluate((f: HTMLFormElement) => (f.noValidate = true));
+	const steps = page.getByRole("list", { name: "Steps" });
+	const current = steps.locator("[aria-current=step]");
 	await page.getByLabel("Main contact").fill("Sam");
-	await button(page, "Add client").click();
-	await expect(page.getByRole("alert")).toHaveText("Add the business name.");
+	await button(page, "Next").click();
+	await expect(current).toContainText("Client");
+	await expect(page.getByLabel("Business name")).toBeFocused();
 	await page.getByLabel("Business name").fill("Bakery");
+	// Enter moves on, and doesn't send it
+	await page.getByLabel("Business name").press("Enter");
+	await expect(current).toContainText("Contact");
+	await expect(page.getByLabel("Email")).toBeFocused();
 	await page.getByLabel("Email").fill("sam at example");
+	await button(page, "Next").click();
+	await expect(current).toContainText("Contact");
+	await page.getByLabel("Email").fill("sam@example.com");
+	await button(page, "Next").click();
+	await expect(current).toContainText("Project");
+	await check(page);
 	await button(page, "Add client").click();
-	await expect(page.getByRole("alert")).toHaveText("That email doesn't look right.");
+	await expect(page.getByLabel("Package")).toBeFocused();
+
+	// Going back keeps everything, and an earlier mistake is caught at the end
+	await steps.getByRole("button", { name: /Client/ }).click();
 	await expect(page.getByLabel("Main contact")).toHaveValue("Sam");
+	await page.getByLabel("Business name").fill("");
+	await steps.getByRole("button", { name: /Project/ }).click();
+	await page.getByLabel("Package").selectOption("Essential");
+	await button(page, "Add client").click();
+	await expect(page.getByLabel("Business name")).toBeFocused();
+
+	// The server checks as well
+	const send = async (form: object) => {
+		const response = await page.request.post("/clients/new", {
+			form: { contact: "Sam", project: "Website", package: "essential", stage: "intake", ...form },
+			headers: { accept: "application/json", origin: baseURL!, "x-sveltekit-action": "true" }
+		});
+		return JSON.stringify(await response.json());
+	};
+	expect(await send({ business: "", email: "" })).toContain("Add the business name.");
+	expect(await send({ business: "Bakery", email: "sam at example" })).toContain(
+		"That email doesn't look right."
+	);
 });
 
 test("changing an item saves it and passes it over", async ({ page }) => {
@@ -195,8 +226,12 @@ test("project details, what's known and notes are kept", async ({ page }) => {
 	const known = section(page, "What we already know");
 	await expect(button(page, "Edit details")).toBeFocused();
 	await button(page, "Edit what we know").click();
+	await expect(known.getByRole("textbox")).toHaveCount(3);
+	await known.getByRole("button", { name: /Business/ }).click();
 	await known.getByLabel("Type of business").selectOption("Food and drink");
+	await known.getByRole("button", { name: /Services/ }).click();
 	await known.getByLabel("What they offer").fill("Bread\n\nCakes\nBread");
+	await known.getByRole("button", { name: /Contact/ }).click();
 	// Saved with Enter, straight from the field
 	await known.getByLabel("Phone").fill("2505550100");
 	await known.getByLabel("Phone").press("Enter");

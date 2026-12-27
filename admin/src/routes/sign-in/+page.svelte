@@ -48,6 +48,7 @@
 			/>
 			<button
 				type="button"
+				class="icon-btn"
 				aria-label="Show password"
 				aria-pressed={shown}
 				title={shown ? "Hide password" : "Show password"}
@@ -85,16 +86,6 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
 		color: var(--mute);
-		cursor: pointer;
-		transition: color 0.2s;
-	}
-
-	.password button:hover {
-		color: var(--ink);
 	}
 </style>

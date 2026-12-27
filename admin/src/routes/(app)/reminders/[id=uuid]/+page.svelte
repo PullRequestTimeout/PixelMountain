@@ -73,55 +73,69 @@
 {/if}
 
 {#if data.step === "remind"}
-	<section aria-labelledby="email">
-		<h2 id="email" class="title">The reminder</h2>
-		{#if data.message}
-			{@render preview(data.message)}
-		{/if}
-		{#if data.problem}
-			<p>{data.problem}</p>
-		{:else}
-			<ActionForm
-				action="?/send"
-				button="Yes, send it"
-				done={data.open ? "Reminder sent" : "It'll go out on the next weekday"}
-			>
-				{#if !data.open}
-					<p class="mute">
-						It's outside business hours, so this goes out after 9 on the next weekday.
-					</p>
-				{/if}
-			</ActionForm>
-		{/if}
-		<div class="others">
-			<ActionForm action="?/later" button="Ask me again later" done="You'll be asked again" line />
-			<ActionForm action="?/stop" button="Stop reminders" done="Reminders stopped" line />
+	<section class="panel" aria-labelledby="email">
+		<div class="panel-head"><h2 id="email" class="panel-title">The reminder</h2></div>
+		<div class="panel-body">
+			{#if data.message}
+				{@render preview(data.message)}
+			{/if}
+			{#if data.problem}
+				<p>{data.problem}</p>
+			{:else}
+				<ActionForm
+					action="?/send"
+					button="Yes, send it"
+					done={data.open ? "Reminder sent" : "It'll go out on the next weekday"}
+				>
+					{#if !data.open}
+						<p class="mute">
+							It's outside business hours, so this goes out after 9 on the next weekday.
+						</p>
+					{/if}
+				</ActionForm>
+			{/if}
+			<div class="others">
+				<ActionForm
+					action="?/later"
+					button="Ask me again later"
+					done="You'll be asked again"
+					line
+				/>
+				<ActionForm action="?/stop" button="Stop reminders" done="Reminders stopped" line />
+			</div>
 		</div>
 	</section>
 {:else if data.step === "approved"}
 	{#if data.message}{@render preview(data.message)}{/if}
 	<ActionForm action="?/undo" button="Don't send it" done="It won't be sent" line />
 {:else if data.step === "hand_over"}
-	<section aria-labelledby="next">
-		<h2 id="next" class="title">What's next?</h2>
-		{#if phone}
-			<div class="others">
-				<a class="btn" href={text}>Text them</a>
-				<a class="btn btn--line" href="tel:{dialable(phone)}">Call {formatPhone(phone)}</a>
-			</div>
-		{:else}
-			<p>
-				There's no phone number for them.
-				<a class="add" href="/clients/{data.client.id}">Add one</a>
+	<section class="panel" aria-labelledby="next">
+		<div class="panel-head"><h2 id="next" class="panel-title">What's next?</h2></div>
+		<div class="panel-body">
+			{#if phone}
+				<div class="others">
+					<a class="btn" href={text}>Text them</a>
+					<a class="btn btn--line" href="tel:{dialable(phone)}">Call {formatPhone(phone)}</a>
+				</div>
+			{:else}
+				<p>
+					There's no phone number for them.
+					<a class="add" href="/clients/{data.client.id}">Add one</a>
+				</p>
+			{/if}
+			<p class="mute">
+				Or carry on with stand-ins. They stay on your list to approve or replace before launch.
 			</p>
-		{/if}
-		<p class="mute">
-			Or carry on with stand-ins. They stay on your list to approve or replace before launch.
-		</p>
-		<div class="others">
-			<ActionForm action="?/standIn" button="Use stand-ins" done="Marked as stand-ins" line />
-			<ActionForm action="?/later" button="Ask me again later" done="You'll be asked again" line />
-			<ActionForm action="?/stop" button="Stop asking me" done="Stopped" line />
+			<div class="others">
+				<ActionForm action="?/standIn" button="Use stand-ins" done="Marked as stand-ins" line />
+				<ActionForm
+					action="?/later"
+					button="Ask me again later"
+					done="You'll be asked again"
+					line
+				/>
+				<ActionForm action="?/stop" button="Stop asking me" done="Stopped" line />
+			</div>
 		</div>
 	</section>
 {/if}
@@ -132,12 +146,6 @@
 		justify-items: start;
 		gap: 16px;
 		overflow-wrap: anywhere;
-	}
-
-	section:not(.panel) {
-		display: grid;
-		justify-items: start;
-		gap: 20px;
 	}
 
 	.panel {

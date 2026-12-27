@@ -19,7 +19,9 @@
 	async function toggle(open: boolean) {
 		editing = open;
 		await tick();
-		panel.querySelector<HTMLElement>(open ? "input, select, textarea" : "button")?.focus();
+		panel
+			.querySelector<HTMLElement>(open ? ":is(input, select, textarea):not([hidden] *)" : "button")
+			?.focus();
 	}
 </script>
 

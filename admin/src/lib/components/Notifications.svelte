@@ -4,7 +4,9 @@
 	import { toast } from "svelte-sonner";
 
 	// Turns notifications on or off for the device it's shown on
-	let { publicKey }: { publicKey: string | null } = $props();
+	// `prompt` only shows it where they could be on but aren't
+	let { publicKey, prompt = false }: { publicKey: string | null; prompt?: boolean } = $props();
+	let offered = $state(false);
 
 	let status = $state<"checking" | "unsupported" | "blocked" | "off" | "on">("checking");
 	let busy = $state(false);
@@ -24,6 +26,7 @@
 			return (status = "unsupported");
 		if (Notification.permission === "denied") return (status = "blocked");
 		status = (await current()) ? "on" : "off";
+		offered = status === "off" && !!publicKey;
 	});
 
 	async function send(body: object) {
@@ -96,34 +99,34 @@
 		}, "The test didn't arrive. Turn notifications off and on, then try again.");
 </script>
 
-<section class="panel" aria-labelledby="notifications">
-	<div class="panel-head">
-		<h2 id="notifications" class="panel-title">Notifications on this device</h2>
-	</div>
-	<div class="body">
-		{#if !publicKey}
-			<p class="mute">Not set up yet. Everything still shows under the bell.</p>
-		{:else if status === "unsupported"}
-			<p>
-				On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. Open it from
-				there to turn notifications on.
-			</p>
-		{:else if status === "blocked"}
-			<p>Notifications are blocked for this site. Allow them in your browser's settings.</p>
-		{:else if status === "off"}
-			<p>Hear about finished forms, and get asked before a reminder goes to a client.</p>
-			<button type="button" class="btn" disabled={busy} onclick={turnOn}>
-				Turn on notifications
-			</button>
-		{:else if status === "on"}
-			<p>On. You'll hear about finished forms, and be asked before any reminder goes out.</p>
-			<button type="button" class="btn btn--line" disabled={busy} onclick={test}>
-				Send a test
-			</button>
-			<button type="button" class="lnk" disabled={busy} onclick={turnOff}>Turn off</button>
-		{/if}
-	</div>
-</section>
+{#if !prompt || offered}<section class="panel" aria-labelledby="notifications">
+		<div class="panel-head">
+			<h2 id="notifications" class="panel-title">Notifications on this device</h2>
+		</div>
+		<div class="body">
+			{#if !publicKey}
+				<p class="mute">Not set up yet. Everything still shows under the bell.</p>
+			{:else if status === "unsupported"}
+				<p>
+					On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. Open it from
+					there to turn notifications on.
+				</p>
+			{:else if status === "blocked"}
+				<p>Notifications are blocked for this site. Allow them in your browser's settings.</p>
+			{:else if status === "off"}
+				<p>Hear about finished forms, and get asked before a reminder goes to a client.</p>
+				<button type="button" class="btn" disabled={busy} onclick={turnOn}>
+					Turn on notifications
+				</button>
+			{:else if status === "on"}
+				<p>On. You'll hear about finished forms, and be asked before any reminder goes out.</p>
+				<button type="button" class="btn btn--line" disabled={busy} onclick={test}>
+					Send a test
+				</button>
+				<button type="button" class="lnk" disabled={busy} onclick={turnOff}>Turn off</button>
+			{/if}
+		</div>
+	</section>{/if}
 
 <style>
 	.body {

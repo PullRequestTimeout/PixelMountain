@@ -45,9 +45,8 @@
 		<li>
 			<a href="/projects/{project.id}">
 				<span class="name">{project.client?.name ?? project.name}</span>
-				{#if project.client}<span class="mute">{project.name}</span>{/if}
-				<span class="note">{note(project)}</span>
-				<span class="mute">{when(project)}</span>
+				<span>{note(project)}</span>
+				<span class="mute">{project.client ? `${project.name}: ` : ""}{when(project)}</span>
 			</a>
 			{#if tasks?.(project).length}<TaskList tasks={tasks(project)} {now} />{/if}
 		</li>
@@ -56,8 +55,15 @@
 
 <style>
 	a {
-		display: grid;
-		gap: 2px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0 20px;
+	}
+
+	a .mute {
+		width: 100%;
 	}
 
 	.name {

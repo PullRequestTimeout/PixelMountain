@@ -2,6 +2,7 @@
 	import type { Snippet } from "svelte";
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
+	import Icon from "#lib/components/Icon.svelte";
 	import Logo from "#lib/components/Logo.svelte";
 	import NotificationBell from "#lib/components/NotificationBell.svelte";
 	import ThemeToggle from "#lib/components/ThemeToggle.svelte";
@@ -11,6 +12,7 @@
 	let { data, children }: LayoutProps & { children?: Snippet } = $props();
 
 	let account: HTMLElement;
+	let menu = $state(false);
 	afterNavigate(() => account.hidePopover());
 
 	const links = [
@@ -48,20 +50,21 @@
 			{/each}
 		</nav>
 		<div class="tools">
-			<button class="lnk" popovertarget="account">Account</button>
 			<NotificationBell notifications={data.notifications} />
+			<button class="icon-btn" popovertarget="account" aria-expanded={menu}>
+				<Icon name="person" size="26" /><span class="visually-hidden">Account</span>
+			</button>
 			<ThemeToggle />
 		</div>
 	</header>
-	<div id="account" popover bind:this={account}>
+	<div id="account" popover bind:this={account} ontoggle={(e) => (menu = e.newState === "open")}>
 		<p class="mute">Signed in as {data.email}</p>
 		<ul>
 			<li><a class="lnk" href="/vault">Vault</a></li>
-			<li><a class="lnk" href="/account">Sign-ins and password</a></li>
+			<li><a class="lnk" href="/account">Settings</a></li>
 		</ul>
 		<form method="POST" action="/sign-out">
-			<button class="btn">Sign out</button>
-			<button class="btn btn--line" name="everywhere" value="yes">Sign out everywhere</button>
+			<button class="btn btn--line">Sign out</button>
 		</form>
 	</div>
 	<main>{@render children?.()}</main>
@@ -82,11 +85,12 @@
 	}
 
 	.tools {
+		gap: 4px;
 		margin-left: auto;
 	}
 
-	.tools .lnk {
-		border: 0;
+	.tools > :global(:last-child) {
+		margin-left: 8px;
 	}
 
 	/* Along the bottom on phones, within reach of a thumb */
@@ -135,10 +139,16 @@
 		margin-top: 16px;
 	}
 
+	/* Panels are close together, because they already separate things */
 	main {
 		display: grid;
-		gap: 48px;
-		margin-top: 48px;
+		gap: 24px;
+		margin-top: 32px;
+	}
+
+	/* The page's title */
+	main > :global(:first-child) {
+		margin-bottom: 8px;
 	}
 
 	/* A grid item won't shrink below its content otherwise */
@@ -176,8 +186,11 @@
 		}
 
 		main {
-			gap: 64px;
-			margin-top: 72px;
+			margin-top: 56px;
+		}
+
+		main > :global(:first-child) {
+			margin-bottom: 16px;
 		}
 	}
 </style>

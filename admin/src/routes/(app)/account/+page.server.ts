@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Activity } from "#lib/projects.ts";
 import { deviceName } from "#lib/device.ts";
 import { confirmAgain } from "#lib/server/auth.ts";
+import { pushKeys } from "#lib/server/push-keys.ts";
 import { must, read, record } from "#lib/server/records.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -20,6 +21,7 @@ export const load: PageServerLoad = async ({ locals: { supabase, confirmed } }) 
 	);
 	return {
 		confirmed,
+		pushKey: pushKeys?.publicKey ?? null,
 		events: events.map(({ detail, ...event }) => ({
 			...event,
 			detail,

@@ -30,8 +30,8 @@
 </script>
 
 <li class={{ finished: !outstanding }}>
-	<div class="what">
-		<span class="name">{item.label}</span>
+	<span class="name">{item.label}</span>
+	<div class="due">
 		{#if outstanding}
 			<DateField
 				id="due-{item.id}"
@@ -121,9 +121,14 @@
 <style>
 	li {
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: 1fr auto auto;
 		align-items: center;
-		gap: 4px 12px;
+		gap: 4px;
+	}
+
+	/* Lines the cross up with the panel's edge, not its circle */
+	li > :global(.icon-btn) {
+		margin-right: -12px;
 	}
 
 	.name {
@@ -168,11 +173,12 @@
 
 	@media (min-width: 720px) {
 		li {
-			grid-template-columns: 1fr 350px auto;
+			grid-template-columns: 1fr auto 350px auto;
+			column-gap: 12px;
 		}
 
 		form {
-			grid-column: 2;
+			grid-column: 3;
 			grid-row: 1;
 		}
 	}

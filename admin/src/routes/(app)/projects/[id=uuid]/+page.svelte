@@ -4,6 +4,7 @@
 	import DateField from "#lib/components/DateField.svelte";
 	import FollowUpForm from "#lib/components/FollowUpForm.svelte";
 	import FormCard from "#lib/components/FormCard.svelte";
+	import KnownFields from "#lib/components/KnownFields.svelte";
 	import ItemGroup from "#lib/components/ItemGroup.svelte";
 	import { formatPhone } from "#lib/phone.ts";
 	import EditPanel from "#lib/components/EditPanel.svelte";
@@ -35,11 +36,11 @@
 	);
 
 	const details = [
-		{ id: "name", label: "Business name", type: "text" },
-		{ id: "phone", label: "Phone", type: "tel" },
-		{ id: "email", label: "Email", type: "text" },
-		{ id: "address", label: "Address", type: "text" },
-		{ id: "hours", label: "Hours", type: "text" }
+		{ id: "name", label: "Business name" },
+		{ id: "phone", label: "Phone" },
+		{ id: "email", label: "Email" },
+		{ id: "address", label: "Address" },
+		{ id: "hours", label: "Hours" }
 	];
 
 	function shown(id: string) {
@@ -124,43 +125,45 @@
 			{/if}
 		{/each}
 	{/key}
-	<details>
-		<summary class="lnk add">Add something</summary>
-		{#if data.suggestions.length}
-			<div class="suggested">
-				<ActionForm action="?/addSuggested" button="Add these" done="Added" line reset>
-					<fieldset>
-						<legend>Things websites often need</legend>
-						{#each data.suggestions as { name, label } (name)}
-							<label><input type="checkbox" name="suggestion" value={name} />{label}</label>
-						{/each}
-					</fieldset>
-				</ActionForm>
-			</div>
-		{/if}
-		<ActionForm action="?/addItem" button="Add" done="Added" reset>
-			<div class="row">
-				<div class="field wide">
-					<label for="label">What's needed</label>
-					<input id="label" name="label" maxlength="200" autocomplete="off" required />
+	<details class="panel">
+		<summary class="panel-head"><span class="panel-title">Add something</span></summary>
+		<div class="panel-body">
+			{#if data.suggestions.length}
+				<div class="suggested">
+					<ActionForm action="?/addSuggested" button="Add these" done="Added" line reset>
+						<fieldset>
+							<legend>Things websites often need</legend>
+							{#each data.suggestions as { name, label } (name)}
+								<label><input type="checkbox" name="suggestion" value={name} />{label}</label>
+							{/each}
+						</fieldset>
+					</ActionForm>
 				</div>
-				<SelectField
-					id="priority"
-					name="priority"
-					label="Priority"
-					options={priorities}
-					value="launch"
-				/>
-				<SelectField
-					id="waiting"
-					name="waiting_on"
-					label="Waiting on"
-					options={WAITING}
-					value="client"
-				/>
-				<DateField id="due" name="due_on" label="Due date, if it has one" quick />
-			</div>
-		</ActionForm>
+			{/if}
+			<ActionForm action="?/addItem" button="Add" done="Added" reset>
+				<div class="row">
+					<div class="field wide">
+						<label for="label">What's needed</label>
+						<input id="label" name="label" maxlength="200" autocomplete="off" required />
+					</div>
+					<SelectField
+						id="priority"
+						name="priority"
+						label="Priority"
+						options={priorities}
+						value="launch"
+					/>
+					<SelectField
+						id="waiting"
+						name="waiting_on"
+						label="Waiting on"
+						options={WAITING}
+						value="client"
+					/>
+					<DateField id="due" name="due_on" label="Due date, if it has one" quick />
+				</div>
+			</ActionForm>
+		</div>
 	</details>
 </section>
 
@@ -182,21 +185,23 @@
 			{/if}
 		{:else}
 			{#if data.toAsk}
-				<ActionForm action="?/createForm" button="Make a form link" done="Link ready">
-					<p>
-						Asks {data.toAsk === 1 ? "1 question" : `${data.toAsk} questions`}: everything on the
-						first form that's still needed from the client.
-					</p>
-					<div class="row">
-						<SelectField
-							id="contact"
-							name="contact"
-							label="Who it's for"
-							options={Object.fromEntries(project.client.contacts.map((c) => [c.id, c.name]))}
-							value={project.client.contacts[0].id}
-						/>
-					</div>
-				</ActionForm>
+				<div class="panel first">
+					<ActionForm action="?/createForm" button="Make a form link" done="Link ready">
+						<p>
+							Asks {data.toAsk === 1 ? "1 question" : `${data.toAsk} questions`}: everything on the
+							first form that's still needed from the client.
+						</p>
+						<div class="row">
+							<SelectField
+								id="contact"
+								name="contact"
+								label="Who it's for"
+								options={Object.fromEntries(project.client.contacts.map((c) => [c.id, c.name]))}
+								value={project.client.contacts[0].id}
+							/>
+						</div>
+					</ActionForm>
+				</div>
 			{/if}
 			{#if data.added.length}
 				<FollowUpForm
@@ -215,101 +220,68 @@
 {/if}
 
 {#if data.logins.length}
-	<section aria-labelledby="logins">
-		<div>
-			<h2 id="logins" class="title">Logins</h2>
-			<p class="mute">{data.logins.map((l) => l.label).join(", ")}</p>
+	<section class="panel" aria-labelledby="logins">
+		<div class="panel-head"><h2 id="logins" class="panel-title">Logins</h2></div>
+		<div class="panel-body">
+			<p>{data.logins.map((l) => l.label).join(", ")}</p>
+			<a class="btn btn--line" href="/vault">Open the vault</a>
 		</div>
-		<a class="btn btn--line download" href="/vault">Open the vault</a>
-	</section>
-{/if}
-
-{#if data.website}
-	<DomainPanel domain={project.known.domain} />
-	<section aria-labelledby="brief">
-		<div>
-			<h2 id="brief" class="title">Build brief</h2>
-			<p class="mute">
-				What they've told you, links to their files and what's still missing, in one Markdown file.
-				Your private notes aren't in it.
-			</p>
-		</div>
-		<!-- A full page load, so if the sign-in has run out it shows that instead of saving it as the file -->
-		<a class="btn btn--line download" href="/projects/{project.id}/brief" data-sveltekit-reload>
-			Download the brief
-		</a>
 	</section>
 {/if}
 
 <div class="columns">
-	<section aria-labelledby="known">
-		<div>
-			<h2 id="known" class="title">What we already know</h2>
-			<p class="mute">Fills in the client's form, so they can confirm it instead of writing it.</p>
-		</div>
-		<EditPanel action="?/known" label="Edit what we know">
-			{#snippet view()}
-				<dl class="known">
-					{#each details as { id, label } (id)}
-						{@render fact(label, shown(id) || "Not known")}
-					{/each}
-					{@render fact(
-						"Type of business",
-						BUSINESSES[project.known.business as keyof typeof BUSINESSES] ?? "Not known"
-					)}
-					{@render fact("What they offer", project.known.services?.join(", ") || "Not known")}
-				</dl>
-			{/snippet}
-			{#snippet fields()}
-				{#each details as { id, label, type } (id)}
-					<div class="field">
-						<label for="known-{id}">{label}</label>
-						<input
-							id="known-{id}"
-							name={id}
-							{type}
-							onchange={(e) => {
-								if (type === "tel") e.currentTarget.value = formatPhone(e.currentTarget.value);
-							}}
-							value={shown(id)}
-							maxlength="300"
-							autocomplete="off"
-						/>
-					</div>
-				{/each}
-				<SelectField
-					id="business"
-					name="business"
-					label="Type of business"
-					options={BUSINESSES}
-					value={project.known.business ?? ""}
-					blank="Not set"
-				/>
-				<div class="field">
-					<label for="services">What they offer, one on each line</label>
-					<textarea
-						id="services"
-						name="services"
-						value={project.known.services?.join("\n") ?? ""}
-						maxlength="3000"></textarea>
-				</div>
-			{/snippet}
-		</EditPanel>
-	</section>
+	<div class="stack">
+		<section class="panel" aria-labelledby="known">
+			<div class="panel-head"><h2 id="known" class="panel-title">What we already know</h2></div>
+			<div class="panel-body">
+				<EditPanel action="?/known" label="Edit what we know">
+					{#snippet view()}
+						<dl class="known">
+							{#each details as { id, label } (id)}
+								{@render fact(label, shown(id) || "Not known")}
+							{/each}
+							{@render fact(
+								"Type of business",
+								BUSINESSES[project.known.business as keyof typeof BUSINESSES] ?? "Not known"
+							)}
+							{@render fact("What they offer", project.known.services?.join(", ") || "Not known")}
+						</dl>
+					{/snippet}
+					{#snippet fields()}<KnownFields known={project.known} />{/snippet}
+				</EditPanel>
+			</div>
+		</section>
+		{#if data.website}<DomainPanel domain={project.known.domain} />{/if}
+	</div>
 
 	<div class="stack">
-		<section aria-labelledby="notes-title">
-			<h2 id="notes-title" class="title">Private notes</h2>
-			<ActionForm action="?/notes" button="Save">
-				<div class="field">
-					<label for="notes">Only you can see these</label>
-					<textarea id="notes" name="notes" value={project.notes} maxlength="20000"></textarea>
-				</div>
-			</ActionForm>
+		<section class="panel" aria-labelledby="notes-title">
+			<div class="panel-head"><h2 id="notes-title" class="panel-title">Private notes</h2></div>
+			<div class="panel-body">
+				<ActionForm action="?/notes" button="Save">
+					<div class="field">
+						<label for="notes">Only you can see these</label>
+						<textarea id="notes" name="notes" value={project.notes} maxlength="20000"></textarea>
+					</div>
+				</ActionForm>
+			</div>
 		</section>
-
-		<section aria-labelledby="timeline">
-			<h2 id="timeline" class="title">Timeline</h2>
+		{#if data.website}
+			<section class="panel" aria-labelledby="brief">
+				<div class="panel-head"><h2 id="brief" class="panel-title">Build brief</h2></div>
+				<div class="panel-body">
+					<p>
+						Their answers, file links and what's still missing, in one file. Not your private notes.
+					</p>
+					<!-- A full page load, so if the sign-in has run out it shows that instead of saving it as the file -->
+					<a class="btn btn--line" href="/projects/{project.id}/brief" data-sveltekit-reload>
+						Download the brief
+					</a>
+				</div>
+			</section>
+		{/if}
+		<section class="panel" aria-labelledby="timeline">
+			<div class="panel-head"><h2 id="timeline" class="panel-title">Timeline</h2></div>
 			<ol>
 				{#each activity as entry (entry.id)}
 					<li>
@@ -321,7 +293,7 @@
 				{/each}
 			</ol>
 			{#if data.activity.length > RECENT}
-				<button type="button" class="lnk more" onclick={() => (showAll = !showAll)}>
+				<button type="button" class="lnk" onclick={() => (showAll = !showAll)}>
 					{showAll ? "Show less" : "Show more"}
 				</button>
 			{/if}
@@ -337,11 +309,20 @@
 		overflow-wrap: anywhere;
 	}
 
-	section {
+	section:not(.panel) {
 		display: grid;
 		align-content: start;
-		gap: 24px;
+		gap: 16px;
 		min-width: 0;
+	}
+
+	/* Room above a heading that has several panels under it */
+	section:not(.panel, [aria-labelledby="details"]) {
+		margin-top: 16px;
+	}
+
+	.first {
+		padding-block: 20px;
 	}
 
 	.facts {
@@ -372,7 +353,9 @@
 	}
 
 	.suggested {
-		margin-bottom: 40px;
+		padding-bottom: 24px;
+		margin-bottom: 8px;
+		border-bottom: 1px solid var(--line);
 	}
 
 	fieldset {
@@ -401,39 +384,9 @@
 		accent-color: var(--brand);
 	}
 
-	.more,
-	.download {
-		justify-self: start;
-	}
-
-	.row,
-	.columns {
+	.row {
 		display: grid;
 		gap: 20px 32px;
-	}
-
-	.columns,
-	.stack {
-		display: grid;
-		align-content: start;
-		gap: 48px;
-	}
-
-	summary {
-		cursor: pointer;
-		list-style: none;
-	}
-
-	.add {
-		margin-bottom: 16px;
-	}
-
-	summary::-webkit-details-marker {
-		display: none;
-	}
-
-	ol {
-		border-top: 1px solid var(--line);
 	}
 
 	ol li {
@@ -441,9 +394,6 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 0 24px;
-		padding: 10px 0;
-		border-bottom: 1px solid var(--line);
-		overflow-wrap: anywhere;
 	}
 
 	@media (min-width: 560px) {
@@ -463,11 +413,6 @@
 
 		.wide {
 			grid-column: span 2;
-		}
-
-		.columns {
-			grid-template-columns: 1fr 1fr;
-			gap: 56px;
 		}
 	}
 </style>

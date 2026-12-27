@@ -24,15 +24,15 @@
 
 	const name = $derived(form.contact?.name ?? "Someone");
 	const asked = $derived(visibleQuestions(form.questions, plainValues(form.answers)));
-	const left = $derived(asked.filter((q) => !form.answers[q.id]).length);
-	const answered = $derived(asked.length - left);
+	const done = $derived(asked.filter((q) => form.answers[q.id]));
+	const left = $derived(asked.filter((q) => !form.answers[q.id]));
 	const status = $derived.by(() => {
 		if (form.status === "draft") return "Not sent yet";
 		if (form.status === "done")
 			return form.completed_at ? `Finished ${formatMoment(form.completed_at)}` : "Finished";
 		if (form.status === "cancelled") return "Cancelled";
 		if (form.expired) return "Link has run out";
-		return answered ? `${answered} of ${asked.length} answered` : "Not started";
+		return done.length ? `${done.length} of ${asked.length} answered` : "Not started";
 	});
 	const off = $derived(form.contact?.unsubscribed ?? []);
 	const failed = $derived(describeFailed(form.contact?.email_failed ?? null, name));
@@ -60,23 +60,23 @@
 		<h3 class="panel-title">{name}</h3>
 		<span class="mute">{status}</span>
 	</div>
-	<ul>
-		{#each asked as question (question.id)}
-			<li>
-				<span class="mute">{question.ask}</span>
-				{#each describeAnswer(question, form.answers[question.id]) as line, i (i)}
-					<!-- Checked when it was saved, so it can only be a web address -->
-					{#if question.type === "link" && /^https?:\/\//.test(line)}
-						<a href={line} target="_blank" rel="noopener noreferrer">{line}</a>
-					{:else}
-						<span class={["line", { mute: form.answers[question.id]?.skipped !== false }]}>
-							{line}
-						</span>
-					{/if}
-				{/each}
-			</li>
-		{/each}
-	</ul>
+	{#if done.length}<ul>
+			{#each done as question (question.id)}
+				<li>
+					<span class="mute">{question.ask}</span>
+					{#each describeAnswer(question, form.answers[question.id]) as line, i (i)}
+						<!-- Checked when it was saved, so it can only be a web address -->
+						{#if question.type === "link" && /^https?:\/\//.test(line)}
+							<a href={line} target="_blank" rel="noopener noreferrer">{line}</a>
+						{:else}
+							<span class={["line", { mute: form.answers[question.id]?.skipped !== false }]}>
+								{line}
+							</span>
+						{/if}
+					{/each}
+				</li>
+			{/each}
+		</ul>{/if}
 	{#if form.status !== "done" && form.status !== "cancelled"}
 		<div class="actions">
 			{#if form.link}
@@ -155,6 +155,16 @@
 			</p>
 		{/if}
 	{/if}
+	{#if left.length}
+		<details class="left">
+			<summary class="lnk">
+				{left.length === 1 ? "1 question" : `${left.length} questions`} not answered
+			</summary>
+			<ol>
+				{#each left as { id, ask } (id)}<li>{ask}</li>{/each}
+			</ol>
+		</details>
+	{/if}
 	{#if reminding}
 		<div class="actions">
 			<p>
@@ -202,6 +212,10 @@
 		justify-items: start;
 		gap: 16px;
 		padding: 16px 0;
+	}
+
+	.left {
+		padding-bottom: 8px;
 	}
 
 	.until {

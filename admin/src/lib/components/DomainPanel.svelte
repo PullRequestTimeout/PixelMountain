@@ -15,54 +15,43 @@
 	);
 </script>
 
-<section aria-labelledby="domain">
-	<div>
-		<h2 id="domain" class="title">Domain</h2>
-		<p class="mute">Looks up who it's with from public records.</p>
+<section class="panel" aria-labelledby="domain">
+	<div class="panel-head"><h2 id="domain" class="panel-title">Domain</h2></div>
+	<div class="panel-body">
+		{#if domain && facts}
+			<div>
+				<p class="name">{domain.name}</p>
+				<dl>
+					{#each facts as [label, value] (label)}
+						<div>
+							<dt class="mute">{label}</dt>
+							<dd class={{ mute: !value }}>{value || "Not found"}</dd>
+						</div>
+					{/each}
+				</dl>
+				<p class="mute">Checked {formatMoment(domain.checked)}</p>
+			</div>
+		{/if}
+		<ActionForm action="?/domain" button="Look it up" done="Found it" line>
+			<div class="field">
+				<label for="domain-name">Find out who it's with, from public records</label>
+				<input
+					id="domain-name"
+					name="domain"
+					defaultValue={domain?.name ?? ""}
+					placeholder="example.ca"
+					maxlength="300"
+					autocomplete="off"
+					autocapitalize="none"
+					spellcheck="false"
+					required
+				/>
+			</div>
+		</ActionForm>
 	</div>
-	{#if domain && facts}
-		<div>
-			<p class="name">{domain.name}</p>
-			<dl>
-				{#each facts as [label, value] (label)}
-					<div>
-						<dt class="mute">{label}</dt>
-						<dd class={{ mute: !value }}>{value || "Not found"}</dd>
-					</div>
-				{/each}
-			</dl>
-			<p class="mute">Checked {formatMoment(domain.checked)}</p>
-		</div>
-	{/if}
-	<ActionForm action="?/domain" button="Look it up" done="Found it" line>
-		<div class="field">
-			<label for="domain-name">Domain</label>
-			<input
-				id="domain-name"
-				name="domain"
-				defaultValue={domain?.name ?? ""}
-				placeholder="example.ca"
-				maxlength="300"
-				autocomplete="off"
-				autocapitalize="none"
-				spellcheck="false"
-				required
-			/>
-		</div>
-	</ActionForm>
 </section>
 
 <style>
-	section {
-		display: grid;
-		gap: 24px;
-		min-width: 0;
-	}
-
-	.field {
-		max-width: 420px;
-	}
-
 	.name {
 		font-size: 20px;
 		font-weight: 500;

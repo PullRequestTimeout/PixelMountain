@@ -13,7 +13,7 @@
 		name: string;
 		label: string;
 		value?: string;
-		// Only the words, with no label above. For lists
+		// Only the date, or a calendar icon until there is one. For lists
 		quiet?: boolean;
 		empty?: string;
 		// The form it belongs to, if it isn't inside it
@@ -71,9 +71,19 @@
 	<Popover.Root bind:open>
 		<Popover.Trigger {id} type="button" aria-labelledby="{id}-label {id}">
 			{#snippet child({ props })}
-				<button {...props} class={["trigger", quiet ? "quiet" : "boxed", !value && "unset"]}>
-					{value ? `${quiet ? "Due " : ""}${formatShortDay(value)}` : empty}
-					{#if !quiet}<Icon name="calendar" size="20" />{/if}
+				<!-- One button for all of them, so it keeps its focus when a date is picked -->
+				<button
+					{...props}
+					class={quiet && !value
+						? "icon-btn"
+						: ["trigger", quiet ? "quiet" : "boxed", !value && "unset"]}
+				>
+					{#if quiet && !value}
+						<Icon name="calendar" size="20" /><span class="visually-hidden">{empty}</span>
+					{:else}
+						{value ? `${quiet ? "Due " : ""}${formatShortDay(value)}` : empty}
+						{#if !quiet}<Icon name="calendar" size="20" />{/if}
+					{/if}
 				</button>
 			{/snippet}
 		</Popover.Trigger>
@@ -141,13 +151,14 @@
 	}
 
 	.quiet {
-		min-height: 32px;
+		min-height: 44px;
 		font-size: 15px;
 		text-decoration: underline;
 		text-decoration-color: var(--line-strong);
 		text-underline-offset: 4px;
 	}
 
+	.icon-btn,
 	.unset {
 		color: var(--mute);
 	}

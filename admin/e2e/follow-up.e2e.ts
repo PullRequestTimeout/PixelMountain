@@ -30,7 +30,9 @@ async function launched(page: Page, items: string[], chosen = "Pro") {
 	await page.goto("/clients/new", { waitUntil: "networkidle" });
 	await page.getByLabel("Business name").fill(business);
 	await page.getByLabel("Main contact").fill("Sam Example");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Phone").fill("250 555 0100");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Package").selectOption(chosen);
 	await page.getByLabel("Stage").selectOption("Management");
 	await button(page, "Add client").click();
@@ -89,7 +91,7 @@ test("a launched site's updates can be asked for, and show on Today until they'r
 	await expect(
 		section(page, "Waiting on clients").getByRole("link", { name: business })
 	).toContainText("4 things to come");
-	await expect(section(page, "Launch dates")).not.toContainText(business);
+	await expect(section(page, "Launch dates").getByRole("link", { name: business })).toHaveCount(0);
 	await page.goto(url, { waitUntil: "networkidle" });
 
 	const href = await page.getByRole("link", { name: "Text it" }).getAttribute("href");
@@ -101,18 +103,13 @@ test("a launched site's updates can be asked for, and show on Today until they'r
 	// Jacob's own names for things stay private
 	expect(await client.content()).not.toContain("Old review");
 	await button(client, "Start").click();
-	// In the order they were ticked or listed, so go by what's on screen
-	for (let i = 0; i < 3; i++) {
-		const title = await client.getByRole("heading", { level: 1 }).textContent();
-		if (title!.includes("menu")) {
-			await client.getByRole("textbox").fill("Rye bread");
-			await button(client, "Next").click();
-		} else if (title!.includes("photos")) {
-			await client.getByLabel("Link to your files").fill("drive.google.com/new");
-			await button(client, "Next").click();
-		} else await button(client, "No").click();
-		await expect(client.getByRole("heading", { level: 1 })).not.toHaveText(title!);
-	}
+	// All 3 are on one screen, so there are no steps
+	await heading(client, "A few questions");
+	await expect(client.getByRole("list", { name: "Steps" })).toHaveCount(0);
+	await client.getByRole("textbox", { name: "What's new on the menu?" }).fill("Rye bread");
+	await client.getByLabel("Link to your files").fill("drive.google.com/new");
+	await button(client, "No").click();
+	await button(client, "Finish").click();
 	await heading(client, "Thank you, that's everything");
 
 	await reload(page);
@@ -179,25 +176,21 @@ test("a draft can be approved or sent back, with a link to look at and choices t
 	await client.emulateMedia({ reducedMotion: "reduce" });
 	await client.goto(link, { waitUntil: "networkidle" });
 	await button(client, "Start").click();
-	// In the order they're listed or ticked, so go by what's on screen
-	for (let i = 0; i < 2; i++) {
-		const title = await client.getByRole("heading", { level: 1 }).textContent();
-		if (title!.includes("sound right")) {
-			await expect(client.getByRole("link", { name: /^Take a look first/ })).toHaveAttribute(
-				"href",
-				"https://docs.example.com/draft"
-			);
-			await check(client);
-			await button(client, "Not quite").click();
-			await heading(client, "What would you change?");
-			await client.getByRole("textbox").fill("We don't sell pies");
-			await button(client, "Next").click();
-		} else {
-			await expect(client.getByRole("group").getByRole("button")).toHaveText(["Bright", "Dark"]);
-			await button(client, "Dark").click();
-		}
-		await expect(client.getByRole("heading", { level: 1 })).not.toHaveText(title!);
-	}
+	await expect(client.getByRole("link", { name: /^Take a look first/ })).toHaveAttribute(
+		"href",
+		"https://docs.example.com/draft"
+	);
+	await check(client);
+	// Only asked once they've said it isn't right
+	const change = client.getByRole("textbox", { name: "What would you change?" });
+	await expect(change).toHaveCount(0);
+	await button(client, "Not quite").click();
+	await change.fill("We don't sell pies");
+	await expect(
+		client.getByRole("group", { name: "Which do you like best?" }).getByRole("button")
+	).toHaveText(["Bright", "Dark"]);
+	await button(client, "Dark").click();
+	await button(client, "Finish").click();
 	await heading(client, "Thank you, that's everything");
 	await reload(page);
 	for (const words of ["Not quite", "We don't sell pies", "Dark"])

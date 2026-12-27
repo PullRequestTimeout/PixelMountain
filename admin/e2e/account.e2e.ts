@@ -44,8 +44,8 @@ test("the password can be changed, and other devices are signed out", async ({ p
 	}
 	await page.waitForLoadState("networkidle");
 	await button(page, "Account").click();
-	await page.getByRole("link", { name: "Sign-ins and password" }).click();
-	await heading(page, "Sign-ins and password");
+	await page.getByRole("link", { name: "Settings" }).click();
+	await heading(page, "Settings");
 	await expect(button(page, "Sign out")).toBeHidden();
 	await expect(section(page, "Recent activity")).toContainText("Signed in (Chrome on");
 	await check(page);
@@ -119,7 +119,7 @@ test("a forgotten password can be reset by email, but not without a code", async
 	await expect(page).toHaveURL("/sign-in/code");
 	await page.waitForLoadState("networkidle");
 	await page.getByLabel("6-digit code").fill("123456");
-	await heading(page, "Sign-ins and password");
+	await heading(page, "Settings");
 	await expect(page.getByLabel(/^New password/)).toBeVisible();
 });
 
@@ -132,7 +132,9 @@ test("a bounced email shows on the client until they're saved again", async ({ p
 	await page.goto("/clients/new", { waitUntil: "networkidle" });
 	await page.getByLabel("Business name").fill(`Bounce Bakery ${id}`);
 	await page.getByLabel("Main contact").fill("Sam Example");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Email").fill(address);
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Package").selectOption("Essential");
 	await button(page, "Add client").click();
 	await heading(page, `Bounce Bakery ${id}`);
