@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import * as webpush from "web-push";
 
+const ALONE = ["limit.e2e.ts", "notifications.e2e.ts"];
 const vapid = webpush.generateVAPIDKeys();
 
 // Runs against the dev server, because the preview pages don't exist in a production build. It has its
@@ -32,13 +33,19 @@ export default defineConfig({
 		baseURL: "http://localhost:5181"
 	},
 	projects: [
-		{ name: "phone", testIgnore: "limit.e2e.ts", use: { ...devices["Pixel 7"] } },
+		{ name: "phone", testIgnore: ALONE, use: { ...devices["Pixel 7"] } },
 		{
 			name: "desktop",
-			testIgnore: "limit.e2e.ts",
+			testIgnore: ALONE,
 			use: { viewport: { width: 1280, height: 800 } }
 		},
+		// The list is shared by every test's clients, so it's checked once nothing else is adding to it
+		{
+			name: "notifications",
+			testMatch: "notifications.e2e.ts",
+			dependencies: ["phone", "desktop"]
+		},
 		// Uses up the sign-in tries, so it has to be last
-		{ name: "limit", testMatch: "limit.e2e.ts", dependencies: ["phone", "desktop"] }
+		{ name: "limit", testMatch: "limit.e2e.ts", dependencies: ["notifications"] }
 	]
 });

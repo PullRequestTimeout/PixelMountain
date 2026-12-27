@@ -62,7 +62,8 @@ export async function answer(
 	const test = (column: string, rule: string): string => {
 		const [, operator, value] = rule.match(/^(\w+)\.(.*)$/s) ?? [];
 		if (operator === "eq") return `${name(column)}::text = ${bind(value)}`;
-		if (rule === "is.null") return `${name(column)} is null`;
+		if (rule === "is.null") return `${name(column)}::text is null`;
+		if (operator === "lte") return `${name(column)}::timestamptz <= ${bind(value)}::timestamptz`;
 		if (operator === "in")
 			return `${name(column)}::text = any(${bind(split(value.slice(1, -1)))}::text[])`;
 		throw new Error(`Unexpected filter: ${column}=${rule}`);
@@ -100,14 +101,17 @@ export async function answer(
 		// An upsert
 		const merge = (all: string[]) =>
 			params.has("on_conflict")
-				? `on conflict (${split(params.get("on_conflict")!).map(name).join(", ")}) do update set
-					${all.map((k) => `${k} = excluded.${k}`).join(", ")}`
+				? `on conflict (${split(params.get("on_conflict")!).map(name).join(", ")}) do ${
+						String(req.headers.prefer).includes("ignore-duplicates")
+							? "nothing"
+							: `update set ${all.map((k) => `${k} = excluded.${k}`).join(", ")}`
+					}`
 				: "";
 		const change =
 			req.method === "POST"
 				? `insert into ${t} (${keys.join(", ")}) ${given()} ${merge(keys)}`
 				: req.method === "PATCH"
-					? `update ${t} set (${keys.join(", ")}) = row(${keys.map((k) => `new.${k}`).join(", ")}) from (${given()}) new ${where().replace(/"(\w+)"::text/g, `${t}."$1"::text`)}`
+					? `update ${t} set (${keys.join(", ")}) = row(${keys.map((k) => `new.${k}`).join(", ")}) from (${given()}) new ${where().replace(/"(\w+)"::(text|timestamptz)/g, `${t}."$1"::$2`)}`
 					: `delete from ${t} ${where()}`;
 		// "returning" needs permission to read, which adding to the log shouldn't rely on
 		sql = params.has("select")

@@ -14,6 +14,9 @@ import {
 } from "#lib/forms/types.ts";
 import { formatPhone } from "#lib/phone.ts";
 import type { Item, Known } from "#lib/projects.ts";
+import { announce } from "./notifications.ts";
+import { notify } from "./push.ts";
+import { pushKeys } from "./push-keys.ts";
 import { must, record } from "./records.ts";
 import { hashToken, isLinkOpen, isTokenShaped } from "./tokens.ts";
 
@@ -29,7 +32,13 @@ type Form = {
 	questions: Question[];
 	project_id: string;
 	contact: { name: string } | null;
-	project: { client_id: string; package: string | null; known: Known };
+	project: {
+		client_id: string;
+		name: string;
+		package: string | null;
+		known: Known;
+		client: { name: string };
+	};
 	answers: AnswerRow[];
 };
 
@@ -50,7 +59,8 @@ export async function findForm(token: string): Promise<Form> {
 			.from("form_requests")
 			.select(
 				`id, status, expires_at, questions, project_id, contact:contacts(name),
-				project:projects(client_id, package, known), answers:form_answers(question_id, value, skipped)`
+				project:projects(client_id, name, package, known, client:clients(name)),
+				answers:form_answers(question_id, value, skipped)`
 			)
 			.eq("token_hash", hashToken(token))
 			.maybeSingle()
@@ -195,11 +205,24 @@ export async function finishForm(form: Form) {
 		.in("status", ["sent", "started"])
 		.select("id");
 	check(finished);
-	if (finished.data?.length)
-		await record(database, {
-			client_id: form.project.client_id,
-			project_id: form.project_id,
-			kind: "form_done",
-			detail: { name: form.contact?.name ?? "" }
-		});
+	if (!finished.data?.length) return;
+	const { client_id, client, name: project } = form.project;
+	await record(database, {
+		client_id,
+		project_id: form.project_id,
+		kind: "form_done",
+		detail: { name: form.contact?.name ?? "" }
+	});
+	await announce(
+		database,
+		{
+			key: `done:${form.id}`,
+			client_id,
+			title: `${form.contact?.name ?? client.name} finished the form`,
+			body: `${client.name}, ${project}`,
+			url: `/projects/${form.project_id}`
+		},
+		// The client is waiting for their thank you, so don't hold it up for long
+		(notice) => notify(database, pushKeys, notice, { timeout: 3000 })
+	);
 }

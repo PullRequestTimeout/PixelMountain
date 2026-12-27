@@ -6,6 +6,7 @@ import { filesReminder, reminder, secondReminder, type ClientEmail } from "#lib/
 import { isByEmail, type RequestStatus } from "#lib/forms/progress.ts";
 import { questionsLeft, type Question } from "#lib/forms/types.ts";
 import { isWebsite, type Stage } from "#lib/projects.ts";
+import { announce } from "./notifications.ts";
 import type { Notice } from "./push.ts";
 import { record } from "./records.ts";
 import { askKey, inBusinessHours, isApproved, isDue, nextDue } from "./reminders.ts";
@@ -257,8 +258,13 @@ export async function hourlyCheck(
 			done.failed++;
 			continue;
 		}
-		if (await options.notify(notice(form, due.action))) done.asked++;
-		// Nothing got it, so try again next time. It's on Today either way
+		const reached = await announce(
+			database,
+			{ key, client_id: row.project.client_id, ...notice(form, due.action) },
+			options.notify
+		);
+		if (reached) done.asked++;
+		// No device got it, so try again next time. It's only listed once
 		else await database.from("jobs").delete().eq("key", key);
 	}
 	return done;

@@ -1,5 +1,5 @@
 // Turns notifications on or off for one of Jacob's devices. Signed-in only, like every unlisted route
-import { error, json } from "@sveltejs/kit";
+import { error } from "@sveltejs/kit";
 import { z } from "zod";
 import { notify } from "#lib/server/push.ts";
 import { pushKeys } from "#lib/server/push-keys.ts";
@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ request, locals: { supabase } }) =>
 			url: "/"
 		});
 		if (!reached) error(502, "It didn't arrive");
-		return json({});
+		return new Response(null, { status: 204 });
 	}
 	const { error: problem } =
 		body.do === "on"
@@ -41,5 +41,5 @@ export const POST: RequestHandler = async ({ request, locals: { supabase } }) =>
 		console.error("Saving a device failed:", problem.code);
 		error(500, "That didn't save");
 	}
-	return json({});
+	return new Response(null, { status: 204 });
 };

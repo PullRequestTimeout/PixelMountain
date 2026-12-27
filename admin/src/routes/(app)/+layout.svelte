@@ -2,6 +2,7 @@
 	import type { Snippet } from "svelte";
 	import { page } from "$app/state";
 	import Logo from "#lib/components/Logo.svelte";
+	import NotificationBell from "#lib/components/NotificationBell.svelte";
 	import ThemeToggle from "#lib/components/ThemeToggle.svelte";
 	import { Toaster } from "#lib/components/ui/sonner/index.ts";
 	import type { LayoutProps } from "./$types";
@@ -44,6 +45,7 @@
 		</nav>
 		<div class="tools">
 			<button class="lnk" popovertarget="account">Account</button>
+			<NotificationBell notifications={data.notifications} />
 			<ThemeToggle />
 		</div>
 	</header>
@@ -130,6 +132,13 @@
 	/* A grid item won't shrink below its content otherwise */
 	main > :global(*) {
 		min-width: 0;
+	}
+
+	/* Only the mark, to leave room for the bell */
+	@media (max-width: 479px) {
+		header a :global(.wordmark) {
+			display: none;
+		}
 	}
 
 	@media (min-width: 720px) {

@@ -1,14 +1,22 @@
 // Shows notifications. It keeps nothing and handles no requests, and only runs on devices where
 // notifications were turned on
 self.addEventListener("push", (event) => {
-	const { title, body, url } = event.data.json();
+	const { title, body, url, unseen } = event.data.json();
 	event.waitUntil(
-		self.registration.showNotification(title, {
-			body,
-			icon: "/favicons/icon-192.png",
-			tag: url,
-			data: { url }
-		})
+		Promise.all([
+			self.registration.showNotification(title, {
+				body,
+				icon: "/favicons/icon-192.png",
+				tag: url,
+				data: { url }
+			}),
+			// The number on the app's icon. Not every browser has one
+			unseen && self.navigator.setAppBadge?.(unseen).catch(() => {}),
+			// Any page that's open updates its list
+			self.clients
+				.matchAll()
+				.then((pages) => pages.forEach((page) => page.postMessage("notification")))
+		])
 	);
 });
 

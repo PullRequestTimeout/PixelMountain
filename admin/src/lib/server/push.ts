@@ -4,7 +4,8 @@ import type { Agent } from "node:https";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 
-export type Notice = { title: string; body: string; url: string };
+// `unseen` is how many are waiting in the list, for the app's icon
+export type Notice = { title: string; body: string; url: string; unseen?: number };
 export type PushKeys = { publicKey: string; privateKey: string };
 
 type Device = { id: string; endpoint: string; keys: { p256dh: string; auth: string } };
@@ -17,8 +18,8 @@ export async function notify(
 	database: SupabaseClient,
 	keys: PushKeys | null,
 	notice: Notice,
-	// Only the tests need one
-	agent?: Agent
+	// Only the tests need an agent
+	{ agent, timeout = 8000 }: { agent?: Agent; timeout?: number } = {}
 ): Promise<number> {
 	if (!keys) return 0;
 	const { data, error } = await database.from("push_subscriptions").select("id, endpoint, keys");
@@ -32,7 +33,7 @@ export async function notify(
 				await webpush.sendNotification(subscription, JSON.stringify(notice), {
 					vapidDetails: { subject: "mailto:hello@pixelmountain.ca", ...keys },
 					TTL: KEEP_FOR,
-					timeout: 8000,
+					timeout,
 					agent
 				});
 				return true;

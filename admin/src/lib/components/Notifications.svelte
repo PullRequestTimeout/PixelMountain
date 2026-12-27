@@ -92,11 +92,11 @@
 
 <section class="panel" aria-labelledby="notifications">
 	<div class="panel-head">
-		<h2 id="notifications" class="panel-title">Notifications</h2>
+		<h2 id="notifications" class="panel-title">Notifications on this device</h2>
 	</div>
 	<div class="body">
 		{#if !publicKey}
-			<p class="mute">Not set up yet. Reminders to check still show here on Today.</p>
+			<p class="mute">Not set up yet. Everything still shows under the bell.</p>
 		{:else if status === "unsupported"}
 			<p>
 				On an iPhone, open this page in Safari, tap Share, then Add to Home Screen. Open it from
@@ -105,12 +105,12 @@
 		{:else if status === "blocked"}
 			<p>Notifications are blocked for this site. Allow them in your browser's settings.</p>
 		{:else if status === "off"}
-			<p>Get asked on this device before a reminder goes to a client.</p>
+			<p>Hear about finished forms, and get asked before a reminder goes to a client.</p>
 			<button type="button" class="btn" disabled={busy} onclick={turnOn}>
 				Turn on notifications
 			</button>
 		{:else if status === "on"}
-			<p>On for this device. You'll be asked before any reminder goes to a client.</p>
+			<p>On. You'll hear about finished forms, and be asked before any reminder goes out.</p>
 			<button type="button" class="btn btn--line" disabled={busy} onclick={test}>
 				Send a test
 			</button>

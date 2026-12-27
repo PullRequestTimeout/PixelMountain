@@ -7,6 +7,7 @@ import { answer } from "../e2e/fake-rest.ts";
 import type { ClientEmail } from "../src/lib/forms/messages.ts";
 import { followUpQuestion } from "../src/lib/forms/follow-up.ts";
 import { BY_EMAIL } from "../src/lib/forms/types.ts";
+import { announce, loadNotifications, markSeen } from "../src/lib/server/notifications.ts";
 import type { Notice } from "../src/lib/server/push.ts";
 import { hourlyCheck, loadReminder, sendReminder } from "../src/lib/server/reminder-forms.ts";
 import { createToken, hashToken } from "../src/lib/server/tokens.ts";
@@ -89,6 +90,38 @@ beforeEach(async () => {
 	);
 });
 
+describe("the notification list", () => {
+	const add = (key: string, url: string) =>
+		announce(database, { key, client_id: CLIENT, title: key, body: "", url }, async (notice) => {
+			asked.push(notice);
+			return 1;
+		});
+	const unseen = async () =>
+		(await loadNotifications(database)).filter((n) => !n.seen_at).map((n) => n.title);
+
+	it("counts what hasn't been seen, for the badge", async () => {
+		await add("one", "/a");
+		await add("two", "/b");
+		expect(asked.map((n) => n.unseen)).toEqual([1, 2]);
+		expect(await markSeen(database, { url: "/a" })).toBe(true);
+		expect(await unseen()).toEqual(["two"]);
+	});
+
+	it("leaves one that arrived after the list was opened", async () => {
+		await add("one", "/a");
+		const [shown] = await loadNotifications(database);
+		await add("two", "/b");
+		await markSeen(database, { until: shown.created_at });
+		expect(await unseen()).toEqual(["two"]);
+	});
+
+	it("goes when the client is deleted", async () => {
+		await add("one", "/a");
+		await db.query("delete from clients");
+		expect(await loadNotifications(database)).toEqual([]);
+	});
+});
+
 describe("the hourly check", () => {
 	it("asks Jacob once, and sends the client nothing until he says yes", async () => {
 		expect(await check(new Date("2027-01-07T17:00:00Z"))).toMatchObject({ asked: 0 });
@@ -96,7 +129,8 @@ describe("the hourly check", () => {
 		expect(asked[0]).toEqual({
 			title: "Still waiting on Sam Smith?",
 			body: "Menu and Team for Test Bakery. Tap to check, then send a reminder.",
-			url: `/reminders/${FORM}`
+			url: `/reminders/${FORM}`,
+			unseen: 1
 		});
 		for (const day of ["2027-01-07T20:00:00Z", "2027-01-20T18:00:00Z"])
 			expect(await check(new Date(day))).toEqual({ sent: 0, asked: 0, failed: 0 });
@@ -149,6 +183,11 @@ describe("the hourly check", () => {
 		expect(await check(THURSDAY)).toMatchObject({ asked: 0 });
 		devices = 1;
 		expect(await check(THURSDAY)).toMatchObject({ asked: 1 });
+		// It was in the list from the start, and only once
+		const { rows } = await db.query("select title, client_id, seen_at from notifications");
+		expect(rows).toEqual([
+			{ title: "Still waiting on Sam Smith?", client_id: CLIENT, seen_at: null }
+		]);
 	});
 
 	it("stops once everything's in, and hands over after 2", async () => {

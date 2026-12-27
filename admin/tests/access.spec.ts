@@ -54,7 +54,7 @@ describe("where visitors are sent", () => {
 	});
 
 	it("keeps reminders and devices private", () => {
-		for (const route of ["/(app)/reminders/[id=uuid]", "/api/push"])
+		for (const route of ["/(app)/reminders/[id=uuid]", "/api/push", "/api/notifications"])
 			expect(redirectFor(route, "signed_out")).toBe("/sign-in");
 	});
 

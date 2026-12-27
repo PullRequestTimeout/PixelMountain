@@ -54,7 +54,7 @@ it("arrives encrypted, and forgets a device that turned notifications off", asyn
 	const notice = { title: "Still waiting on Sam?", body: "Logo", url: "/reminders/1" };
 	const keys = webpush.generateVAPIDKeys();
 
-	expect(await notify(database, keys, notice, agent)).toBe(1);
+	expect(await notify(database, keys, notice, { agent })).toBe(1);
 	expect(received[0].body.includes("Sam")).toBe(false);
 	expect(received[0].authorization).toContain(keys.publicKey);
 	const text = ece.decrypt(received[0].body, {
@@ -65,10 +65,10 @@ it("arrives encrypted, and forgets a device that turned notifications off", asyn
 	expect(JSON.parse(text.toString())).toEqual(notice);
 
 	status = 500;
-	expect(await notify(database, keys, notice, agent)).toBe(0);
+	expect(await notify(database, keys, notice, { agent })).toBe(0);
 	expect(removed).toEqual([]);
 	status = 410;
-	expect(await notify(database, keys, notice, agent)).toBe(0);
+	expect(await notify(database, keys, notice, { agent })).toBe(0);
 	expect(removed).toEqual(["device"]);
-	expect(await notify(database, null, notice, agent)).toBe(0);
+	expect(await notify(database, null, notice, { agent })).toBe(0);
 });

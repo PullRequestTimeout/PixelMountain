@@ -20,6 +20,7 @@ import {
 	nextDue,
 	type ReminderState
 } from "../src/lib/server/reminders";
+import { timeAgo } from "../src/lib/time";
 import { createToken, hashToken, isLinkOpen, isTokenShaped } from "../src/lib/server/tokens";
 
 // BC has stayed on UTC-7 all year since March 2026, so 18:00Z is 11am. 2027-01-04 is a Monday.
@@ -91,6 +92,15 @@ describe("reminders", () => {
 		expect(inBusinessHours(at("2027-01-05T00:00:00Z"))).toBe(false); // 5pm Monday
 		expect(inBusinessHours(at("2027-07-05T16:00:00Z"))).toBe(true); // 9am in July
 	});
+});
+
+it("says how long ago something happened", () => {
+	const now = at("2027-01-10T18:00:00Z");
+	expect(timeAgo(at("2027-01-10T17:59:30Z"), now)).toBe("Just now");
+	expect(timeAgo(at("2027-01-10T17:55:00Z"), now)).toBe("5 minutes ago");
+	expect(timeAgo(at("2027-01-10T16:30:00Z"), now)).toBe("1 hour ago");
+	expect(timeAgo(at("2027-01-08T17:00:00Z"), now)).toBe("2 days ago");
+	expect(timeAgo(at("2027-01-03T18:00:00Z"), now)).toBe("January 3, 2027");
 });
 
 describe("form links", () => {
