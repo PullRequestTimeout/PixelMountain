@@ -18,11 +18,15 @@ export type Question = Base &
 		| { type: "choices"; choices: Choice[]; ticked?: string[]; max?: number; addYourOwn?: boolean }
 		| { type: "tell" }
 		// Files stay in the client's own Google Drive or similar, so we never store them
-		| { type: "link"; label: string; choices?: Choice[] }
+		// `byEmail` words the way out for someone who can't make a link
+		| { type: "link"; label: string; choices?: Choice[]; byEmail?: string }
 		| { type: "date" }
 	);
 
 export type FormTemplate = { key: string; title: string; first?: boolean; questions: Question[] };
+
+// Saved as a link question's answer when they'll email the files instead
+export const BY_EMAIL = "by-email";
 
 export const MAX_FIRST = 8;
 export const MAX_FOLLOW_UP = 3;

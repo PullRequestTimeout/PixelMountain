@@ -1,7 +1,8 @@
 <script lang="ts">
 	import MonthCalendar from "#lib/components/MonthCalendar.svelte";
 	import { isAnswered } from "#lib/forms/answers.ts";
-	import type { AnswerValue, Question } from "#lib/forms/types.ts";
+	import { OFFICE_EMAIL } from "#lib/forms/messages.ts";
+	import { BY_EMAIL, type AnswerValue, type Question } from "#lib/forms/types.ts";
 	import { formatPhone } from "#lib/phone.ts";
 
 	interface Props {
@@ -162,9 +163,9 @@
 			}}
 		/>
 	</div>
-	{#if question.choices && !sent.url}
+	{#if !sent.url}
 		<div class="taps" role="group" aria-labelledby="ask">
-			{#each question.choices as choice (choice.value)}
+			{#each question.choices ?? [] as choice (choice.value)}
 				<button
 					type="button"
 					class="tap"
@@ -174,8 +175,23 @@
 					{choice.label}
 				</button>
 			{/each}
+			<!-- Doesn't move on by itself, so they see the address first -->
+			<button
+				type="button"
+				class="tap"
+				aria-pressed={sent.instead === BY_EMAIL}
+				onclick={() => (value = { url: "", instead: BY_EMAIL })}
+			>
+				{question.byEmail ?? "Email them to Jacob"}
+			</button>
 		</div>
 	{/if}
+	<p class="address" role="status">
+		{#if sent.instead === BY_EMAIL}
+			Send to <a href="mailto:{OFFICE_EMAIL}">{OFFICE_EMAIL}</a> when you have a moment, then tap Next
+			to carry on here.
+		{/if}
+	</p>
 {:else if question.type === "date"}
 	<div class="calendar">
 		<MonthCalendar
@@ -218,6 +234,12 @@
 	.calendar {
 		--day: 48px;
 		max-width: 420px;
+	}
+
+	.address a {
+		color: var(--link);
+		text-decoration: underline;
+		overflow-wrap: anywhere;
 	}
 
 	.lnk {
@@ -272,6 +294,7 @@
 		rotate: 45deg;
 	}
 
+	.address:empty,
 	.message:empty {
 		display: none;
 	}

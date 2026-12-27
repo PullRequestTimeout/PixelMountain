@@ -3,7 +3,8 @@
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 	import Logo from "#lib/components/Logo.svelte";
-	import { minutes, topic } from "#lib/forms/messages.ts";
+	import { minutes, OFFICE_EMAIL, topic } from "#lib/forms/messages.ts";
+	import { isByEmail } from "#lib/forms/progress.ts";
 	import {
 		plainValues,
 		visibleQuestions,
@@ -46,6 +47,7 @@
 
 	const shown = $derived(visibleQuestions(questions, plainValues(answers)));
 	const left = $derived(shown.filter((q) => !answers[q.id]).length);
+	const emailing = $derived(shown.some((q) => answers[q.id] && isByEmail(answers[q.id])));
 	const returning = untrack(() => Object.keys(saved).length > 0);
 
 	// -1 is the greeting. Kept in the browser's history, so the phone's
@@ -105,6 +107,12 @@
 			<p class="lede">
 				Jacob will take it from here, and will be in touch if anything else is needed.
 			</p>
+			{#if emailing}
+				<p>
+					When you have a moment, email your files to
+					<a class="email" href="mailto:{OFFICE_EMAIL}">{OFFICE_EMAIL}</a>.
+				</p>
+			{/if}
 			<p class="mute">You can close this page.</p>
 		{:else if step < 0}
 			<h1 class="h2">Hi {name.trim().split(/\s+/)[0]}</h1>
@@ -177,6 +185,11 @@
 	main {
 		padding-top: clamp(32px, 9vh, 88px);
 		font-size: 17px;
+	}
+
+	.email {
+		color: var(--link);
+		text-decoration: underline;
 	}
 
 	h1:focus {

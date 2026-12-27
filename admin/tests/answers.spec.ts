@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerSchema, isAnswered, passedOn, readAnswers } from "../src/lib/forms/answers";
+import { followUpQuestion } from "../src/lib/forms/follow-up";
+import { BY_EMAIL } from "../src/lib/forms/types";
 import { websiteIntake } from "../src/lib/forms/website-intake";
 
 const get = (id: string) => websiteIntake("trades").questions.find((q) => q.id === id)!;
@@ -50,6 +52,15 @@ describe("answers", () => {
 		expect(isAnswered(get("photos"), { url: "https://a.ca", instead: "Use my Instagram" })).toBe(
 			false
 		);
+	});
+
+	it("takes a promise to email files, whether or not there are other choices", () => {
+		const value = { url: "", instead: BY_EMAIL };
+		expect(isAnswered(get("photos"), value)).toBe(true);
+		expect(isAnswered(followUpQuestion("added-1", "Can you send the menu?", "link"), value)).toBe(
+			true
+		);
+		expect(isAnswered(get("photos"), { ...value, url: "https://a.ca" })).toBe(false);
 	});
 
 	it("reads back who a question was passed to", () => {

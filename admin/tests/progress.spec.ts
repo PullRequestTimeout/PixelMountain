@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canAskFor, followUpQuestion } from "../src/lib/forms/follow-up.ts";
-import { templateProblems } from "../src/lib/forms/types.ts";
+import { BY_EMAIL, templateProblems } from "../src/lib/forms/types.ts";
 import { describeAnswer, itemAfter, questionsToAsk } from "../src/lib/forms/progress.ts";
 import { websiteIntake } from "../src/lib/forms/website-intake.ts";
 import { startingItems, type Item } from "../src/lib/projects.ts";
@@ -73,6 +73,15 @@ describe("what an answer does to the checklist", () => {
 		const skip = { value: null, skipped: true };
 		expect(itemAfter(get("logo"), skip, needed)?.status).toBe("needed");
 		expect(itemAfter(get("deadline"), skip, needed)?.status).toBe("received");
+	});
+
+	it("waits for emailed files until Jacob marks them himself", () => {
+		const answer = { value: { url: "", instead: BY_EMAIL }, skipped: false };
+		const asked = { status: "asked", waiting_on: "client" } as const;
+		expect(itemAfter(get("logo"), answer, asked)).toEqual(asked);
+		expect(itemAfter(get("logo"), answer, needed)).toEqual(asked);
+		expect(itemAfter(get("logo"), answer, { status: "received", waiting_on: "me" })).toBeNull();
+		expect(describeAnswer(get("logo"), answer)).toEqual(["Sending by email"]);
 	});
 
 	it("never reopens something that's finished", () => {

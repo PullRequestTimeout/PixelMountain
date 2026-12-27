@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Answer, Answers, AnswerValue, Question } from "./types";
+import { BY_EMAIL, type Answer, type Answers, type AnswerValue, type Question } from "./types";
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -41,7 +41,7 @@ export function answerSchema(q: Question): z.ZodType {
 						.max(2000)
 						.transform(withScheme)
 						.refine((url) => !url || isWebLink(url)),
-					instead: q.choices ? z.enum(q.choices.map((c) => c.value)).nullable() : z.null()
+					instead: z.enum([BY_EMAIL, ...(q.choices ?? []).map((c) => c.value)]).nullable()
 				})
 				.refine((v) => !!v.url !== !!v.instead);
 		case "date":

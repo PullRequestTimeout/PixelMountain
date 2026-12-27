@@ -110,6 +110,49 @@ test("a client's answers reach the project, and they can stop and come back", as
 	await expect(section(page, "Timeline")).toContainText("Form finished by Sam Example");
 });
 
+test("files promised by email stay with the client until Jacob marks them", async ({
+	page,
+	browser
+}) => {
+	const client = await visit(browser, await linkIn(page));
+	// The contrast check would catch a question part way through fading in
+	await client.emulateMedia({ reducedMotion: "reduce" });
+	await button(client, "Start").click();
+	for (const next of [
+		"What should people do on your website?",
+		"Which pages would you like?",
+		"What do you offer?",
+		"Do you have a logo?"
+	]) {
+		await skip(client);
+		await ask(client, next);
+	}
+	await button(client, "Email it to Jacob").click();
+	await ask(client, "Do you have a logo?");
+	await expect(client.getByRole("link", { name: "hello@pixelmountain.ca" })).toBeVisible();
+	expect((await new AxeBuilder({ page: client }).analyze()).violations).toEqual([]);
+	await button(client, "Next").click();
+	await ask(client, "Do you have photos we can use?");
+	await button(client, "Email them to Jacob").click();
+	await button(client, "Next").click();
+	await ask(client, "Do you have a website now?");
+	await skip(client);
+	await ask(client, "Is there a date you need it by?");
+	await skip(client);
+	await ask(client, "Thank you, that's everything");
+	await expect(client.getByRole("link", { name: "hello@pixelmountain.ca" })).toBeVisible();
+
+	await page.reload({ waitUntil: "networkidle" });
+	await expect(section(page, "Client forms")).toContainText("Finished");
+	await expect(section(page, "Client forms")).toContainText("Sending by email");
+	for (const item of ["Logo", "Photos"]) {
+		await expect(page.getByLabel(`Status of ${item}`, { exact: true })).toHaveValue("asked");
+		await expect(page.getByLabel(`Waiting on for ${item}`, { exact: true })).toHaveValue("client");
+	}
+	await page.getByLabel("Status of Logo").selectOption("received");
+	await expect(page.getByLabel("Waiting on for Logo")).toHaveValue("me");
+});
+
 test("a question passed on waits for Jacob, then shows only itself", async ({ page, browser }) => {
 	const client = await visit(browser, await linkIn(page));
 	await button(client, "Start").click();

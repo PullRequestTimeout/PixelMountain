@@ -2,6 +2,9 @@ import { dialable } from "#lib/phone.ts";
 
 // Everything clients are sent: one request, one link, no lists. The tests hold these to the word limit
 
+// Where clients email files they can't share as a link
+export const OFFICE_EMAIL = "hello@pixelmountain.ca";
+
 // `website` is whether the project is one
 type Message = { name: string; count: number; url: string; website: boolean };
 

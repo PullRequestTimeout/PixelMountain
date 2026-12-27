@@ -8,7 +8,7 @@ import {
 	type Status,
 	type Waiting
 } from "#lib/projects.ts";
-import type { Answer, Question } from "./types.ts";
+import { BY_EMAIL, type Answer, type Question } from "./types.ts";
 import { websiteIntake } from "./website-intake.ts";
 
 export type RequestStatus = "draft" | "sent" | "started" | "done" | "cancelled";
@@ -29,10 +29,16 @@ export function questionsToAsk(items: (Progress & Pick<Item, "key">)[], known: K
 	);
 }
 
+// They said they'll email the files, which may not have arrived
+export const isByEmail = ({ value }: Answer) =>
+	!!value && typeof value === "object" && "instead" in value && value.instead === BY_EMAIL;
+
 // Where an answer leaves its item on the checklist, or null to leave it alone
 export function itemAfter(q: Question, answer: Answer, item: Progress): Progress | null {
 	if (!isOutstanding(item)) return null;
 	const to = (status: Status, waiting_on: Waiting) => ({ status, waiting_on });
+	// Still waiting on the client until Jacob has the files and marks them received himself
+	if (isByEmail(answer)) return item.status === "received" ? null : to("asked", "client");
 	// Where skipping has its own wording, such as "there's no rush", it's an answer
 	if (!answer.passedTo && (!answer.skipped || q.skip)) return to("received", "me");
 	return to(item.status === "stand_in" ? "stand_in" : "needed", "me");
@@ -42,6 +48,7 @@ export function itemAfter(q: Question, answer: Answer, item: Progress): Progress
 export function describeAnswer(q: Question, answer: Answer | undefined): string[] {
 	if (!answer) return ["Not answered yet"];
 	if (answer.passedTo) return [`Passed to ${answer.passedTo}`];
+	if (isByEmail(answer)) return ["Sending by email"];
 	if (answer.skipped) return [q.skip ?? "Not sure"];
 	const { value } = answer;
 	if (q.type === "confirm") {

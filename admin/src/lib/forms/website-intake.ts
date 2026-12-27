@@ -65,7 +65,8 @@ export function websiteIntake(business: string, services: string[] = []): FormTe
 				type: "link",
 				ask: "Do you have a logo?",
 				label: "Link to your logo",
-				choices: choices("Jacob has it", "I need one")
+				choices: choices("Jacob has it", "I need one"),
+				byEmail: "Email it to Jacob"
 			},
 			{
 				id: "photos",
