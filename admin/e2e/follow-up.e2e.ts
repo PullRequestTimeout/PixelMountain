@@ -96,7 +96,7 @@ test("a launched site's updates can be asked for, and show on Today until they'r
 
 	const href = await page.getByRole("link", { name: "Text it" }).getAttribute("href");
 	const text = decodeURIComponent(href!);
-	expect(text).toContain("3 quick questions about your website");
+	expect(text).toContain(`I need your help with 3 things for the ${business} website.`);
 	const client = await (await browser.newContext()).newPage();
 	await client.goto(text.match(/http\S+$/)![0], { waitUntil: "networkidle" });
 	await heading(client, "Hi Sam");
@@ -135,7 +135,9 @@ test("forms aren't offered while a project is paused, and suit work that isn't a
 	await forms.getByLabel("Your question").fill("Who should be in the group photos?");
 	await button(page, "Make this form link").click();
 	const href = await page.getByRole("link", { name: "Text it" }).getAttribute("href");
-	expect(decodeURIComponent(href!)).toContain("I have 1 quick question for you.");
+	expect(decodeURIComponent(href!)).toContain(
+		'I need one thing from you for your project: "Who should be in the group photos?"'
+	);
 
 	await button(page, "Cancel form for Sam Example").click();
 	await button(page, "Cancel the form").click();

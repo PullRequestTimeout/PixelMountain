@@ -7,7 +7,7 @@ import {
 	emailPreview,
 	emailText,
 	unsubscribeHeaders
-} from "../src/lib/server/email-html.ts";
+} from "../src/lib/forms/email-html.ts";
 import type { Notice } from "../src/lib/server/push.ts";
 import {
 	createStopToken,
@@ -116,7 +116,10 @@ describe("the email", () => {
 		website: true,
 		unsubscribe: unsubscribeLink(SAM, "https://example.com", SECRET)
 	};
-	const email = { ...invite({ name: `<b>&"`, count: 2, url, website: true }), ...footer };
+	const email = {
+		...invite({ name: `<b>&"`, business: "Test Bakery", count: 2, url, website: true }),
+		...footer
+	};
 
 	it("escapes what it's given", () => {
 		const html = emailHtml(email);
@@ -151,7 +154,7 @@ describe("the email", () => {
 describe("a mail app's own unsubscribe button", () => {
 	afterEach(() => vi.unstubAllGlobals());
 	const headers = unsubscribeHeaders({
-		...invite({ name: "Sam", count: 1, url: "", website: true }),
+		...invite({ name: "Sam", business: "Test Bakery", count: 1, url: "", website: true }),
 		website: true,
 		unsubscribe: unsubscribeLink(SAM, "https://example.com", SECRET)
 	});

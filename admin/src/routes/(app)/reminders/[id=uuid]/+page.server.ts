@@ -2,7 +2,7 @@ import { error, fail } from "@sveltejs/kit";
 import { z } from "zod";
 import { FORM_LINK_SECRET, JOB_SECRET } from "$app/env/private";
 import { emailProblem, sendEmail } from "#lib/server/email.ts";
-import { emailPreview } from "#lib/server/email-html.ts";
+import { emailPreview } from "#lib/forms/email-html.ts";
 import { read, record, refused, unsaved } from "#lib/server/records.ts";
 import {
 	draft,

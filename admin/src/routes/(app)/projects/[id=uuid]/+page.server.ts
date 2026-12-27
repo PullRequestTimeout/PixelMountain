@@ -46,7 +46,6 @@ import {
 } from "#lib/server/forms.ts";
 import { lookUpDomain, readDomain } from "#lib/server/domain.ts";
 import { collecting, loadRecipient } from "#lib/server/vault-store.ts";
-import { emailPreview } from "#lib/server/email-html.ts";
 import { emailProblem } from "#lib/server/email.ts";
 import {
 	blankIsNull,
@@ -110,8 +109,8 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 			.toSorted((a, b) => b.created_at.localeCompare(a.created_at))
 			.map((f) => {
 				const form = viewForm(f, url.origin);
-				const email = formEmail(form, isWebsite(project.package), url.origin);
-				return { ...form, email, preview: email && emailPreview(email) };
+				const website = isWebsite(project.package);
+				return { ...form, email: formEmail(form, project.client.name, website, url.origin) };
 			}),
 		emailProblem,
 		toAsk:
@@ -202,6 +201,10 @@ const Picks = z
 const Suggested = z.array(z.enum(keysOf(SUGGESTIONS))).min(1, "Tick something to add.");
 const Domain = z.object({ domain: optional(300) });
 const FormId = z.object({ form: z.uuid() });
+const FormEmail = FormId.extend({
+	subject: required("Write a subject.").transform((text) => text.replace(/\s+/g, " ")),
+	body: required("Write a message.", 2000)
+});
 const ItemId = z.object({ item: z.uuid() });
 const ItemChange = ItemId.extend({
 	status: z.enum(keysOf(STATUSES)),
@@ -325,8 +328,10 @@ export const actions: Actions = {
 	},
 
 	emailForm: async ({ request, params, url, locals: { supabase } }) => {
-		const { fields, invalid } = await read(request, FormId);
-		return invalid ?? (await emailForm(supabase, params.id, fields.form, url.origin)) ?? undefined;
+		const { fields, invalid } = await read(request, FormEmail);
+		if (invalid) return invalid;
+		const { form, ...words } = fields;
+		return (await emailForm(supabase, params.id, form, words, url.origin)) ?? undefined;
 	},
 
 	stopReminders: async ({ request, params, locals: { supabase } }) => {

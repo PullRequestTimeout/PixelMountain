@@ -61,7 +61,9 @@ async function emailed(page: Page) {
 	await button(page, "Email it").click();
 	const forms = section(page, "Client forms");
 	await expect(forms).toContainText(`To ${address}`);
-	await expect(preview(page)).toContainText("Hi Sam, I have 8 quick questions about your website.");
+	await expect(preview(page)).toContainText(
+		`I need some details from you for the ${business} website.`
+	);
 	// As tall as the email, so nothing is cut off
 	await expect
 		.poll(() =>
@@ -72,6 +74,14 @@ async function emailed(page: Page) {
 		.toBe(0);
 	await check(page);
 	expect(await emailsTo(page, address)).toEqual([]);
+	// In his own words
+	await forms.getByLabel("Subject").fill("");
+	await button(page, "Send email").click();
+	expect(await emailsTo(page, address)).toEqual([]);
+	await forms.getByLabel("Subject").fill("Your new site, Sam");
+	await forms.getByLabel("Message").fill("Hi Sam, great to meet you.\nHere's what I need.");
+	await forms.getByLabel("Message").blur();
+	await expect(preview(page)).toContainText("great to meet you.");
 	await button(page, "Send email").click();
 	await expect(button(page, "Email it again")).toBeVisible();
 	await expect(forms).toContainText("Reminders are on. You'll be asked before each one.");
@@ -84,8 +94,9 @@ test("a form can be emailed, and its reminder waits for a yes", async ({ page })
 	const { business, address, form, age, project } = await emailed(page);
 	const [first] = await emailsTo(page, address);
 	expect(first.from).toBe("Jacob at Pixel Mountain <hello@pixelmountain.ca>");
-	expect(first.subject).toBe("8 quick questions about your website");
-	expect(first.text).toMatch(/Answer now: http:\/\/localhost:5181\/f\/[\w-]{32}\n/);
+	expect(first.subject).toBe("Your new site, Sam");
+	expect(first.text).toMatch(/^Hi Sam, great to meet you\.\r?\nHere's what I need\./);
+	expect(first.text).toMatch(/See the questions: http:\/\/localhost:5181\/f\/[\w-]{32}\n/);
 
 	await page.goto("/", { waitUntil: "networkidle" });
 	await expect(page.getByRole("link", { name: `Sam Example, ${business}` })).toHaveCount(0);
@@ -109,7 +120,9 @@ test("a form can be emailed, and its reminder waits for a yes", async ({ page })
 		.getByRole("button")
 		.click();
 	await expect(section(page, "Still to come").getByRole("listitem")).toHaveCount(7);
-	await expect(preview(page)).toContainText("I still have 8 quick questions for you.");
+	await expect(preview(page)).toContainText(
+		`I still need 8 things from you for the ${business} website.`
+	);
 
 	// Put off, then due again
 	await button(page, "Ask me again later").click();

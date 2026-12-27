@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	changePassword,
 	filesReminder,
+	askToQuote,
 	invite,
 	reminder,
 	secondReminder,
@@ -190,7 +191,6 @@ describe("client forms stay easy", () => {
 		expect(stagesFor(forms[3])).toHaveLength(1);
 	});
 
-	it("knows when something was left empty", () => {
 	it("numbers the steps of a long follow-up, and keeps what an answer leads to beside it", () => {
 		const tell = (id: string): Question => ({ id, type: "tell", ask: `${id}?` });
 		const change: Question = { ...tell("c-change"), when: { question: "c", is: ["Not quite"] } };
@@ -205,6 +205,7 @@ describe("client forms stay easy", () => {
 		]);
 	});
 
+	it("knows when something was left empty", () => {
 		const empty: AnswerValue[] = [
 			null,
 			" ",
@@ -220,17 +221,47 @@ describe("client forms stay easy", () => {
 
 	it("keeps messages under the word limit", () => {
 		for (const make of [invite, reminder, secondReminder])
-			for (const count of [1, 3, 8]) {
-				const message = make({
-					started: count !== 8,
-					name: "Sam Smith",
-					count,
-					url: "https://example.com/f/x",
-					website: true
-				});
-				expect(countWords(message.body)).toBeLessThan(MAX_MESSAGE_WORDS);
-				expect(message.body).toMatch(/^Hi Sam,/);
-			}
+			for (const count of [1, 3, 8])
+				for (const started of [true, false])
+					for (const ask of [undefined, "word ".repeat(14).trim()]) {
+						const message = make({
+							started,
+							name: "Sam Smith",
+							business: "The Test Bakery",
+							count,
+							url: "https://example.com/f/x",
+							website: true,
+							ask
+						});
+						expect(countWords(message.body)).toBeLessThan(MAX_MESSAGE_WORDS);
+						expect(message.body).toMatch(/^Hi Sam,/);
+						expect(message.body).toContain("the Test Bakery website");
+						// The wording cold sales emails use
+						expect(message.subject + message.body).not.toMatch(/quick question/i);
+					}
+	});
+
+	it("names the business only when it has a name of its own", () => {
+		const subject = (business: string, website = true) =>
+			invite({ name: "Sam Smith", business, count: 1, url: "", website }).subject;
+		expect(subject("Test Bakery")).toBe("Next step for the Test Bakery website");
+		expect(subject("Sam Smith")).toBe("Next step for your website");
+		expect(subject("Test Bakery", false)).toBe("Next step for your project");
+	});
+
+	it("quotes a follow-up's first question that makes sense by itself", () => {
+		const draft: Question = {
+			id: "a",
+			type: "tell",
+			ask: "Does this sound right?",
+			look: "https://example.com"
+		};
+		const login: Question = { id: "b", type: "login", ask: "What's the login?" };
+		const menu: Question = { id: "c", type: "tell", ask: "What's on the menu?" };
+		expect(askToQuote([draft, login, menu], {})).toBe("What's on the menu?");
+		expect(askToQuote([draft, login], {})).toBeUndefined();
+		expect(askToQuote([menu], { c: { value: "Pie", skipped: false } })).toBeUndefined();
+		expect(askToQuote(websiteIntake("trades").questions, {})).toBeUndefined();
 	});
 
 	it("keeps the text about changing a password short too", () => {

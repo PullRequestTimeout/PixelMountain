@@ -1,8 +1,8 @@
-// Sends the emails clients get, with Resend. email-html.ts has what they look like.
+// Sends the emails clients get, with Resend. forms/email-html.ts has what they look like.
 import { dev } from "$app/env";
 import { RESEND_API_KEY, RESEND_API_URL } from "$app/env/private";
 import { OFFICE_EMAIL, type OutgoingEmail } from "#lib/forms/messages.ts";
-import { emailHtml, emailText, unsubscribeHeaders } from "./email-html.ts";
+import { emailHtml, emailText, unsubscribeHeaders } from "#lib/forms/email-html.ts";
 
 // The local app shares the live database, so a real client could be emailed by mistake
 export const emailProblem = !RESEND_API_KEY

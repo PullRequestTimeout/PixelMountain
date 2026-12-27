@@ -1,20 +1,38 @@
 import { dialable } from "#lib/phone.ts";
+import { isIntake } from "./stages.ts";
+import { plainValues, visibleQuestions, type Answers, type Question } from "./types.ts";
 
 // Everything clients are sent: one request, one link, no lists. The tests hold these to the word limit
 
 // Where clients email files they can't share as a link
 export const OFFICE_EMAIL = "hello@pixelmountain.ca";
 
-// `website` is whether the project is one
-type Message = { name: string; count: number; url: string; website: boolean };
+// `website` is whether the project is one, and `business` is the client's name. `ask` is a question
+// to quote, which the first form never has
+type Message = {
+	name: string;
+	business: string;
+	count: number;
+	url: string;
+	website: boolean;
+	ask?: string;
+};
 
 const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
-const questions = (count: number) => `${count} quick question${count === 1 ? "" : "s"}`;
 export const minutes = (count: number) => Math.max(1, Math.round(count * 0.6));
 const time = (count: number) => {
 	const n = minutes(count);
 	return n === 1 ? "about a minute" : `about ${n} minutes`;
 };
+
+// Names their business, because "your website" could be from anyone
+function work({ name, business, website }: Pick<Message, "name" | "business" | "website">) {
+	if (!website) return "your project";
+	const own = business.trim().replace(/^the\s+/i, "");
+	if (!own || own.toLowerCase() === name.trim().toLowerCase()) return "your website";
+	return /\bwebsite$/i.test(own) ? `the ${own}` : `the ${own} website`;
+}
+const things = (count: number) => (count === 1 ? "one thing" : `${count} things`);
 
 export const topic = (website: boolean) => (website ? "about your website" : "for you");
 
@@ -31,37 +49,67 @@ export type OutgoingEmail = ClientEmail & {
 // Ends every email
 export const SIGN_OFF = "Jacob\nPixel Mountain Creative";
 
-export const invite = ({ name, count, url, website }: Message): ClientEmail => ({
-	subject: `${questions(count)} ${topic(website)}`,
-	body: `Hi ${first(name)}, I have ${questions(count)} ${topic(website)}. It takes ${time(count)}, and you can skip anything you're not sure about.`,
-	button: "Answer now",
-	url
-});
+const link = (count: number) => (count === 1 ? "See the question" : "See the questions");
+
+export function invite({ name, count, url, ask, ...about }: Message): ClientEmail {
+	const project = work({ name, ...about });
+	const hi = `Hi ${first(name)}, `;
+	if (count === 1)
+		return {
+			subject: `Next step for ${project}`,
+			body: `${hi}I need one thing from you for ${project}${ask ? `: "${ask}"` : "."} You can answer online, or just reply to me.`,
+			button: link(count),
+			url
+		};
+	return {
+		subject: ask ? `What's next for ${project}` : `Your details for ${project}`,
+		body: ask
+			? `${hi}I need your help with ${things(count)} for ${project}. The first is: "${ask}" It should take ${time(count)}, and you can skip anything you're not sure about.`
+			: `${hi}I need some details from you for ${project}. It should take ${time(count)}, and you can skip anything you're not sure about. If you'd rather talk, reply and I'll call you.`,
+		button: link(count),
+		url
+	};
+}
 
 // `started` is whether they've answered anything yet
 type Reminder = Message & { started: boolean };
 
-export const reminder = ({ name, count, url, website, started }: Reminder): ClientEmail =>
-	started
+export function reminder({ name, count, url, ask, started, ...about }: Reminder): ClientEmail {
+	const project = work({ name, ...about });
+	const hi = `Hi ${first(name)}, `;
+	const quote = ask ? ` ${count === 1 ? "It's" : "The first is"}: "${ask}"` : "";
+	return started
 		? {
-				subject: `${questions(count)} left`,
-				body: `Hi ${first(name)}, ${questions(count)} left. It takes ${time(count)}.`,
-				button: "Finish now",
+				subject: `Almost done with your answers for ${project}`,
+				body: `${hi}thanks for what you've sent so far for ${project}. There ${count === 1 ? "is" : "are"} just ${things(count)} left.${quote}`,
+				button: "Pick up where you left off",
 				url
 			}
 		: {
-				subject: `${questions(count)} ${topic(website)}`,
-				body: `Hi ${first(name)}, I still have ${questions(count)} for you. It takes ${time(count)}.`,
-				button: "Answer now",
+				subject: `Still need your help with ${project}`,
+				body: `${hi}I still need ${things(count)} from you for ${project}.${quote} It should take ${time(count)}.`,
+				button: link(count),
 				url
 			};
+}
 
-export const secondReminder = ({ name, count, url, started }: Reminder): ClientEmail => ({
-	subject: "Would a call be easier?",
-	body: `Hi ${first(name)}, there ${count === 1 ? "is" : "are"} ${questions(count)} left. If you'd rather talk it through, reply with a good time and I'll call you.`,
-	button: started ? "Finish now" : "Answer now",
-	url
-});
+export function secondReminder({ name, count, url, started, ...about }: Reminder): ClientEmail {
+	const project = work({ name, ...about });
+	return {
+		subject: `Would a call be easier for ${project}?`,
+		body: `Hi ${first(name)}, I still need ${things(count)} from you for ${project}. If you'd rather talk it through, reply with a good time and I'll call you.`,
+		button: started ? "Pick up where you left off" : link(count),
+		url
+	};
+}
+
+// The question a message quotes. A follow-up's first one that makes sense by itself
+export function askToQuote(questions: Question[], answers: Answers): string | undefined {
+	if (questions.length > 1 && isIntake(questions)) return;
+	return visibleQuestions(questions, plainValues(answers)).find(
+		(q) => !answers[q.id] && !q.when && !q.look && !["login", "confirm"].includes(q.type)
+	)?.ask;
+}
 
 // Once Jacob has what he needed from a login they sent
 export const changePassword = (name: string) =>

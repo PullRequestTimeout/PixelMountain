@@ -1,5 +1,5 @@
 // What a client's email looks like. Pure, so the admin can show exactly what's sent
-import { OFFICE_EMAIL, SIGN_OFF, type OutgoingEmail } from "#lib/forms/messages.ts";
+import { OFFICE_EMAIL, SIGN_OFF, type OutgoingEmail } from "./messages.ts";
 
 const SITE = "https://pixelmountain.ca";
 // Commercial email has to include one

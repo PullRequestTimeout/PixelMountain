@@ -12,7 +12,7 @@ import {
 } from "#lib/forms/follow-up.ts";
 import { describeFailed, type EmailFailed } from "#lib/email-problems.ts";
 import { questionsToAsk, type RequestStatus } from "#lib/forms/progress.ts";
-import { invite, reminder, type OutgoingEmail } from "#lib/forms/messages.ts";
+import { askToQuote, invite, reminder, type OutgoingEmail } from "#lib/forms/messages.ts";
 import { questionsLeft, templateProblems, type Question } from "#lib/forms/types.ts";
 import { isOpen, isWebsite, type Item, type Known, type Stage } from "#lib/projects.ts";
 import { isOff, type Unsubscribed } from "#lib/unsubscribe.ts";
@@ -233,6 +233,7 @@ export async function openForm(supabase: SupabaseClient, project_id: string, id:
 // What "Email it" sends, for the project page to show and emailForm to send
 export function formEmail(
 	form: Pick<FormView, "questions" | "answers" | "contact" | "link">,
+	business: string,
 	website: boolean,
 	origin: string
 ): OutgoingEmail | null {
@@ -240,6 +241,8 @@ export function formEmail(
 	const started = Object.keys(form.answers).length > 0;
 	const message = {
 		name: form.contact.name,
+		business,
+		ask: askToQuote(form.questions, form.answers),
 		count: Math.max(1, questionsLeft(form.questions, form.answers)),
 		url: form.link,
 		website,
@@ -253,21 +256,25 @@ export function formEmail(
 	};
 }
 
-// Emails the link, which also starts the wait for reminders
+// Emails the link in Jacob's words, which also starts the wait for reminders
 export async function emailForm(
 	supabase: SupabaseClient,
 	project_id: string,
 	id: string,
+	words: { subject: string; body: string },
 	origin: string
 ) {
 	const found = await supabase
 		.from("form_requests")
-		.select(`${FORM_COLUMNS}, sent_at, project:projects(client_id, package)`)
+		.select(`${FORM_COLUMNS}, sent_at, project:projects(client_id, package, client:clients(name))`)
 		.eq("id", id)
 		.eq("project_id", project_id)
 		.maybeSingle()
 		.overrideTypes<
-			FormRow & { sent_at: string; project: { client_id: string; package: string | null } },
+			FormRow & {
+				sent_at: string;
+				project: { client_id: string; package: string | null; client: { name: string } };
+			},
 			{ merge: false }
 		>();
 	const problem = refused(found);
@@ -275,8 +282,9 @@ export async function emailForm(
 	if (!found.data) return fail(404, { problem: GONE });
 	const { project, sent_at, ...row } = found.data;
 	const form = viewForm(row, origin);
-	const email = formEmail(form, isWebsite(project.package), origin);
-	if (!email) return fail(400, { problem: GONE });
+	const ready = formEmail(form, project.client.name, isWebsite(project.package), origin);
+	if (!ready) return fail(400, { problem: GONE });
+	const email = { ...ready, ...words };
 	if (!form.contact?.email)
 		return fail(400, { problem: "They have no email address. Add one on the client's page." });
 	if (isOff(form.contact.unsubscribed, "questions"))
@@ -285,7 +293,13 @@ export async function emailForm(
 		});
 	const unreachable = describeFailed(form.contact.email_failed, form.contact.name);
 	if (unreachable) return fail(400, { problem: unreachable });
-	const failed = await sendEmail(form.contact.email, email, `form/${id}/${Date.parse(sent_at)}`);
+	// Resend refuses a key it's seen with other words, so changing them after a problem makes a new one
+	const version = hashToken(JSON.stringify(words)).slice(0, 16);
+	const failed = await sendEmail(
+		form.contact.email,
+		email,
+		`form/${id}/${Date.parse(sent_at)}/${version}`
+	);
 	if (failed) return fail(502, { problem: failed });
 	const now = new Date().toISOString();
 	const unrecorded = unsaved(

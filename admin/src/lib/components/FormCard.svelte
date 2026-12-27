@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from "svelte-sonner";
 	import { describeFailed } from "#lib/email-problems.ts";
+	import { emailPreview } from "#lib/forms/email-html.ts";
 	import { textLink, type OutgoingEmail } from "#lib/forms/messages.ts";
 	import { describeAnswer, isByEmail } from "#lib/forms/progress.ts";
 	import { plainValues, visibleQuestions } from "#lib/forms/types.ts";
@@ -13,14 +14,22 @@
 
 	// One form: who it's for, how far they've got, and what they said
 	interface Props {
-		form: FormView & { email: OutgoingEmail | null; preview: string | null };
+		form: FormView & { email: OutgoingEmail | null };
 		clientId: string;
 		// Why emails can't be sent from here, if they can't
 		emailProblem: string | null;
 	}
 
 	let { form, clientId, emailProblem }: Props = $props();
-	let emailing = $state(false);
+	// The email's words while he's changing them
+	let draft = $state<{ subject: string; body: string } | null>(null);
+	// What the preview shows, which catches up when he leaves a field
+	let previewed = $state({ subject: "", body: "" });
+
+	function write({ subject, body }: OutgoingEmail) {
+		draft = { subject, body };
+		previewed = { subject, body };
+	}
 
 	const name = $derived(form.contact?.name ?? "Someone");
 	const asked = $derived(visibleQuestions(form.questions, plainValues(form.answers)));
@@ -86,8 +95,8 @@
 				<a class="btn btn--line" href={form.link} target="_blank" rel="noopener">
 					Answer on a call
 				</a>
-				{#if !emailing && !isOff(off, "questions")}
-					<button type="button" class="btn btn--line" onclick={() => (emailing = true)}>
+				{#if form.email && !draft && !isOff(off, "questions")}
+					<button type="button" class="btn btn--line" onclick={() => write(form.email!)}>
 						{form.emailed_at ? "Email it again" : "Email it"}
 					</button>
 				{/if}
@@ -116,7 +125,7 @@
 		</div>
 		{#if form.link && isOff(off, "questions")}
 			<p class="until">{name} has unsubscribed from new questions, so this can't be emailed.</p>
-		{:else if form.email && form.preview && emailing}
+		{:else if form.email && draft}
 			<div class="emailing">
 				{#if !form.contact?.email}
 					<p>
@@ -126,7 +135,6 @@
 				{:else if failed}
 					<p>{failed}</p>
 				{:else}
-					<EmailPreview to={form.contact.email} subject={form.email.subject} html={form.preview} />
 					{#if emailProblem}
 						<p>{emailProblem}</p>
 					{:else}
@@ -134,9 +142,32 @@
 							action="?/emailForm"
 							button="Send email"
 							done="Email sent"
-							onsaved={() => (emailing = false)}
+							onsaved={() => (draft = null)}
 						>
 							<input type="hidden" name="form" value={form.id} />
+							<div class="field">
+								<label for="subject-{form.id}">Subject</label>
+								<input
+									id="subject-{form.id}"
+									name="subject"
+									maxlength="200"
+									autocomplete="off"
+									required
+									bind:value={draft.subject}
+									onchange={() => (previewed = { ...draft! })}
+								/>
+							</div>
+							<div class="field">
+								<label for="body-{form.id}">Message</label>
+								<textarea
+									id="body-{form.id}"
+									name="body"
+									rows="6"
+									maxlength="2000"
+									required
+									bind:value={draft.body}
+									onchange={() => (previewed = { ...draft! })}></textarea>
+							</div>
 							<p class="mute">
 								{isOff(off, "reminders")
 									? `${name} has unsubscribed from reminders, so none will go out.`
@@ -144,8 +175,14 @@
 							</p>
 						</ActionForm>
 					{/if}
+					<!-- Under the button, so catching up never moves it -->
+					<EmailPreview
+						to={form.contact.email}
+						subject={previewed.subject}
+						html={emailPreview({ ...form.email, ...previewed })}
+					/>
 				{/if}
-				<button type="button" class="lnk" onclick={() => (emailing = false)}>Don't email it</button>
+				<button type="button" class="lnk" onclick={() => (draft = null)}>Don't email it</button>
 			</div>
 		{/if}
 		{#if form.link && form.expires_at}
@@ -205,6 +242,11 @@
 		gap: 12px 24px;
 		padding: 16px 0 8px;
 		border-top: 1px solid var(--line);
+	}
+
+	.emailing > :global(form) {
+		width: 100%;
+		max-width: 640px;
 	}
 
 	.emailing {

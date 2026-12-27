@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readAnswers, type AnswerRow } from "#lib/forms/answers.ts";
 import {
+	askToQuote,
 	filesReminder,
 	reminder,
 	secondReminder,
@@ -154,6 +155,8 @@ export function draft(
 	const started = Object.keys(answers).length > 0;
 	const message = {
 		name,
+		business: row.project.client.name,
+		ask: askToQuote(row.questions, answers),
 		count,
 		started,
 		website,
