@@ -70,7 +70,9 @@ export async function answer(
 	};
 	const where = () => {
 		const tests = [...params]
-			.filter(([key]) => !["select", "order", "limit", "columns", "on_conflict"].includes(key))
+			.filter(
+				([key]) => !["select", "order", "limit", "offset", "columns", "on_conflict"].includes(key)
+			)
 			.map(([key, rule]) => {
 				if (key !== "or") return test(key, rule);
 				const any = split(rule.slice(1, -1)).map((part) => {
@@ -89,10 +91,11 @@ export async function answer(
 		const given = Object.entries(body).map(([key, value]) => `${name(key)} => ${bind(value)}`);
 		sql = `select public.${t}(${given.join(", ")}) as result`;
 	} else if (req.method === "GET") {
-		const order = params.get("order")?.match(/^(\w+)\.(asc|desc)$/);
+		const order = split(params.get("order") ?? "").map((part) => part.match(/^(\w+)\.(asc|desc)$/));
 		sql = `select ${select(table, list)} from ${t} ${where()}
-			${order ? `order by ${name(order[1])} ${order[2]}` : ""}
-			${params.has("limit") ? `limit ${Number(params.get("limit"))}` : ""}`;
+			${order[0] ? `order by ${order.map((o) => `${name(o![1])} ${o![2]}`).join(", ")}` : ""}
+			${params.has("limit") ? `limit ${Number(params.get("limit"))}` : ""}
+			${params.has("offset") ? `offset ${Number(params.get("offset"))}` : ""}`;
 	} else {
 		const rows = Array.isArray(body) ? body : [body];
 		const keys = Object.keys(rows[0] ?? {}).map(name);

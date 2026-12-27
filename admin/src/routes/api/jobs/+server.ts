@@ -4,9 +4,10 @@ import { createClient } from "@supabase/supabase-js";
 import { error, json } from "@sveltejs/kit";
 import { FORM_LINK_SECRET, JOB_SECRET, SUPABASE_SECRET_KEY, SUPABASE_URL } from "$app/env/private";
 import { sendEmail } from "#lib/server/email.ts";
-import { notify } from "#lib/server/push.ts";
+import { notify, type Notice } from "#lib/server/push.ts";
 import { pushKeys } from "#lib/server/push-keys.ts";
 import { hourlyCheck } from "#lib/server/reminder-forms.ts";
+import { upkeep } from "#lib/server/upkeep.ts";
 import type { RequestHandler } from "./$types";
 
 // Nobody is signed in, so this uses the key that bypasses the database rules
@@ -19,12 +20,14 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	const given = request.headers.get("authorization") ?? "";
 	if (!JOB_SECRET || !timingSafeEqual(digest(given), digest(`Bearer ${JOB_SECRET}`)))
 		error(404, "Not found");
-	return json(
-		await hourlyCheck(database, new Date(), {
-			origin: url.origin,
-			secret: FORM_LINK_SECRET,
-			send: sendEmail,
-			notify: (notice) => notify(database, pushKeys, notice)
-		})
-	);
+	const now = new Date();
+	const push = (notice: Notice) => notify(database, pushKeys, notice);
+	const { failed } = await upkeep(database, now, push);
+	const done = await hourlyCheck(database, now, {
+		origin: url.origin,
+		secret: FORM_LINK_SECRET,
+		send: sendEmail,
+		notify: push
+	});
+	return json({ ...done, failed: done.failed + failed });
 };
