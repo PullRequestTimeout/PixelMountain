@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
+	import { invalidate } from "$app/navigation";
 	import { toast } from "svelte-sonner";
 
 	// Turns notifications on or off for the device it's shown on
@@ -85,7 +86,12 @@
 
 	const test = () =>
 		attempt(async () => {
-			await send({ do: "test" });
+			try {
+				await send({ do: "test" });
+			} finally {
+				// It's under the bell even if it didn't reach a device
+				await invalidate("admin:notifications");
+			}
 			toast.success("Sent to your devices");
 		}, "The test didn't arrive. Turn notifications off and on, then try again.");
 </script>

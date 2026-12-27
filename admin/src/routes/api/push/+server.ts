@@ -1,6 +1,7 @@
 // Turns notifications on or off for one of Jacob's devices. Signed-in only, like every unlisted route
 import { error } from "@sveltejs/kit";
 import { z } from "zod";
+import { announce } from "#lib/server/notifications.ts";
 import { notify } from "#lib/server/push.ts";
 import { pushKeys } from "#lib/server/push-keys.ts";
 import type { RequestHandler } from "./$types";
@@ -23,11 +24,22 @@ export const POST: RequestHandler = async ({ request, locals: { supabase } }) =>
 	const { data: body } = Body.safeParse(await request.json().catch(() => null));
 	if (!body) error(400, "Something was missing");
 	if (body.do === "test") {
-		const reached = await notify(supabase, pushKeys, {
-			title: "Notifications are working",
-			body: "You'll be asked here before any reminder goes out.",
-			url: "/"
-		});
+		// Listed under the bell like a real one. Only the latest test is kept
+		const key = "test";
+		const { error: problem } = await supabase.from("notifications").delete().eq("key", key);
+		if (problem) console.error("Couldn't clear the last test:", problem.code);
+		const reached = await announce(
+			supabase,
+			{
+				key,
+				client_id: null,
+				title: "Notifications are working",
+				body: "You'll be asked here before any reminder goes out.",
+				// Not just "/", or opening Today would mark it as seen before the bell showed it
+				url: "/#notifications"
+			},
+			(notice) => notify(supabase, pushKeys, notice)
+		);
 		if (!reached) error(502, "It didn't arrive");
 		return new Response(null, { status: 204 });
 	}

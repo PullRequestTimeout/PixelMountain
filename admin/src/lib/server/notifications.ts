@@ -27,7 +27,7 @@ export async function loadNotifications(database: SupabaseClient): Promise<Notif
 // Lists it once, however often it's called with the same key. Returns how many devices it reached
 export async function announce(
 	database: SupabaseClient,
-	{ key, client_id, ...notice }: Notice & { key: string; client_id: string },
+	{ key, client_id, ...notice }: Notice & { key: string; client_id: string | null },
 	push: (notice: Notice) => Promise<number>
 ): Promise<number> {
 	const { error } = await database

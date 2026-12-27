@@ -12,9 +12,9 @@ self.addEventListener("push", (event) => {
 			}),
 			// The number on the app's icon. Not every browser has one
 			unseen && self.navigator.setAppBadge?.(unseen).catch(() => {}),
-			// Any page that's open updates its list
+			// Any page that's open updates its list, even one opened before notifications were turned on
 			self.clients
-				.matchAll()
+				.matchAll({ includeUncontrolled: true })
 				.then((pages) => pages.forEach((page) => page.postMessage("notification")))
 		])
 	);

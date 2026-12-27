@@ -112,4 +112,13 @@ for (const [size, width] of [
 		await expect(button(page, "Notifications, 1 new")).toBeVisible();
 		await page.goto(second.project, { waitUntil: "networkidle" });
 		await expect(button(page, "Notifications")).toBeVisible();
+
+		// A test stays new until the list is opened, and a second one replaces it
+		for (let i = 0; i < 2; i++) await page.request.post("/api/push", { data: { do: "test" } });
+		await page.goto("/", { waitUntil: "networkidle" });
+		await expect(button(page, "Notifications, 1 new")).toBeVisible();
+		await expect(icon).toHaveAttribute("data-icon", "1");
+		await button(page, "Notifications, 1 new").click();
+		await expect(list.getByRole("link", { name: /Notifications are working/ })).toHaveCount(1);
+		await expect(icon).toHaveAttribute("data-icon", "none");
 	});
