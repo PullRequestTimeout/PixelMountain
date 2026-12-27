@@ -1,6 +1,5 @@
 <script lang="ts">
 	import MonthCalendar from "#lib/components/MonthCalendar.svelte";
-	import { isAnswered } from "#lib/forms/answers.ts";
 	import { OFFICE_EMAIL } from "#lib/forms/messages.ts";
 	import { BY_EMAIL, type AnswerValue, type Question } from "#lib/forms/types.ts";
 	import { formatPhone } from "#lib/phone.ts";
@@ -8,23 +7,20 @@
 	interface Props {
 		question: Question;
 		value: AnswerValue;
-		// Moves on straight away, for questions one tap can answer
-		onpick: (value: AnswerValue) => void;
+		// What's wrong with it, if anything
+		message: string;
+		// Says how to share files. Once on a screen is enough
+		explain?: boolean;
 	}
 
-	let { question, value = $bindable(), onpick }: Props = $props();
+	let { question, value = $bindable(), message = $bindable(), explain = false }: Props = $props();
 
-	let editing = $state(false);
 	let own = $state("");
-	let message = $state("");
 
 	const details = $derived((value ?? {}) as Record<string, string>);
 	const list = $derived((value ?? []) as string[]);
 	const sent = $derived(
 		(value ?? { url: "", instead: null }) as { url: string; instead: string | null }
-	);
-	const known = $derived(
-		question.type === "confirm" ? question.fields.filter((f) => details[f.id]) : []
 	);
 	// Ones they added themselves are shown with the rest
 	const options = $derived(
@@ -49,6 +45,12 @@
 		else value = [...list, item];
 	}
 
+	// Tapping the same one again takes it back
+	function instead(way: string) {
+		message = "";
+		value = { url: "", instead: sent.instead === way ? null : way };
+	}
+
 	function addOwn() {
 		const item = own.trim();
 		if (!item) return;
@@ -59,51 +61,39 @@
 </script>
 
 {#if question.type === "confirm"}
-	{#if known.length && !editing}
-		<dl class="details">
-			{#each known as field (field.id)}
-				<div>
-					<dt class="mute">{field.label}</dt>
-					<dd>{field.input === "tel" ? formatPhone(details[field.id]) : details[field.id]}</dd>
-				</div>
-			{/each}
-		</dl>
-		<button type="button" class="lnk" onclick={() => (editing = true)}>Change something</button>
-	{:else}
-		<div class="fields">
-			{#each question.fields as field (field.id)}
-				<div class="field">
-					<label for="f-{field.id}">{field.label}</label>
-					<input
-						id="f-{field.id}"
-						type={field.input ?? "text"}
-						maxlength="300"
-						value={details[field.id] ?? ""}
-						oninput={(e) => (value = { ...details, [field.id]: e.currentTarget.value })}
-						onchange={(e) => {
-							if (field.input === "tel")
-								value = { ...details, [field.id]: formatPhone(e.currentTarget.value) };
-						}}
-					/>
-				</div>
-			{/each}
-		</div>
-	{/if}
+	<div class="fields">
+		{#each question.fields as field (field.id)}
+			<div class="field">
+				<label for="f-{field.id}">{field.label}</label>
+				<input
+					id="f-{field.id}"
+					type={field.input ?? "text"}
+					maxlength="300"
+					value={details[field.id] ?? ""}
+					oninput={(e) => (value = { ...details, [field.id]: e.currentTarget.value })}
+					onchange={(e) => {
+						if (field.input === "tel")
+							value = { ...details, [field.id]: formatPhone(e.currentTarget.value) };
+					}}
+				/>
+			</div>
+		{/each}
+	</div>
 {:else if question.type === "choice"}
-	<div class="taps" role="group" aria-labelledby="ask">
+	<div class="taps" role="group" aria-labelledby="ask-{question.id}">
 		{#each question.choices as choice (choice.value)}
 			<button
 				type="button"
 				class="tap"
 				aria-pressed={value === choice.value}
-				onclick={() => onpick(choice.value)}
+				onclick={() => (value = value === choice.value ? null : choice.value)}
 			>
 				{choice.label}
 			</button>
 		{/each}
 	</div>
 {:else if question.type === "choices"}
-	<div class="taps" role="group" aria-labelledby="ask">
+	<div class="taps" role="group" aria-labelledby="ask-{question.id}">
 		{#each options as choice (choice.value)}
 			<button
 				type="button"
@@ -123,9 +113,9 @@
 				addOwn();
 			}}
 		>
-			<label for="own">Add your own</label>
+			<label for="own-{question.id}">Add your own</label>
 			<div>
-				<input id="own" bind:value={own} maxlength="60" autocomplete="off" />
+				<input id="own-{question.id}" bind:value={own} maxlength="60" autocomplete="off" />
 				<button class="btn btn--line" disabled={!own.trim()}>Add</button>
 			</div>
 		</form>
@@ -133,21 +123,23 @@
 {:else if question.type === "tell"}
 	<div class="field">
 		<textarea
-			aria-labelledby="ask"
+			aria-labelledby="ask-{question.id}"
 			rows="4"
 			maxlength="5000"
 			value={typeof value === "string" ? value : ""}
 			oninput={(e) => (value = e.currentTarget.value)}></textarea>
 	</div>
 {:else if question.type === "link"}
-	<p class="mute">
-		Paste a link from Google Drive, Dropbox, iCloud or something similar. Make sure anyone with the
-		link can open it.
-	</p>
+	{#if explain}
+		<p class="mute">
+			Paste a link from Google Drive, Dropbox, iCloud or something similar. Make sure anyone with
+			the link can open it.
+		</p>
+	{/if}
 	<div class="field">
-		<label for="link">{question.label}</label>
+		<label for="link-{question.id}">{question.label}</label>
 		<input
-			id="link"
+			id="link-{question.id}"
 			type="url"
 			inputmode="url"
 			autocomplete="off"
@@ -157,30 +149,25 @@
 				message = "";
 				value = { url: e.currentTarget.value, instead: null };
 			}}
-			onchange={() => {
-				if (sent.url.trim() && !isAnswered(question, $state.snapshot(value)))
-					message = "That doesn't look like a link. Try copying it again.";
-			}}
 		/>
 	</div>
 	{#if !sent.url}
-		<div class="taps" role="group" aria-labelledby="ask">
+		<div class="taps" role="group" aria-labelledby="ask-{question.id}">
 			{#each question.choices ?? [] as choice (choice.value)}
 				<button
 					type="button"
 					class="tap"
 					aria-pressed={sent.instead === choice.value}
-					onclick={() => onpick({ url: "", instead: choice.value })}
+					onclick={() => instead(choice.value)}
 				>
 					{choice.label}
 				</button>
 			{/each}
-			<!-- Doesn't move on by itself, so they see the address first -->
 			<button
 				type="button"
 				class="tap"
 				aria-pressed={sent.instead === BY_EMAIL}
-				onclick={() => (value = { url: "", instead: BY_EMAIL })}
+				onclick={() => instead(BY_EMAIL)}
 			>
 				{question.byEmail ?? "Email them to Jacob"}
 			</button>
@@ -188,8 +175,7 @@
 	{/if}
 	<p class="address" role="status">
 		{#if sent.instead === BY_EMAIL}
-			Send to <a href="mailto:{OFFICE_EMAIL}">{OFFICE_EMAIL}</a> when you have a moment, then tap Next
-			to carry on here.
+			Send to <a href="mailto:{OFFICE_EMAIL}">{OFFICE_EMAIL}</a> when you have a moment.
 		{/if}
 	</p>
 {:else if question.type === "date"}
@@ -201,34 +187,21 @@
 			onpick={(day) => (value = day)}
 		/>
 	</div>
+	{#if question.skip}
+		<!-- Already chosen until they pick a date -->
+		<button type="button" class="tap" aria-pressed={!value} onclick={() => (value = null)}>
+			{question.skip}
+		</button>
+	{/if}
 {/if}
 <p class="message" role="alert">{message}</p>
 
 <style>
-	.details,
-	.fields,
+	/* Two across, so three questions fit on a screen */
 	.taps {
 		display: grid;
-		gap: 12px;
-	}
-
-	.details {
-		gap: 0;
-		border-top: 1px solid var(--line);
-	}
-
-	.details div {
-		padding: 12px 0;
-		border-bottom: 1px solid var(--line);
-	}
-
-	dt {
-		font-size: 14px;
-	}
-
-	dd {
-		font-size: 18px;
-		overflow-wrap: anywhere;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
 	}
 
 	.calendar {
@@ -242,17 +215,22 @@
 		overflow-wrap: anywhere;
 	}
 
-	.lnk {
-		justify-self: start;
-	}
-
 	.fields {
+		display: grid;
 		gap: 20px;
 	}
 
 	.field label {
 		font-size: 15px;
 		color: var(--mute);
+	}
+
+	/* These are the questions, so they read like the others */
+	.fields .field label {
+		font-size: 19px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		color: var(--ink);
 	}
 
 	.own div {

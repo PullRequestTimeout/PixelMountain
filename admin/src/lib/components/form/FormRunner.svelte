@@ -8,12 +8,14 @@
 	import {
 		plainValues,
 		visibleQuestions,
-		type Answer,
 		type Answers,
+		type AnswerValue,
 		type FormHost,
 		type Question
 	} from "#lib/forms/types.ts";
-	import QuestionStep from "./QuestionStep.svelte";
+	import { stagesFor } from "#lib/forms/stages.ts";
+	import Steps from "#lib/components/Steps.svelte";
+	import StageStep from "./StageStep.svelte";
 
 	interface Props {
 		// Who it's for, shown in the greeting
@@ -45,29 +47,56 @@
 	let done = $state(untrack(() => finished));
 	let thanks = $state<HTMLElement>();
 
+	// What's filled in so far, saved or not
+	let drafts = $state<Record<string, AnswerValue>>(
+		untrack(() => Object.fromEntries(questions.map((q) => [q.id, starting(q)])))
+	);
+
+	function starting(q: Question): AnswerValue {
+		const answer = saved[q.id];
+		const value =
+			answer && !answer.skipped && !answer.passedTo
+				? ($state.snapshot(answer.value) as AnswerValue)
+				: null;
+		if (q.type === "confirm") {
+			const details = (value ?? (answer ? {} : known)) as Record<string, string>;
+			return Object.fromEntries(q.fields.map((f) => [f.id, details[f.id] ?? ""]));
+		}
+		return q.type === "choices" && !answer ? [...(q.ticked ?? [])] : value;
+	}
+
+	// A question that follows from an answer appears as soon as it's given
+	const stages = $derived(
+		stagesFor(questions)
+			.map((stage) => ({ ...stage, parts: visibleQuestions(stage.parts, drafts) }))
+			.filter((stage) => stage.parts.length)
+	);
 	const shown = $derived(visibleQuestions(questions, plainValues(answers)));
 	const left = $derived(shown.filter((q) => !answers[q.id]).length);
 	const emailing = $derived(shown.some((q) => answers[q.id] && isByEmail(answers[q.id])));
 	const returning = untrack(() => Object.keys(saved).length > 0);
 
 	// -1 is the greeting. Kept in the browser's history, so the phone's
-	// Back button goes to the previous question instead of leaving the form
+	// Back button goes to the previous screen instead of leaving the form
 	const step = $derived((page.state as { step?: number }).step ?? -1);
-	const question = $derived<Question | undefined>(shown[step]);
+	const stage = $derived(stages[step]);
+	const firstLeft = () => stages.findIndex(({ parts }) => parts.some((q) => !answers[q.id]));
+	let reached = $state(0);
 
 	const go = (to: number) => goto(page.url.href, { state: { step: to }, shallow: true });
 
 	function begin() {
-		const next = shown.findIndex((q) => !answers[q.id]);
-		return go(next === -1 ? shown.length - 1 : next);
+		const next = firstLeft();
+		reached = next === -1 ? stages.length - 1 : next;
+		return go(reached);
 	}
 
-	async function record(q: Question, answer: Answer) {
-		answers[q.id] = answer;
-		// A changed answer can add or remove later questions, so look the place up again
-		const next = shown.findIndex((s) => s.id === q.id) + 1;
-		if (next < shown.length) return go(next);
-		const missed = shown.findIndex((s) => !answers[s.id]);
+	async function advance() {
+		if (step + 1 < stages.length) {
+			reached = Math.max(reached, step + 1);
+			return go(step + 1);
+		}
+		const missed = firstLeft();
 		if (missed !== -1) return go(missed);
 		await host.finish();
 		done = true;
@@ -77,114 +106,107 @@
 </script>
 
 <div class="form">
-	<header>
-		<div class="bar">
-			<Logo scale={0.5} />
-			{#if question && !done}
-				<p class="mute">
-					About {minutes(shown.length - step)}
-					{minutes(shown.length - step) === 1 ? "minute" : "minutes"} left
-				</p>
-			{/if}
-		</div>
-		{#if question && !done}
-			<div
-				class="progress"
-				role="progressbar"
-				aria-label="Progress"
-				aria-valuemin="0"
-				aria-valuemax={shown.length}
-				aria-valuenow={step}
-			>
-				<span style:scale="{(step + 1) / (shown.length + 1)} 1"></span>
+	<header><Logo scale={0.5} /></header>
+	<main>
+		{#if stage && !done && stages.length > 1}
+			<div class="top">
+				<p>{website ? "Your website" : "Your project"}</p>
+				<Steps steps={stages.map((s) => s.label)} current={step} {reached} onpick={go} />
 			</div>
 		{/if}
-	</header>
-
-	<main>
-		{#if done}
-			<h1 class="h2" tabindex="-1" bind:this={thanks}>Thank you, that's everything</h1>
-			<p class="lede">
-				Jacob will take it from here, and will be in touch if anything else is needed.
-			</p>
-			{#if emailing}
-				<p>
-					When you have a moment, email your files to
-					<a class="email" href="mailto:{OFFICE_EMAIL}">{OFFICE_EMAIL}</a>.
+		<div class="body">
+			{#if done}
+				<h1 class="stage-title" tabindex="-1" bind:this={thanks}>Thank you, that's everything</h1>
+				<p class="lede">
+					Jacob will take it from here, and will be in touch if anything else is needed.
 				</p>
-			{/if}
-			<p class="mute">You can close this page.</p>
-		{:else if step < 0}
-			<h1 class="h2">Hi {name.trim().split(/\s+/)[0]}</h1>
-			<p class="lede">
-				{#if returning}
-					Welcome back. {left} quick {left === 1 ? "question" : "questions"} left.
-				{:else}
-					{shown.length} quick {shown.length === 1 ? "question" : "questions"}
-					{topic(website)}. It takes about {minutes(shown.length)}
-					{minutes(shown.length) === 1 ? "minute" : "minutes"}.
+				{#if emailing}
+					<p>
+						When you have a moment, email your files to
+						<a class="email" href="mailto:{OFFICE_EMAIL}">{OFFICE_EMAIL}</a>.
+					</p>
 				{/if}
-			</p>
-			<p class="mute">You can skip anything you're not sure about.</p>
-			<button type="button" class="btn next" onclick={begin}>
-				{returning ? "Carry on" : "Start"}
-			</button>
-		{:else if question}
-			{#key question.id}
-				<QuestionStep
-					{question}
-					answer={answers[question.id]}
-					{known}
-					{host}
-					onanswered={(answer) => record(question, answer)}
-				/>
-			{/key}
-		{/if}
+				<p class="mute">You can close this page.</p>
+			{:else if step < 0}
+				<h1 class="stage-title">Hi {name.trim().split(/\s+/)[0]}</h1>
+				<p class="lede">
+					{#if returning}
+						Welcome back. {left} quick {left === 1 ? "question" : "questions"} left.
+					{:else}
+						{shown.length} quick {shown.length === 1 ? "question" : "questions"}
+						{topic(website)}. It takes about {minutes(shown.length)}
+						{minutes(shown.length) === 1 ? "minute" : "minutes"}.
+					{/if}
+				</p>
+				<p class="mute">You can leave anything you're not sure about.</p>
+				<button type="button" class="btn next" onclick={begin}>
+					{returning ? "Carry on" : "Start"}
+				</button>
+			{:else if stage}
+				{#key step}
+					<StageStep
+						{stage}
+						{questions}
+						bind:answers
+						bind:drafts
+						{host}
+						last={step === stages.length - 1}
+						onback={step > 0 ? () => go(step - 1) : undefined}
+						onnext={advance}
+					/>
+				{/key}
+			{/if}
+		</div>
 	</main>
 </div>
 
 <style>
 	.form {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		align-content: start;
+		gap: 24px;
 		min-height: 100dvh;
 		max-width: 640px;
 		margin-inline: auto;
 		padding: 20px var(--gutter) max(32px, env(safe-area-inset-bottom));
-	}
-
-	.bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 16px;
-		min-height: 32px;
-		font-size: 15px;
-	}
-
-	.progress {
-		height: 3px;
-		margin-top: 16px;
-		background: var(--line);
-	}
-
-	.progress span {
-		display: block;
-		height: 100%;
-		background: var(--brand);
-		transform-origin: left;
-		transition: scale 0.6s var(--ease-out);
-	}
-
-	main {
-		display: grid;
-		align-content: start;
-		gap: 24px;
-	}
-
-	main {
-		padding-top: clamp(32px, 9vh, 88px);
 		font-size: 17px;
+	}
+
+	main {
+		min-width: 0;
+		background: var(--bg-2);
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		overflow: hidden;
+	}
+
+	.top {
+		display: grid;
+		gap: 20px;
+		padding: 24px 8px 20px;
+		background: var(--surface);
+	}
+
+	.top p {
+		font-size: 22px;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		text-align: center;
+	}
+
+	.body {
+		display: grid;
+		gap: 20px;
+		padding: 28px 20px;
+	}
+
+	.form :global(.stage-title) {
+		font-size: 26px;
+		line-height: 1.15;
+	}
+
+	.form :global(.pair .btn) {
+		min-height: 52px;
 	}
 
 	.email {
@@ -192,30 +214,34 @@
 		text-decoration: underline;
 	}
 
-	h1:focus {
+	.form :global(h1:focus) {
 		outline: none;
 	}
 
 	.next {
 		justify-content: center;
-		min-height: 56px;
+		min-height: 52px;
 		width: 100%;
-		font-size: 18px;
+	}
+
+	.form :global(.problem:empty) {
+		display: none;
 	}
 
 	/* The large answer buttons, shared with the inputs inside */
 	.form :global(.tap) {
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		min-height: 58px;
-		padding: 12px 18px;
+		gap: 10px;
+		min-width: 0;
+		min-height: 52px;
+		padding: 8px 14px;
 		border: 1px solid var(--line-strong);
 		border-radius: 4px;
-		font-size: 18px;
 		font-weight: 500;
+		line-height: 1.25;
 		text-align: left;
-		cursor: pointer;
+		overflow-wrap: anywhere;
 		transition:
 			border-color 0.3s,
 			background-color 0.3s;
@@ -229,6 +255,20 @@
 	@media (hover: hover) {
 		.form :global(.tap:hover) {
 			border-color: var(--ink);
+		}
+	}
+
+	@media (min-width: 720px) {
+		.form {
+			padding-block: 40px;
+		}
+
+		.top {
+			padding: 32px 24px 24px;
+		}
+
+		.body {
+			padding: 36px 40px 40px;
 		}
 	}
 </style>

@@ -7,9 +7,6 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const section = (page: Page, name: string) => page.getByRole("region", { name });
 const ask = (page: Page, name: string) =>
 	expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-const skip = (page: Page) =>
-	page.getByRole("button", { name: /^(Not sure, Jacob|No, there's no rush)/ }).click();
-
 // A client's own browser, signed in to nothing
 async function visit(browser: Browser, link: string) {
 	const page = await (await browser.newContext()).newPage();
@@ -35,7 +32,9 @@ test.beforeEach(async ({ page }) => {
 	const business = `Form Bakery ${randomUUID().slice(0, 8)}`;
 	await page.getByLabel("Business name").fill(business);
 	await page.getByLabel("Main contact").fill("Sam Example");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Phone").fill("250 555 0100");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
 	await page.getByLabel("Package").selectOption("Essential");
 	await button(page, "Add client").click();
 	await ask(page, business);
@@ -61,12 +60,13 @@ test("a client's answers reach the project, and they can stop and come back", as
 	let client = await visit(browser, link);
 	await ask(client, "Hi Sam");
 	await button(client, "Start").click();
-	await button(client, "Change something").click();
-	await client.getByLabel("Address").fill("1 Test St");
-	await button(client, "Yes, that's right").click();
-	await client.getByRole("button", { name: "Call me" }).click();
+	await ask(client, "Your contact details");
 	await button(client, "Next").click();
-	await ask(client, "Which pages would you like?");
+	await ask(client, "About your business");
+	await client.getByLabel("Address").fill("1 Test St");
+	await client.getByRole("textbox", { name: "What do you offer?" }).fill("<b>Bread</b>");
+	await button(client, "Next").click();
+	await ask(client, "About your website");
 
 	// Half-finished, but already useful
 	await page.reload({ waitUntil: "networkidle" });
@@ -78,24 +78,18 @@ test("a client's answers reach the project, and they can stop and come back", as
 	client = await visit(browser, link);
 	await expect(client.getByText("6 quick questions left")).toBeVisible();
 	await button(client, "Carry on").click();
-	await ask(client, "Which pages would you like?");
+	await ask(client, "About your website");
+	await client.getByRole("button", { name: "Call me" }).click();
 	await button(client, "Next").click();
-	await ask(client, "What do you offer?");
-	await client.getByRole("textbox").fill("<b>Bread</b>");
-	await button(client, "Next").click();
-	await ask(client, "Do you have a logo?");
+	await ask(client, "Your logo and photos");
 	await client.getByLabel("Link to your logo").fill("drive.google.com/logo");
 	await button(client, "Next").click();
-	await ask(client, "Do you have photos we can use?");
-	for (const next of ["Do you have a website now?", "Is there a date you need it by?"]) {
-		await skip(client);
-		await ask(client, next);
-	}
-	await skip(client);
+	await ask(client, "Is there a date you need it by?");
+	await button(client, "Finish").click();
 	await ask(client, "Thank you, that's everything");
 	await client.goBack();
 	await client.waitForTimeout(300);
-	await expect(client.getByRole("button", { name: "Next" })).toHaveCount(0);
+	await expect(client.getByRole("button", { name: /^(Next|Finish)$/ })).toHaveCount(0);
 	client = await visit(browser, link);
 	await ask(client, "Thank you, that's everything");
 
@@ -137,27 +131,17 @@ test("files promised by email stay with the client until Jacob marks them", asyn
 	// The contrast check would catch a question part way through fading in
 	await client.emulateMedia({ reducedMotion: "reduce" });
 	await button(client, "Start").click();
-	for (const next of [
-		"What should people do on your website?",
-		"Which pages would you like?",
-		"What do you offer?",
-		"Do you have a logo?"
-	]) {
-		await skip(client);
+	for (const next of ["About your business", "About your website", "Your logo and photos"]) {
+		await button(client, "Next").click();
 		await ask(client, next);
 	}
 	await button(client, "Email it to Jacob").click();
-	await ask(client, "Do you have a logo?");
 	await expect(client.getByRole("link", { name: "hello@pixelmountain.ca" })).toBeVisible();
 	expect((await new AxeBuilder({ page: client }).analyze()).violations).toEqual([]);
-	await button(client, "Next").click();
-	await ask(client, "Do you have photos we can use?");
 	await button(client, "Email them to Jacob").click();
 	await button(client, "Next").click();
-	await ask(client, "Do you have a website now?");
-	await skip(client);
 	await ask(client, "Is there a date you need it by?");
-	await skip(client);
+	await button(client, "Finish").click();
 	await ask(client, "Thank you, that's everything");
 	await expect(client.getByRole("link", { name: "hello@pixelmountain.ca" })).toBeVisible();
 
@@ -175,12 +159,19 @@ test("files promised by email stay with the client until Jacob marks them", asyn
 test("a question passed on waits for Jacob, then shows only itself", async ({ page, browser }) => {
 	const client = await visit(browser, await linkIn(page));
 	await button(client, "Start").click();
-	await skip(client);
-	await button(client, "Someone else knows this").click();
+	await button(client, "Next").click();
+	await button(client, "Next").click();
+	await ask(client, "About your website");
+	await client
+		.getByRole("button", { name: "Someone else knows this (What should people do" })
+		.click();
 	await client.getByLabel("Their name").fill("Alex Other");
 	await client.getByLabel("Phone").fill("250 555 0101");
 	await button(client, "Ask them").click();
-	await ask(client, "Which pages would you like?");
+	await expect(client.getByText("We'll ask Alex Other.")).toBeVisible();
+	// The rest of the screen still saves, and leaves that one alone
+	await button(client, "Next").click();
+	await ask(client, "Your logo and photos");
 
 	await page.reload({ waitUntil: "networkidle" });
 	const forms = section(page, "Client forms");
@@ -195,7 +186,7 @@ test("a question passed on waits for Jacob, then shows only itself", async ({ pa
 	expect(await other.content()).not.toContain("0100");
 	await button(other, "Start").click();
 	await other.getByRole("button", { name: "Book a time" }).click();
-	await button(other, "Next").click();
+	await button(other, "Finish").click();
 	await ask(other, "Thank you, that's everything");
 	await page.reload({ waitUntil: "networkidle" });
 	await expect(page.getByLabel("Status of What people should do on the site")).toHaveValue(
@@ -226,7 +217,7 @@ test("a link only does what its form allows, and stops when cancelled", async ({
 
 	// Someone part way through is told, instead of being asked to try again
 	await button(client, "Carry on").click();
-	await skip(client);
+	await button(client, "Next").click();
 	await ask(client, "This link isn't working");
 	const { violations } = await new AxeBuilder({ page: client }).analyze();
 	expect(violations).toEqual([]);

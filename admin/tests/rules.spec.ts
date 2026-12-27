@@ -13,7 +13,8 @@ import {
 	templateProblems,
 	visibleQuestions
 } from "../src/lib/forms/types";
-import type { Question } from "../src/lib/forms/types";
+import { fieldsIn, isBlank, MAX_FIELDS, stagesFor } from "../src/lib/forms/stages";
+import type { AnswerValue, Question } from "../src/lib/forms/types";
 import { suggestedPages, websiteIntake } from "../src/lib/forms/website-intake";
 import {
 	inBusinessHours,
@@ -150,6 +151,53 @@ describe("client forms stay easy", () => {
 		expect(visibleQuestions(list, { a: "Yes" })).toHaveLength(2);
 		expect(visibleQuestions(list, { a: "No" })).toHaveLength(1);
 		expect(visibleQuestions(list, {})).toHaveLength(1);
+	});
+
+	it("shows at most 3 fields on a screen, and every question once", () => {
+		const login: Question = { id: "l", type: "login", ask: "Login?" };
+		const tell = (id: string): Question => ({ id, type: "tell", ask: `${id}?` });
+		const forms = [
+			websiteIntake("trades").questions,
+			websiteIntake("trades", ["Decks"]).questions,
+			// Only part of the first form is still needed
+			websiteIntake("trades").questions.filter((q) => ["details", "photos"].includes(q.id)),
+			[tell("a"), tell("b"), tell("c")],
+			[tell("a"), login, tell("b")]
+		];
+		for (const questions of forms) {
+			const stages = stagesFor(questions);
+			for (const { parts } of stages) {
+				expect(parts.length).toBeGreaterThan(0);
+				expect(parts.reduce((sum, q) => sum + fieldsIn(q), 0)).toBeLessThanOrEqual(MAX_FIELDS);
+			}
+			const parts = stages.flatMap((stage) => stage.parts);
+			expect(new Set(parts.map((q) => q.id))).toEqual(new Set(questions.map((q) => q.id)));
+			const fields = (list: Question[]) =>
+				list.flatMap((q) => (q.type === "confirm" ? q.fields.map((f) => f.id) : [])).sort();
+			expect(fields(parts)).toEqual(fields(questions));
+		}
+		expect(stagesFor(forms[0]).map((stage) => stage.label)).toEqual([
+			"Contact",
+			"Business",
+			"Website",
+			"Files",
+			"Timing"
+		]);
+		expect(stagesFor(forms[3])).toHaveLength(1);
+	});
+
+	it("knows when something was left empty", () => {
+		const empty: AnswerValue[] = [
+			null,
+			" ",
+			[],
+			{ url: " ", instead: null },
+			{ name: "", phone: " " }
+		];
+		for (const value of empty) expect(isBlank(value)).toBe(true);
+		for (const value of ["a", ["a"], { url: "a", instead: null }, { url: "", instead: "a" }])
+			expect(isBlank(value)).toBe(false);
+		expect(isBlank({ name: "", phone: "1" })).toBe(false);
 	});
 
 	it("keeps messages under the word limit", () => {
