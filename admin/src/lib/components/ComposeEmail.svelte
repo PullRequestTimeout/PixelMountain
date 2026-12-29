@@ -11,9 +11,8 @@
 		words: Words;
 		button?: string;
 		done?: string;
-		// What the email looks like with these words. Plain text if it has no design
-		html?: (words: Words) => string;
-		text?: (words: Words) => string;
+		// What the email looks like with these words
+		html: (words: Words) => string;
 		// Extra fields and notes, above the button
 		children?: Snippet;
 		extra?: Snippet;
@@ -27,7 +26,6 @@
 		button = "Send email",
 		done = "Email sent",
 		html,
-		text,
 		children,
 		extra,
 		onsaved
@@ -71,15 +69,7 @@
 		{@render children?.()}
 	</ActionForm>
 	<!-- Under the button, so catching up never moves it -->
-	{#if html}
-		<EmailPreview {to} subject={previewed.subject} html={html(previewed)} />
-	{:else if text}
-		<div class="plain">
-			<p class="mute">To {to}</p>
-			<p class="subject">{previewed.subject}</p>
-			<p class="text">{text(previewed)}</p>
-		</div>
-	{/if}
+	<EmailPreview {to} subject={previewed.subject} html={html(previewed)} />
 </div>
 
 <style>
@@ -89,24 +79,5 @@
 		width: 100%;
 		min-width: 0;
 		max-width: 640px;
-	}
-
-	.plain {
-		display: grid;
-		gap: 8px;
-		overflow-wrap: anywhere;
-	}
-
-	.subject {
-		font-size: 17px;
-		font-weight: 600;
-	}
-
-	.text {
-		margin-top: 8px;
-		padding: 20px;
-		white-space: pre-wrap;
-		border: 1px solid var(--line-strong);
-		border-radius: 4px;
 	}
 </style>

@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { button, check, emailsTo, heading, open, section, signIn, sql } from "./helpers.ts";
 
-test("a lead goes from added, to emailed, to a client", async ({ page, browser }) => {
+test("a lead goes from added, to emailed, to a client", async ({ page, browser, context }) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const copied = () => page.evaluate(() => navigator.clipboard.readText());
 	await signIn(page);
 	const id = randomUUID().slice(0, 8);
 	const [business, address] = [`Lead Cafe ${id}`, `lee-${id}@example.com`];
@@ -34,19 +36,28 @@ test("a lead goes from added, to emailed, to a client", async ({ page, browser }
 	await expect(emails.getByLabel("Subject")).toHaveValue(`The website for ${business}`);
 	await expect(emails).toContainText("PO Box");
 	await check(page);
-	await button(page, "Send email").click();
-	await expect(emails.getByRole("alert")).toContainText("Fill in [say what you noticed");
-	expect(await emailsTo(page, address)).toEqual([]);
+	await button(page, "Copy message").click();
+	await expect(emails.getByRole("alert").first()).toContainText("Fill in [say what you noticed");
+	await button(page, "Copy address").click();
+	await expect.poll(copied).toBe(address);
+	await button(page, "Copy subject").click();
+	await expect.poll(copied).toBe(`The website for ${business}`);
 	await emails.getByLabel("Message").fill("Hi Lee,\n\nYour menu is hard to read on a phone.");
-	await button(page, "Send email").click();
+	await button(page, "Copy message").click();
+	await expect.poll(copied).toMatch(/^Hi Lee,\n\nYour menu/);
+	const sent = await copied();
+	expect(sent).toContain("PO Box");
+	await check(page);
+	await button(page, "I've sent it").click();
 	await expect(emails).toContainText("1 sent");
+	await expect(emails).toContainText("Replies in Gmail don't show up here");
+	// He sends it himself, so nothing goes out from here
+	expect(await emailsTo(page, address)).toEqual([]);
 	await expect(page.getByText("(in 7 days)")).toBeVisible();
-	const [sent] = await emailsTo(page, address);
-	expect(sent.text).toMatch(/^Hi Lee,\r?\n\r?\nYour menu/);
 
 	// They unsubscribe
 	const visitor = await (await browser.newContext()).newPage();
-	await open(visitor, new URL(sent.text.match(/https?:\S+\/unsubscribe\/\S+/)![0]).pathname);
+	await open(visitor, new URL(sent.match(/https?:\S+\/unsubscribe\/\S+/)![0]).pathname);
 	await heading(visitor, "Stop emails from Pixel Mountain?");
 	await check(visitor);
 	await button(visitor, "Unsubscribe").click();

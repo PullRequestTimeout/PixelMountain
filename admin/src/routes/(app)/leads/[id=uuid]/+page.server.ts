@@ -1,17 +1,23 @@
 import { error, fail, redirect } from "@sveltejs/kit";
 import { z } from "zod";
-import { FORM_LINK_SECRET } from "$app/env/private";
+import { dev } from "$app/env";
+import { FORM_LINK_SECRET, RESEND_API_URL } from "$app/env/private";
 import { outreachText } from "#lib/forms/outreach-text.ts";
 import { LEAD_STAGES, leadTitle, outreachProblem, templateFor } from "#lib/leads.ts";
 import { keysOf } from "#lib/projects.ts";
 import { Who, Why } from "#lib/server/lead-fields.ts";
-import { mailboxProblem, send } from "#lib/server/mail.ts";
 import { loadWords } from "#lib/server/messages.ts";
-import { loadLead, sendOutreach } from "#lib/server/outreach.ts";
+import { loadLead, recordOutreach } from "#lib/server/outreach.ts";
 import { blankIsNull, optional, read, refused, required, unsaved } from "#lib/server/records.ts";
 import { leadUnsubscribeLink } from "#lib/server/tokens.ts";
 import { fill } from "#lib/templates.ts";
 import type { Actions, PageServerLoad } from "./$types";
+
+// The unsubscribe link is made from this page's address, so one copied from this computer wouldn't work
+const elsewhere =
+	dev && !RESEND_API_URL
+		? "Write emails on the live admin, so their unsubscribe link works."
+		: null;
 
 export const load: PageServerLoad = async ({ locals: { supabase }, params, url }) => {
 	const loaded = await loadLead(supabase, params.id);
@@ -27,9 +33,9 @@ export const load: PageServerLoad = async ({ locals: { supabase }, params, url }
 		blocked,
 		sent: sent.map(({ id, subject, body, done_at }) => ({ id, subject, body, done_at })),
 		words: fill(words, lead),
-		// Everything after the message, for the preview
+		// Everything after the message, copied with it
 		ending: outreachText("", leadUnsubscribeLink(lead.id, url.origin, FORM_LINK_SECRET)),
-		problem: outreachProblem(lead, { sent: sent.length, blocked }, now) ?? mailboxProblem,
+		problem: outreachProblem(lead, { sent: sent.length, blocked }, now) ?? elsewhere,
 		now
 	};
 };
@@ -67,18 +73,13 @@ export const actions: Actions = {
 		return invalid ?? change(supabase, params.id, fields);
 	},
 
-	email: async ({ request, params, url, locals: { supabase } }) => {
+	sent: async ({ request, params, locals: { supabase } }) => {
 		const { fields, invalid } = await read(request, Email);
 		if (invalid) return invalid;
-		if (mailboxProblem) return fail(400, { problem: mailboxProblem });
 		const loaded = await loadLead(supabase, params.id);
 		if (!loaded) return fail(404, { problem: "This lead was deleted." });
 		if ("problem" in loaded) return fail(500, loaded);
-		const problem = await sendOutreach(supabase, loaded, fields, new Date(), {
-			origin: url.origin,
-			secret: FORM_LINK_SECRET,
-			send
-		});
+		const problem = await recordOutreach(supabase, loaded, fields, new Date());
 		if (problem) return fail(400, { problem });
 	},
 

@@ -1,10 +1,10 @@
-// Leads: when an email is allowed, sending it, unsubscribing, and the public site's contact form
+// Leads: when an email is allowed, recording it, unsubscribing, and the public site's contact form
 import type { PGlite } from "@electric-sql/pglite";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { outreachText } from "../src/lib/forms/outreach-text.ts";
 import { basisEnds, outreachProblem, type Lead } from "../src/lib/leads.ts";
-import type { Letter } from "../src/lib/server/mailbox.ts";
 import { addEnquiry, Enquiry, followUps } from "../src/lib/server/leads.ts";
-import { isBlocked, loadLead, sendOutreach } from "../src/lib/server/outreach.ts";
+import { isBlocked, loadLead, recordOutreach } from "../src/lib/server/outreach.ts";
 import type { Notice } from "../src/lib/server/push.ts";
 import {
 	createLeadStopToken,
@@ -63,9 +63,7 @@ describe("when an email is allowed", () => {
 });
 
 let db: PGlite;
-let letters: Letter[];
 let told: Notice[];
-let broken: Error | null;
 const database = clientFor(() => db);
 const push = async (notice: Notice) => told.push(notice);
 const words = { subject: "Hello", body: "Hi Lee, a personal note." };
@@ -74,19 +72,11 @@ const load = async () => {
 	if (!loaded || "problem" in loaded) throw new Error("Not loaded");
 	return loaded;
 };
-const send = async (given = words, now = NOW) =>
-	sendOutreach(database, await load(), given, now, {
-		origin: "https://example.com",
-		secret: SECRET,
-		send: async (letter) => {
-			if (broken) throw broken;
-			return `<${letters.push(letter)}@x>`;
-		}
-	});
+const send = async (given = words, now = NOW) => recordOutreach(database, await load(), given, now);
 
 beforeEach(async () => {
 	db = await createDatabase();
-	[letters, told, broken] = [[], [], null];
+	told = [];
 	await db.query(
 		`insert into leads (id, name, business, email, basis, basis_on, found)
 		 values ($1, 'Lee', 'Lee''s Cafe', 'Lee@Example.org', 'published', '2027-01-01', 'their site')`,
@@ -95,50 +85,35 @@ beforeEach(async () => {
 });
 
 describe("outreach", () => {
-	it("goes out with his details and an unsubscribe link, and sets a day to follow up", async () => {
-		expect(await send()).toBeNull();
-		const [letter] = letters;
-		expect(letter.to).toBe("Lee@Example.org");
-		expect(letter.text).toMatch(/^Hi Lee, a personal note\.\n\nJacob\nPixel Mountain Creative\n/);
-		expect(letter.text).toContain("PO Box");
-		expect(letter.text).toContain(
-			`https://example.com/unsubscribe/${createLeadStopToken(LEAD, SECRET)}`
-		);
-		expect(letter.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
-		const { lead, sent } = await load();
-		expect(lead).toMatchObject({ stage: "contacted", follow_up_on: "2027-01-11" });
-		expect(sent).toMatchObject([{ ...words, mail_id: "<1@x>" }]);
-		// The next one is in the same conversation
-		await send();
-		expect(letters[1].after).toBe("<1@x>");
+	it("is copied with his details and an unsubscribe link at the end", () => {
+		const text = outreachText(words.body, "https://example.com/unsubscribe/x");
+		expect(text).toMatch(/^Hi Lee, a personal note\.\n\nJacob\nPixel Mountain Creative\n/);
+		expect(text).toContain("PO Box");
+		expect(text).toMatch(/https:\/\/example\.com\/unsubscribe\/x$/);
 	});
 
-	it("isn't sent with a blank left in it, or without naming who referred them", async () => {
+	it("is recorded once sent, with a day to follow up", async () => {
+		expect(await send()).toBeNull();
+		const { lead, sent } = await load();
+		expect(lead).toMatchObject({ stage: "contacted", follow_up_on: "2027-01-11" });
+		expect(sent).toMatchObject([words]);
+		await send();
+		expect((await load()).sent).toHaveLength(2);
+	});
+
+	it("isn't recorded with a blank left in it, or without naming who referred them", async () => {
 		expect(await send({ ...words, body: "Hi [name]" })).toBe("Fill in [name] first.");
 		await db.exec("update leads set basis = 'referral', referrer = 'Al Li'");
 		expect(await send()).toMatch(/has to say that Al Li/);
 		expect(await send({ ...words, body: "Al Li referred me to you." })).toBeNull();
-		expect(letters).toHaveLength(1);
+		expect((await load()).sent).toHaveLength(1);
 	});
 
-	it("leaves nothing behind if it doesn't send, and can't be sent twice at once", async () => {
-		const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-		broken = Object.assign(new Error("no lee@example.org"), { code: "EAUTH" });
-		expect(await send()).toMatch(/refused the password/);
-		expect(JSON.stringify(quiet.mock.calls)).not.toContain("lee@");
-		quiet.mockRestore();
-		expect((await load()).sent).toEqual([]);
-		broken = null;
+	it("can't be recorded twice at once", async () => {
 		const loaded = await load();
-		const twice = [1, 2].map(() =>
-			sendOutreach(database, loaded, words, NOW, {
-				origin: "https://example.com",
-				secret: SECRET,
-				send: async (letter) => `<${letters.push(letter)}@x>`
-			})
-		);
+		const twice = [1, 2].map(() => recordOutreach(database, loaded, words, NOW));
 		expect((await Promise.all(twice)).filter((r) => r === null)).toHaveLength(1);
-		expect(letters).toHaveLength(1);
+		expect((await load()).sent).toHaveLength(1);
 	});
 });
 

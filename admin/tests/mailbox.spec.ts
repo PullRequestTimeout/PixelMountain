@@ -1,9 +1,9 @@
-// Jacob's mailbox: sending and reading over real connections to small stand-in servers, and what's
-// recorded from the headers
+// Jacob's mailbox: reading over a real connection to a small stand-in server, and what's recorded from
+// the headers
 import type { PGlite } from "@electric-sql/pglite";
 import { createServer, type AddressInfo, type Server, type Socket } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { readHeaders, sendLetter, type Account, type Header } from "../src/lib/server/mailbox.ts";
+import { readHeaders, type Account, type Header } from "../src/lib/server/mailbox.ts";
 import { recordMail } from "../src/lib/server/replies.ts";
 import { clientFor } from "./local-client.ts";
 import { createDatabase } from "./local-database.ts";
@@ -11,43 +11,8 @@ import { createDatabase } from "./local-database.ts";
 const ME = "hello@example.com";
 const crlf = (lines: string[]) => lines.join("\r\n") + "\r\n";
 
-// Just enough of each protocol for one conversation
-const smtp: { envelope: string[]; data: string } = { envelope: [], data: "" };
-function smtpServer(socket: Socket) {
-	let inData = false;
-	let buffer = "";
-	socket.write("220 test\r\n");
-	socket.on("error", () => {});
-	socket.on("data", (chunk) => {
-		buffer += chunk;
-		if (inData) {
-			if (!buffer.endsWith("\r\n.\r\n")) return;
-			smtp.data = buffer;
-			[buffer, inData] = ["", false];
-			socket.write("250 kept\r\n");
-			return;
-		}
-		for (;;) {
-			const end = buffer.indexOf("\r\n");
-			if (end < 0) return;
-			const line = buffer.slice(0, end);
-			buffer = buffer.slice(end + 2);
-			if (/^EHLO/i.test(line)) socket.write("250-test\r\n250 AUTH PLAIN\r\n");
-			else if (/^AUTH/i.test(line)) {
-				const [, user, pass] = Buffer.from(line.split(" ")[2], "base64").toString().split("\0");
-				socket.write(user === ME && pass === "right" ? "235 in\r\n" : "535 no\r\n");
-			} else if (/^(MAIL|RCPT)/i.test(line)) {
-				smtp.envelope.push(line);
-				socket.write("250 ok\r\n");
-			} else if (/^DATA/i.test(line)) {
-				inData = true;
-				socket.write("354 go\r\n");
-			} else socket.write(/^QUIT/i.test(line) ? "221 bye\r\n" : "250 ok\r\n");
-		}
-	});
-}
-
-const imap: { log: string[]; kept: string } = { log: [], kept: "" };
+// Just enough of the protocol for one conversation
+const imap: { log: string[] } = { log: [] };
 const mail = {
 	INBOX: [
 		{ from: ["Sam", "Sam", "example.org"], date: "Mon, 04 Jan 2027 10:00:00 -0800", extra: "" },
@@ -68,20 +33,12 @@ const mail = {
 };
 function imapServer(socket: Socket) {
 	let folder: keyof typeof mail = "INBOX";
-	let literal: { tag: string; left: number } | null = null;
 	let buffer = "";
 	socket.on("error", () => {});
 	socket.write("* OK [CAPABILITY IMAP4rev1] ready\r\n");
 	socket.on("data", (chunk) => {
 		buffer += chunk.toString("latin1");
 		for (;;) {
-			if (literal) {
-				if (buffer.length < literal.left + 2) return;
-				imap.kept = buffer.slice(0, literal.left);
-				buffer = buffer.slice(literal.left + 2);
-				socket.write(`${literal.tag} OK done\r\n`);
-				literal = null;
-			}
 			const end = buffer.indexOf("\r\n");
 			if (end < 0) return;
 			const line = buffer.slice(0, end);
@@ -89,12 +46,6 @@ function imapServer(socket: Socket) {
 			imap.log.push(line);
 			const [tag, command] = line.split(" ");
 			const reply = (...lines: string[]) => socket.write(crlf([...lines, `${tag} OK done`]));
-			const size = line.match(/\{(\d+)\}$/);
-			if (/^APPEND$/i.test(command) && size) {
-				literal = { tag, left: Number(size[1]) };
-				socket.write("+ go\r\n");
-				continue;
-			}
 			if (/^LOGIN$/i.test(command) && !line.includes("right")) {
 				socket.write(`${tag} NO [AUTHENTICATIONFAILED] no\r\n`);
 			} else if (/^CAPABILITY$/i.test(command)) reply("* CAPABILITY IMAP4rev1");
@@ -131,49 +82,20 @@ function imapServer(socket: Socket) {
 	});
 }
 
-let servers: Server[];
+let server: Server;
 let account: Account;
 beforeAll(async () => {
-	servers = [createServer(smtpServer), createServer(imapServer)];
-	const ports = await Promise.all(
-		servers.map(
-			(s) =>
-				new Promise<number>((resolve) =>
-					s.listen(0, "127.0.0.1", () => resolve((s.address() as AddressInfo).port))
-				)
-		)
-	);
-	const at = (port: number) => ({ host: "127.0.0.1", port, secure: false });
-	account = { user: ME, password: "right", smtp: at(ports[0]), imap: at(ports[1]) };
+	server = createServer(imapServer);
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const { port } = server.address() as AddressInfo;
+	account = { user: ME, password: "right", imap: { host: "127.0.0.1", port, secure: false } };
 });
-afterAll(() => servers.forEach((s) => s.close()));
+afterAll(() => server.close());
 
 describe("the mailbox", () => {
-	it("sends from his own address, in the same conversation, and keeps a copy", async () => {
-		const id = await sendLetter(account, {
-			to: "lead@example.org",
-			subject: "Hello",
-			text: "Hi there",
-			headers: { "List-Unsubscribe": "<https://example.com/u>" },
-			after: "<first@x>"
-		});
-		expect(smtp.envelope).toEqual([`MAIL FROM:<${ME}>`, "RCPT TO:<lead@example.org>"]);
-		for (const line of [
-			`From: Jacob at Pixel Mountain <${ME}>`,
-			"In-Reply-To: <first@x>",
-			"List-Unsubscribe: <https://example.com/u>",
-			`Message-ID: ${id}`
-		])
-			expect(smtp.data).toContain(line);
-		expect(imap.kept).toContain(`Message-ID: ${id}`);
-		expect(imap.log.find((l) => l.includes("APPEND"))).toMatch(/APPEND "?Sent"? \(\\Seen\)/);
-	});
-
 	it("says so when the password is wrong", async () => {
 		const wrong = { ...account, password: "wrong" };
 		await expect(readHeaders(wrong, new Date("2027-01-01"))).rejects.toThrow();
-		const letter = { to: "a@example.org", subject: "x", text: "x", headers: {} };
-		await expect(sendLetter(wrong, letter)).rejects.toThrow();
 	});
 
 	it("reads who wrote and when, without opening or changing anything", async () => {

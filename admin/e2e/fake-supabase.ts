@@ -74,11 +74,6 @@ createServer(async (req, res) => {
 		emails.push(body);
 		return reply(200, { id: randomUUID() });
 	}
-	// Jacob's own mailbox. Letters are kept with the emails, but `to` is one address
-	if (pathname === "/mailbox/send") {
-		emails.push({ ...body, to: [body.to], mailbox: true });
-		return reply(200, { id: `<${randomUUID()}@test>` });
-	}
 	// Clients' sites, and everyone the site checks ask about them. A test says what each address answers
 	if (pathname === "/test/answers") {
 		for (const [key, value] of Object.entries(body)) answers.set(key, value as object);

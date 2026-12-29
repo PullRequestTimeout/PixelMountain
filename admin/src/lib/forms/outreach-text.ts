@@ -1,5 +1,5 @@
 // What an email to a lead looks like: plain text, as if he'd typed it, with what the law requires at the
-// end. Pure, so the admin can show exactly what's sent
+// end. Pure, so the admin can show exactly what's copied
 import { ADDRESS, SITE } from "./email-html.ts";
 import { SIGN_OFF } from "./messages.ts";
 

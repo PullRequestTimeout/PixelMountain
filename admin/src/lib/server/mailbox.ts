@@ -1,27 +1,15 @@
-// Jacob's own mailbox. Outreach goes out from it, to keep cold email away from the account client emails
-// rely on, and its headers show who's been in touch. What's inside an email is never read.
+// Jacob's own mailbox, where clients' replies arrive. Its headers show who's been in touch. What's inside
+// an email is never read, and nothing is sent from it.
 import { ImapFlow } from "imapflow";
-import { createTransport } from "nodemailer";
-import MailComposer from "nodemailer/lib/mail-composer/index.js";
 
 type Server = { host: string; port: number; secure: boolean };
-export type Account = { user: string; password: string; smtp: Server; imap: Server };
+export type Account = { user: string; password: string; imap: Server };
 
 export const accountFor = (user: string, password: string): Account => ({
 	user,
 	password,
-	smtp: { host: "mail.privateemail.com", port: 465, secure: true },
 	imap: { host: "mail.privateemail.com", port: 993, secure: true }
 });
-
-export type Letter = {
-	to: string;
-	subject: string;
-	text: string;
-	headers: Record<string, string>;
-	// The email it follows, so both are in one conversation
-	after?: string | null;
-};
 
 const connect = ({ imap, user, password }: Account) =>
 	new ImapFlow({
@@ -49,39 +37,6 @@ async function withMailbox<T>(account: Account, work: (client: ImapFlow) => Prom
 
 const sentFolder = async (client: ImapFlow) =>
 	(await client.list()).find((folder) => folder.specialUse === "\\Sent")?.path;
-
-// Returns the email's id
-export async function sendLetter(account: Account, letter: Letter): Promise<string> {
-	const from = { name: "Jacob at Pixel Mountain", address: account.user };
-	const { to, subject, text, headers, after } = letter;
-	const thread = after ? { inReplyTo: after, references: after } : {};
-	const composed = new MailComposer({ from, to, subject, text, headers, ...thread }).compile();
-	const id = composed.messageId();
-	const raw = await composed.build();
-	const transport = createTransport({
-		...account.smtp,
-		auth: { user: account.user, pass: account.password },
-		requireTLS: false,
-		connectionTimeout: 8000,
-		greetingTimeout: 8000,
-		socketTimeout: 15_000
-	});
-	try {
-		await transport.sendMail({ envelope: { from: account.user, to }, raw });
-	} finally {
-		transport.close();
-	}
-	// It has gone by now. Keeping a copy with the rest of his mail is only a help
-	try {
-		await withMailbox(account, async (client) => {
-			const folder = await sentFolder(client);
-			if (folder) await client.append(folder, raw, ["\\Seen"]);
-		});
-	} catch (problem) {
-		console.error("Couldn't keep a copy of a sent email:", (problem as Error).name);
-	}
-	return id;
-}
 
 // Who wrote, or who he wrote to, and when
 export type Header = { sent: boolean; people: string[]; at: Date };

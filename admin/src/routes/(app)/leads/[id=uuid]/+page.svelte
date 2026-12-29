@@ -1,12 +1,12 @@
 <script lang="ts">
 	import ActionForm from "#lib/components/ActionForm.svelte";
 	import BasisFields from "#lib/components/BasisFields.svelte";
-	import ComposeEmail from "#lib/components/ComposeEmail.svelte";
 	import ConfirmDelete from "#lib/components/ConfirmDelete.svelte";
+	import CopyEmail from "#lib/components/CopyEmail.svelte";
 	import DateField from "#lib/components/DateField.svelte";
 	import EditPanel from "#lib/components/EditPanel.svelte";
 	import SelectField from "#lib/components/SelectField.svelte";
-	import { BASES, basisEnds, isOpenLead, LEAD_STAGES } from "#lib/leads.ts";
+	import { BASES, basisEnds, isOpenLead, LEAD_STAGES, wordsProblem } from "#lib/leads.ts";
 	import { dialable, formatPhone } from "#lib/phone.ts";
 	import { describeDays, daysUntil, formatDay, formatMoment } from "#lib/projects.ts";
 	import type { PageProps } from "./$types";
@@ -91,20 +91,18 @@
 				{#if data.problem}
 					<p>{data.problem}</p>
 				{:else if writing && lead.email}
-					<ComposeEmail
-						action="?/email"
+					<CopyEmail
+						action="?/sent"
 						to={lead.email}
 						words={data.words}
 						text={({ body }) => `${body.trim()}${data.ending}`}
+						check={(words) => wordsProblem(lead, words)}
 						onsaved={() => (writing = false)}
 					>
-						<p class="mute">
-							It comes from your own mailbox. You'll be reminded in a week if they don't answer.
-						</p>
 						{#snippet extra()}
 							<button type="button" class="lnk" onclick={() => (writing = false)}>Cancel</button>
 						{/snippet}
-					</ComposeEmail>
+					</CopyEmail>
 				{:else}
 					<button type="button" class="btn" onclick={() => (writing = true)}>
 						{data.sent.length ? "Follow up by email" : "Write an email"}
@@ -112,6 +110,11 @@
 				{/if}
 			</div>
 			{#if data.sent.length}
+				{#if isOpenLead(lead) && lead.stage !== "talking"}
+					<p class="panel-empty mute">
+						Replies in Gmail don't show up here. When they answer, change the stage to Talking.
+					</p>
+				{/if}
 				<ul>
 					{#each data.sent as { id, subject, body, done_at } (id)}
 						<li>

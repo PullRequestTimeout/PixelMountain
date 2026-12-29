@@ -33,15 +33,11 @@ export const variables = defineEnvVars({
 	},
 	MAIL_USER: {
 		schema: z.string().optional(),
-		description: "Jacob's own mailbox, for outreach and noticing replies. His email address"
+		description: "Jacob's own mailbox, for noticing replies. His email address"
 	},
 	MAIL_PASSWORD: {
 		schema: z.string().optional(),
 		description: "An app password for that mailbox, from Namecheap Private Email's settings"
-	},
-	MAIL_API_URL: {
-		schema: z.string().optional(),
-		description: "Only for the browser tests, which use a stand-in for the mailbox"
 	},
 	LEAD_SECRET: {
 		schema: z.string().optional(),

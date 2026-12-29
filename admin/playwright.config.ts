@@ -22,9 +22,9 @@ export default defineConfig({
 				FORM_LINK_SECRET: "only-for-the-browser-tests-0123456789",
 				RESEND_API_KEY: "test",
 				RESEND_API_URL: "http://localhost:5199",
-				MAIL_USER: "hello@pixelmountain.ca",
-				MAIL_PASSWORD: "test",
-				MAIL_API_URL: "http://localhost:5199",
+				// Empty, so the tests can't open the real mailbox through admin/.env
+				MAIL_USER: "",
+				MAIL_PASSWORD: "",
 				LEAD_SECRET: "test-lead",
 				SITES_API_URL: "http://localhost:5199",
 				JOB_SECRET: "test-job",

@@ -1,5 +1,5 @@
 // Possible clients, and the rules for emailing them. Pure, and safe in the browser.
-import type { TemplateKey } from "#lib/templates.ts";
+import { unfinished, type TemplateKey, type Words } from "#lib/templates.ts";
 import { dayIn } from "#lib/time.ts";
 
 export const LEAD_STAGES = {
@@ -25,7 +25,7 @@ export type Basis = keyof typeof BASES;
 // Shown beside the choice, so he can check it really applies
 export const BASIS_RULES: Record<Basis, string> = {
 	published:
-		"It has to be about their work, and the page can't say they don't want emails like this.",
+		"It has to be about their work. They have to have published it themselves, not a directory, and the page can't say they don't want emails like this.",
 	gave: "Such as on a business card. It has to be about their work, and they can't have said no emails.",
 	referral: "One email only. The person has to know you both, and the email has to name them.",
 	asked: "Counts for 6 months after they got in touch.",
@@ -92,6 +92,18 @@ export function outreachProblem(
 		return lead.basis === "asked"
 			? "It's been over 6 months since they got in touch, so an email isn't allowed. You can still call."
 			: "It's been over 2 years since they bought something, so an email isn't allowed. You can still call.";
+	return null;
+}
+
+// Why these words can't be sent yet, or null
+export function wordsProblem(
+	{ basis, referrer }: Pick<Lead, "basis" | "referrer">,
+	words: Words
+): string | null {
+	const blank = unfinished(words);
+	if (blank) return `Fill in ${blank} first.`;
+	if (basis === "referral" && !words.body.toLowerCase().includes(referrer.trim().toLowerCase()))
+		return `The email has to say that ${referrer.trim()} referred you.`;
 	return null;
 }
 
